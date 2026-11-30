@@ -146,7 +146,8 @@ const documentController = {
     try {
       const companyId = req.headers['x-company-id'] || req.user?.company_id;
       const id = await documentModel.create({ ...req.body, company_id: companyId, uploaded_by: req.user?.id });
-      return successResponse(res, 201, 'Document uploaded', { id });
+      const createdDoc = await documentModel.findById(id);
+      return successResponse(res, 201, 'Document uploaded', createdDoc || { id, file_url: req.body.file_url || null });
     } catch (err) { return errorResponse(res, 500, err.message); }
   },
   async delete(req, res) {

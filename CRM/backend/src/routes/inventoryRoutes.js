@@ -2,6 +2,10 @@ const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middlewares/authMiddleware');
 const { productController, productCategoryController, brandController, unitController, warehouseController, stockController } = require('../controllers/inventoryController');
+const { handleMultipartForm } = require('../middlewares/uploadMiddleware');
+
+const imageMultipart = handleMultipartForm({ file: 'image_url', image: 'image_url' });
+const brandMultipart = handleMultipartForm({ file: 'logo_url', logo: 'logo_url' });
 
 router.use(authenticate);
 
@@ -9,20 +13,20 @@ router.use(authenticate);
 router.get('/products', productController.getAll);
 router.get('/products/low-stock', productController.getLowStock);
 router.get('/products/:id', productController.getById);
-router.post('/products', productController.create);
-router.put('/products/:id', productController.update);
+router.post('/products', imageMultipart, productController.create);
+router.put('/products/:id', imageMultipart, productController.update);
 router.delete('/products/:id', productController.delete);
 
 // Categories
 router.get('/categories', productCategoryController.getAll);
-router.post('/categories', productCategoryController.create);
-router.put('/categories/:id', productCategoryController.update);
+router.post('/categories', imageMultipart, productCategoryController.create);
+router.put('/categories/:id', imageMultipart, productCategoryController.update);
 router.delete('/categories/:id', productCategoryController.delete);
 
 // Brands
 router.get('/brands', brandController.getAll);
-router.post('/brands', brandController.create);
-router.put('/brands/:id', brandController.update);
+router.post('/brands', brandMultipart, brandController.create);
+router.put('/brands/:id', brandMultipart, brandController.update);
 router.delete('/brands/:id', brandController.delete);
 
 // Units

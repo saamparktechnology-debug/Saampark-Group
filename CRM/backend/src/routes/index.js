@@ -16,6 +16,7 @@ router.use('/subscriptions', require('./subscriptionRoutes'));
 router.use('/deleted', require('./deletedRoutes'));
 router.use('/store', require('./storeRoutes'));
 router.use('/email', require('./emailRoutes'));
+router.use('/files', require('./fileRoutes'));
 
 // NEW: Organisation Structure
 router.use('/org', require('./orgRoutes'));
@@ -59,5 +60,3 @@ router.use('/dashboard', require('./dashboardRoutes'));
 router.use('/expenses', require('./expenseRoutes'));
 
 module.exports = router;
-
-

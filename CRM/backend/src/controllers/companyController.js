@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
+const { buildUploadUrl } = require('../middlewares/uploadMiddleware');
 
 // Ensure required columns exist in companies table (auto-migrate if missing)
 let cachedCompanyColumns = null;
@@ -188,7 +189,9 @@ const createCompany = async (req, res, next) => {
       if (typeof invalidateCompanyCache === 'function') invalidateCompanyCache();
     } catch {}
 
-    return successResponse(res, 201, 'Company created successfully', { company_id: result.insertId, slug: companySlug });
+    const [createdRows] = await pool.execute('SELECT * FROM companies WHERE id = ?', [result.insertId]);
+    const createdCompany = createdRows[0] || { id: result.insertId, slug: companySlug, name };
+    return successResponse(res, 201, 'Company created successfully', { ...createdCompany, company_id: result.insertId });
   } catch (error) { next(error); }
 };
 
@@ -460,7 +463,8 @@ const updateCompany = async (req, res, next) => {
       console.warn('app_data sync notice:', appDataErr.message);
     }
 
-    return successResponse(res, 200, 'Company updated');
+    const [updatedRows] = await pool.execute('SELECT * FROM companies WHERE id = ?', [numericId]);
+    return successResponse(res, 200, 'Company updated', updatedRows[0] || { id: numericId, slug: newSlug });
   } catch (error) { next(error); }
 };
 
@@ -552,4 +556,41 @@ const getCompanyMembers = async (req, res, next) => {
   } catch (error) { next(error); }
 };
 
-module.exports = { getAllCompanies, getCompanyById, createCompany, updateCompany, deleteCompany, getCompanyMembers };
+// ─── UPLOAD COMPANY ASSET (Multer -> backend/uploads/) ────────────────────────
+const uploadCompanyAsset = async (req, res, next) => {
+  try {
+    const uploadedFile = req.file || (Array.isArray(req.files) && req.files[0]);
+    if (!uploadedFile) {
+      return errorResponse(res, 400, 'No file uploaded.');
+    }
+    const assetType = String(req.body?.assetType || 'logo').toLowerCase().trim();
+    const fieldMap = {
+      logo: 'logo_url',
+      signature: 'signature_image_url',
+      stamp: 'stamp_image_url',
+      qr: 'payment_qr_url',
+      gst_qr: 'gst_payment_qr_url',
+      nongst_qr: 'nongst_payment_qr_url',
+    };
+    const column = fieldMap[assetType] || 'logo_url';
+    const fileUrl = buildUploadUrl(uploadedFile.filename);
+
+    const [rows] = await pool.execute('SELECT id FROM companies WHERE id = ? OR slug = ? LIMIT 1', [req.params.id, req.params.id]);
+    if (!rows.length) {
+      return errorResponse(res, 404, 'Company not found.');
+    }
+    const numericId = rows[0].id;
+    await pool.execute(`UPDATE companies SET ${column} = ?, updated_at = NOW() WHERE id = ?`, [fileUrl, numericId]);
+
+    return successResponse(res, 200, 'Company asset uploaded successfully', {
+      url: fileUrl,
+      file_url: fileUrl,
+      field: column,
+      company_id: numericId,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = { getAllCompanies, getCompanyById, createCompany, updateCompany, deleteCompany, getCompanyMembers, uploadCompanyAsset };

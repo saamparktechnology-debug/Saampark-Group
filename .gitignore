@@ -42,3 +42,7 @@ Thumbs.db
 # Temporary scratch folder
 scratch/
 **/scratch/
+
+# Debug and Integration Test Repositories
+CRM-Test/
+**/CRM-Test/

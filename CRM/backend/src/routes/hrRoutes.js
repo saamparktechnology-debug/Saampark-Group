@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middlewares/authMiddleware');
 const { employeeController, attendanceController, leaveController, payrollController, performanceController, employeeDocController } = require('../controllers/hrController');
+const { handleMultipartForm } = require('../middlewares/uploadMiddleware');
+
+const docMultipart = handleMultipartForm({ file: 'file_url', document: 'file_url' });
 
 router.use(authenticate);
 
@@ -48,7 +51,7 @@ router.put('/performance/:id', performanceController.update);
 
 // Employee Documents
 router.get('/employee-docs/:employeeId', employeeDocController.getByEmployee);
-router.post('/employee-docs', employeeDocController.create);
+router.post('/employee-docs', docMultipart, employeeDocController.create);
 router.delete('/employee-docs/:id', employeeDocController.delete);
 
 module.exports = router;

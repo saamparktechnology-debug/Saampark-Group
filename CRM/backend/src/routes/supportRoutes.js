@@ -2,6 +2,9 @@ const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middlewares/authMiddleware');
 const { knowledgeBaseController, slaController, notificationController, messageTemplateController, documentController, auditLogController, reminderController } = require('../controllers/supportController');
+const { handleMultipartForm } = require('../middlewares/uploadMiddleware');
+
+const documentMultipart = handleMultipartForm({ file: 'file_url', document: 'file_url' });
 
 router.use(authenticate);
 
@@ -34,7 +37,7 @@ router.delete('/templates/:id', messageTemplateController.delete);
 router.get('/documents', documentController.getAll);
 router.get('/documents/expiring', documentController.getExpiring);
 router.get('/documents/:id', documentController.getById);
-router.post('/documents', documentController.create);
+router.post('/documents', documentMultipart, documentController.create);
 router.delete('/documents/:id', documentController.delete);
 
 // Audit Logs

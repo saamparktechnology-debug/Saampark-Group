@@ -1,30 +1,25 @@
 /**
- * Standardized success response helper
- * @param {Object} res - Express response object
- * @param {number} statusCode - HTTP status code (e.g., 200, 201)
- * @param {string} message - Response message
- * @param {Object|Array|null} data - Payload data
+ * Standardized global API response helpers
+ * Ensures consistent { success, status, statusCode, message, data, errors } across all endpoints.
  */
 const successResponse = (res, statusCode = 200, message = 'Success', data = null) => {
   return res.status(statusCode).json({
+    success: true,
     status: 'success',
+    statusCode,
     message,
     data,
   });
 };
 
-/**
- * Standardized error response helper
- * @param {Object} res - Express response object
- * @param {number} statusCode - HTTP status code (e.g., 400, 401, 404, 500)
- * @param {string} message - Error message
- * @param {Object|Array|null} errors - Detailed validation errors or error details
- */
 const errorResponse = (res, statusCode = 500, message = 'Internal Server Error', errors = null) => {
   return res.status(statusCode).json({
+    success: false,
     status: 'error',
+    statusCode,
     message,
-    ...(errors && { errors }),
+    data: null,
+    ...(errors ? { errors } : {}),
   });
 };
 

@@ -1,20 +1,22 @@
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const apiRoutes = require('./routes');
 const errorHandler = require('./middlewares/errorHandler');
 const companyScopeMiddleware = require('./middlewares/companyScopeMiddleware');
+const { errorResponse } = require('./utils/apiResponse');
+const { UPLOADS_DIR } = require('./middlewares/uploadMiddleware');
 
 const app = express();
-app.use(express.json({limit:'20mb'})) 
 app.set('trust proxy', 1);
 
 // ==========================================
 // 1. GLOBAL MIDDLEWARES
 // ==========================================
 
-// Security headers with CSP
+// Security headers with CSP (crossOriginResourcePolicy: cross-origin allows frontend to load /uploads/*)
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
@@ -22,11 +24,12 @@ app.use(helmet({
       scriptSrc: ["'self'", "'unsafe-inline'"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
-      imgSrc: ["'self'", "data:", "https://i.ibb.co", "https://ibb.co"],
+      imgSrc: ["'self'", "data:", "blob:", "http:", "https:"],
       connectSrc: ["'self'"],
     },
   },
   crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
 // Allow CORS from known production domains and localhost for development
@@ -43,7 +46,7 @@ app.use(cors({
   origin: (origin, callback) => {
     // Allow requests with no origin (mobile apps, server-to-server)
     if (!origin) return callback(null, true);
-    if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
+    if (ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true);
     return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
@@ -55,12 +58,20 @@ const authLimiter = rateLimit({
   max: 20, // max 20 attempts per 15 min per IP
   standardHeaders: true,
   legacyHeaders: false,
-  message: { status: 'error', message: 'Too many login attempts. Please try again after 15 minutes.' },
+  message: { success: false, status: 'error', statusCode: 429, message: 'Too many login attempts. Please try again after 15 minutes.', data: null },
   skip: (req) => process.env.NODE_ENV === 'development', // skip in dev
 });
 
 // Body Parsers
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
 
+// Static file serving for Multer uploads (backend/uploads/)
+app.use('/uploads', express.static(UPLOADS_DIR));
+app.use('/api/uploads', express.static(UPLOADS_DIR));
+app.use('/api/v1/uploads', express.static(UPLOADS_DIR));
+
+app.use(companyScopeMiddleware);
 
 
 // ==========================================
@@ -68,7 +79,9 @@ const authLimiter = rateLimit({
 // ==========================================
 app.get('/api/health', (req, res) => {
   res.status(200).json({
+    success: true,
     status: 'success',
+    statusCode: 200,
     message: 'CRM API is up and running smoothly',
     timestamp: new Date().toISOString()
   });
@@ -83,7 +96,7 @@ app.get('/api/health', (req, res) => {
 app.get(['/api/v1/pincode/:pincode', '/api/pincode/:pincode'], async (req, res) => {
   const pin = String(req.params.pincode || '').trim().replace(/\D/g, '');
   if (pin.length !== 6) {
-    return res.status(400).json({ status: 'Error', message: 'Invalid 6-digit pincode' });
+    return errorResponse(res, 400, 'Invalid 6-digit pincode');
   }
   try {
     const fetchRes = await fetch(`https://api.postalpincode.in/pincode/${pin}`, { signal: AbortSignal.timeout(6000) });
@@ -95,6 +108,7 @@ app.get(['/api/v1/pincode/:pincode', '/api/pincode/:pincode'], async (req, res) 
         const districts = Array.from(new Set(postOffices.map(p => p.District).filter(Boolean)));
         const states = Array.from(new Set(postOffices.map(p => p.State).filter(Boolean)));
         return res.json({
+          success: true,
           status: 'Success',
           district: districts[0] || '',
           state: states[0] || '',
@@ -118,6 +132,7 @@ app.get(['/api/v1/pincode/:pincode', '/api/pincode/:pincode'], async (req, res) 
         const places = zData.places.map(p => p['place name']);
         const state = zData.places[0].state || '';
         return res.json({
+          success: true,
           status: 'Success',
           district: places[0] || '',
           state: state,
@@ -132,14 +147,13 @@ app.get(['/api/v1/pincode/:pincode', '/api/pincode/:pincode'], async (req, res) 
     console.warn('[pincode proxy] fallback failed:', zErr.message);
   }
 
-  return res.status(404).json({ status: 'Error', message: 'Pincode details not found' });
+  return errorResponse(res, 404, 'Pincode details not found');
 });
 
 app.use('/api/v1/auth', authLimiter); // Apply rate limit only to auth routes
 app.use('/api/v1', apiRoutes);
 // Legacy /api alias (redirect to v1)
 app.use('/api', (req, res, next) => {
-  // Forward legacy /api/* calls to /api/v1/* handlers
   req.url = req.url; // keep path same
   apiRoutes(req, res, next);
 });
@@ -147,11 +161,8 @@ app.use('/api', (req, res, next) => {
 // ==========================================
 // 4. UNHANDLED ROUTES HANDLER (404)
 // ==========================================
-app.use((req, res, next) => {
-  res.status(404).json({
-    status: 'error',
-    message: `Cannot find route ${req.originalUrl} on this server`
-  });
+app.use((req, res) => {
+  return errorResponse(res, 404, `Cannot find route ${req.originalUrl} on this server`);
 });
 
 // ==========================================

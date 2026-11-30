@@ -7,11 +7,11 @@ import {
   Printer, AlertCircle, Share2,
   CheckCircle2, Check
 } from "lucide-react"
-import { getInvoices, InvoiceItem, clientAcceptInvoice } from "@/app/feature/sales/invoices/service/invoiceService"
-import { getCompanyPaymentSettings, CompanyPaymentSettings, DEFAULT_COMPANY_PAYMENT_SETTINGS } from "@/app/feature/settings/service/companyPaymentService"
-import { getClients } from "@/app/feature/clients/service/clientService"
-import { ClientItem } from "@/app/feature/clients/types"
-import { OfficialInvoiceDocument } from "@/app/feature/sales/invoices/components/OfficialInvoiceDocument"
+import { getInvoices, InvoiceItem, clientAcceptInvoice } from "@/features/invoice/services/invoiceService"
+import { getCompanyPaymentSettings, CompanyPaymentSettings, DEFAULT_COMPANY_PAYMENT_SETTINGS } from "@/features/settings/services/companyPaymentService"
+import { getClients } from "@/features/clients/services/clientService"
+import { ClientItem } from "@/features/clients/types"
+import { OfficialInvoiceDocument } from "@/features/invoice/components/OfficialInvoiceDocument"
 import { fetchModuleDataFromDB } from "@/lib/storageSync"
 import { Company, DEFAULT_COMPANIES } from "@/store/useAuthStore"
 
@@ -59,24 +59,11 @@ function PublicInvoiceContent() {
 
         if (invoiceQuery) {
           const queryNorm = invoiceQuery.toLowerCase()
-          let target = allInvoices.find((i) => {
+          const target = allInvoices.find((i) => {
             const idNorm = (i.id || "").toLowerCase()
             const numNorm = ((i as any).invoiceNumber || (i as any).invoice_number || "").toLowerCase()
             return idNorm === queryNorm || numNorm === queryNorm || idNorm.endsWith(queryNorm) || numNorm.endsWith(queryNorm)
           })
-
-          if (!target) {
-            const [techInvoices, consultInvoices] = await Promise.all([
-              fetchModuleDataFromDB<InvoiceItem[]>("invoices", [], "tech").catch(() => []),
-              fetchModuleDataFromDB<InvoiceItem[]>("invoices", [], "consultancy").catch(() => []),
-            ])
-            const fallbackList = [...(techInvoices || []), ...(consultInvoices || [])]
-            target = fallbackList.find((i) => {
-              const idNorm = (i.id || "").toLowerCase()
-              const numNorm = ((i as any).invoiceNumber || (i as any).invoice_number || "").toLowerCase()
-              return idNorm === queryNorm || numNorm === queryNorm || idNorm.endsWith(queryNorm) || numNorm.endsWith(queryNorm)
-            })
-          }
 
           if (target) {
             setInvoice(target)
