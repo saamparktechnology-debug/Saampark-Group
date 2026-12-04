@@ -10,6 +10,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 
 header("Content-Type: application/json; charset=UTF-8");
 
+// =============================================================
+// GMAIL SMTP CONFIGURATION (1st-Time Verification & Forgot Password)
+// =============================================================
+define('SMTP_HOST', 'ssl://smtp.gmail.com');
+define('SMTP_PORT', 465);
+define('SMTP_USER', 'saampark.official@gmail.com');
+define('SMTP_PASS', 'rywadudkfwbsxgwr');
+define('SMTP_FROM_NAME', 'Saampark Technology & Research');
+
 $db_host = "127.0.0.1";
 $db_user = "root";
 $db_pass = "";
@@ -52,6 +61,93 @@ function respond($data, $success = true, $status = 200) {
     exit;
 }
 
+// =============================================================
+// PURE PHP SSL SMTP MAILER (GMAIL)
+// =============================================================
+function smtpReadResponse($fp) {
+    $data = '';
+    while ($str = fgets($fp, 515)) {
+        $data .= $str;
+        if (substr($str, 3, 1) === ' ') break;
+    }
+    return $data;
+}
+
+function smtpCmd($fp, $cmd, $expectedCode = null) {
+    fwrite($fp, $cmd . "\r\n");
+    $resp = smtpReadResponse($fp);
+    if ($expectedCode !== null && substr(trim($resp), 0, 3) !== (string)$expectedCode) {
+        throw new Exception("SMTP error after '$cmd': $resp");
+    }
+    return $resp;
+}
+
+function sendGmailSMTP($toEmail, $subject, $htmlBody) {
+    $ctx = stream_context_create([
+        'ssl' => [
+            'verify_peer' => false,
+            'verify_peer_name' => false,
+            'allow_self_signed' => true
+        ]
+    ]);
+    $fp = @stream_socket_client(SMTP_HOST . ':' . SMTP_PORT, $errno, $errstr, 15, STREAM_CLIENT_CONNECT, $ctx);
+    if (!$fp) {
+        return ["ok" => false, "error" => "SMTP connect failed: $errstr ($errno)"];
+    }
+
+    try {
+        stream_set_timeout($fp, 15);
+        $greet = smtpReadResponse($fp);
+        if (substr(trim($greet), 0, 3) !== '220') {
+            throw new Exception("SMTP greeting failed: $greet");
+        }
+        smtpCmd($fp, "EHLO localhost", 250);
+        smtpCmd($fp, "AUTH LOGIN", 334);
+        smtpCmd($fp, base64_encode(SMTP_USER), 334);
+        smtpCmd($fp, base64_encode(SMTP_PASS), 235);
+        smtpCmd($fp, "MAIL FROM:<" . SMTP_USER . ">", 250);
+        smtpCmd($fp, "RCPT TO:<" . $toEmail . ">", 250);
+        smtpCmd($fp, "DATA", 354);
+
+        $headers  = "From: " . SMTP_FROM_NAME . " <" . SMTP_USER . ">\r\n";
+        $headers .= "To: <" . $toEmail . ">\r\n";
+        $headers .= "Subject: =?UTF-8?B?" . base64_encode($subject) . "?=\r\n";
+        $headers .= "MIME-Version: 1.0\r\n";
+        $headers .= "Content-Type: text/html; charset=UTF-8\r\n";
+        $headers .= "Content-Transfer-Encoding: base64\r\n";
+
+        $message = $headers . "\r\n" . chunk_split(base64_encode($htmlBody)) . "\r\n.";
+        smtpCmd($fp, $message, 250);
+        smtpCmd($fp, "QUIT", 221);
+        fclose($fp);
+        return ["ok" => true];
+    } catch (Throwable $e) {
+        @fclose($fp);
+        return ["ok" => false, "error" => $e->getMessage()];
+    }
+}
+
+// =============================================================
+// LOCAL JSON STORE HELPERS (DATA DIR)
+// =============================================================
+function getDataDir() {
+    $dir = __DIR__ . '/data/';
+    if (!is_dir($dir)) @mkdir($dir, 0777, true);
+    return $dir;
+}
+
+function loadJsonStore($filename, $default = []) {
+    $path = getDataDir() . $filename;
+    if (!file_exists($path)) return $default;
+    $decoded = json_decode(file_get_contents($path), true);
+    return is_array($decoded) ? $decoded : $default;
+}
+
+function saveJsonStore($filename, $data) {
+    $path = getDataDir() . $filename;
+    file_put_contents($path, json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
+}
+
 // -------------------------------------------------------------
 // STATUS CHECK
 // -------------------------------------------------------------
@@ -69,16 +165,249 @@ if ($action === 'status') {
         ]);
     } else {
         respond([
-            "message" => "Operating in resilient LocalStorage sync mode (MySQL host sandboxed)",
+            "message" => "Operating in resilient JSON/LocalStorage sync mode",
             "database" => $db_name
         ]);
     }
 }
 
 // -------------------------------------------------------------
-// FILE UPLOAD (FOR LIVE CHAT IMAGES & DOCUMENTS)
+// 1ST-TIME REGISTRATION: SEND EMAIL VERIFICATION OTP
 // -------------------------------------------------------------
-if ($action === 'chat_upload') {
+if ($action === 'send_verification_otp') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $name = trim($body['name'] ?? '');
+    $phone = trim($body['phone'] ?? '');
+    $password = $body['password'] ?? '';
+
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !$name || strlen($password) < 4) {
+        respond(["error" => "Please provide a valid name, email, and password (min 4 characters)."], false, 400);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    if (isset($store['users'][$email]) && !empty($store['users'][$email]['verified'])) {
+        respond(["error" => "This email is already registered and verified. Please sign in."], false, 409);
+    }
+
+    $otp = (string)random_int(100000, 999999);
+    $store['otps'][$email] = [
+        'type' => 'verify',
+        'otp' => $otp,
+        'expires_at' => time() + 600,
+        'pending_user' => [
+            'id' => time(),
+            'name' => $name,
+            'email' => $email,
+            'phone' => $phone,
+            'password_hash' => password_hash($password, PASSWORD_BCRYPT),
+            'role' => 'client',
+            'verified' => false
+        ]
+    ];
+    saveJsonStore('auth_store.json', $store);
+
+    $html = "
+      <div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #d1fae5;border-radius:14px;background:#f0fdf4;'>
+        <h2 style='color:#064e3b;margin:0 0 8px;'>Verify Your Email — Saampark</h2>
+        <p style='color:#334155;font-size:14px;'>Hi <strong>" . htmlspecialchars($name) . "</strong>, use the verification code below to activate your Saampark Client Portal account:</p>
+        <div style='background:#064e3b;color:#00ff9d;font-size:28px;font-weight:800;letter-spacing:6px;text-align:center;padding:16px;border-radius:10px;margin:18px 0;'>{$otp}</div>
+        <p style='color:#64748b;font-size:12px;'>This code expires in 10 minutes. If you did not request this, you can safely ignore this email.</p>
+      </div>
+    ";
+    $mail = sendGmailSMTP($email, "Your Saampark Verification Code: {$otp}", $html);
+    if (!$mail['ok']) {
+        respond(["error" => "Could not send verification email: " . $mail['error']], false, 500);
+    }
+
+    respond(["message" => "Verification code sent to {$email}."]);
+}
+
+// -------------------------------------------------------------
+// VERIFY 1ST-TIME REGISTRATION OTP
+// -------------------------------------------------------------
+if ($action === 'verify_registration_otp') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $otp = trim($body['otp'] ?? '');
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $record = $store['otps'][$email] ?? null;
+    if (!$record || $record['type'] !== 'verify') {
+        respond(["error" => "No pending verification found for this email."], false, 400);
+    }
+    if (time() > $record['expires_at']) {
+        respond(["error" => "Verification code has expired. Please register again."], false, 400);
+    }
+    if ($record['otp'] !== $otp) {
+        respond(["error" => "Invalid verification code. Please check your email and try again."], false, 400);
+    }
+
+    $user = $record['pending_user'];
+    $user['verified'] = true;
+    $user['verified_at'] = date('Y-m-d H:i:s');
+    $store['users'][$email] = $user;
+    unset($store['otps'][$email]);
+    saveJsonStore('auth_store.json', $store);
+
+    unset($user['password_hash']);
+    respond(["message" => "Email verified! Welcome to Saampark.", "user" => $user]);
+}
+
+// -------------------------------------------------------------
+// CLIENT LOGIN (VERIFIES PASSWORD)
+// -------------------------------------------------------------
+if ($action === 'client_login') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $password = $body['password'] ?? '';
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $user = $store['users'][$email] ?? null;
+    if (!$user || empty($user['verified'])) {
+        respond(["error" => "Account not found or not verified. Please create an account first."], false, 401);
+    }
+    if (!password_verify($password, $user['password_hash'])) {
+        respond(["error" => "Incorrect password. Use Forgot Password if you need to reset it."], false, 401);
+    }
+
+    $safeUser = $user;
+    unset($safeUser['password_hash']);
+    respond(["message" => "Signed in successfully.", "user" => $safeUser]);
+}
+
+// -------------------------------------------------------------
+// FORGOT PASSWORD: SEND OTP VIA GMAIL SMTP
+// -------------------------------------------------------------
+if ($action === 'send_forgot_otp') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        respond(["error" => "Please enter a valid email address."], false, 400);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    if (!isset($store['users'][$email])) {
+        respond(["error" => "No registered account found with {$email}."], false, 404);
+    }
+
+    $otp = (string)random_int(100000, 999999);
+    $store['otps'][$email] = [
+        'type' => 'reset',
+        'otp' => $otp,
+        'expires_at' => time() + 600
+    ];
+    saveJsonStore('auth_store.json', $store);
+
+    $userName = $store['users'][$email]['name'] ?? 'Client';
+    $html = "
+      <div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #d1fae5;border-radius:14px;background:#f0fdf4;'>
+        <h2 style='color:#064e3b;margin:0 0 8px;'>Password Reset Code — Saampark</h2>
+        <p style='color:#334155;font-size:14px;'>Hi <strong>" . htmlspecialchars($userName) . "</strong>, use the one-time code below to reset your password:</p>
+        <div style='background:#0f172a;color:#00ff9d;font-size:28px;font-weight:800;letter-spacing:6px;text-align:center;padding:16px;border-radius:10px;margin:18px 0;'>{$otp}</div>
+        <p style='color:#64748b;font-size:12px;'>This reset code expires in 10 minutes.</p>
+      </div>
+    ";
+    $mail = sendGmailSMTP($email, "Saampark Password Reset Code: {$otp}", $html);
+    if (!$mail['ok']) {
+        respond(["error" => "Could not send reset email: " . $mail['error']], false, 500);
+    }
+
+    respond(["message" => "Password reset code sent to {$email}."]);
+}
+
+// -------------------------------------------------------------
+// FORGOT PASSWORD: VERIFY OTP & UPDATE PASSWORD
+// -------------------------------------------------------------
+if ($action === 'reset_password') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $otp = trim($body['otp'] ?? '');
+    $newPassword = $body['new_password'] ?? '';
+
+    if (strlen($newPassword) < 4) {
+        respond(["error" => "New password must be at least 4 characters."], false, 400);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $record = $store['otps'][$email] ?? null;
+    if (!$record || $record['type'] !== 'reset') {
+        respond(["error" => "No active password reset request for this email."], false, 400);
+    }
+    if (time() > $record['expires_at']) {
+        respond(["error" => "Reset code expired. Please request a new one."], false, 400);
+    }
+    if ($record['otp'] !== $otp) {
+        respond(["error" => "Invalid reset code."], false, 400);
+    }
+
+    $store['users'][$email]['password_hash'] = password_hash($newPassword, PASSWORD_BCRYPT);
+    unset($store['otps'][$email]);
+    saveJsonStore('auth_store.json', $store);
+
+    respond(["message" => "Password updated successfully. You can now sign in."]);
+}
+
+// -------------------------------------------------------------
+// DEMO PROJECTS CRUD (ADMIN-MANAGED WITH IMAGE, LINK, LOGIN, PASS, CATEGORY)
+// -------------------------------------------------------------
+if ($action === 'get_demos') {
+    $demos = loadJsonStore('demos.json', null);
+    respond(["demos" => $demos]);
+}
+
+if ($action === 'save_demo') {
+    $demos = loadJsonStore('demos.json', []);
+    $id = intval($body['id'] ?? 0);
+    $images = [];
+    if (isset($body['images']) && is_array($body['images'])) {
+        foreach ($body['images'] as $img) {
+            $img = trim($img);
+            if ($img !== '') $images[] = $img;
+        }
+    }
+    $cover = trim($body['image_url'] ?? '');
+    if ($cover === '' && count($images) > 0) $cover = $images[0];
+    if ($cover !== '' && !in_array($cover, $images)) array_unshift($images, $cover);
+
+    $item = [
+        'id' => $id > 0 ? $id : time(),
+        'title' => trim($body['title'] ?? ''),
+        'category' => trim($body['category'] ?? 'Web App'),
+        'image_url' => $cover,
+        'images' => $images,
+        'demo_url' => trim($body['demo_url'] ?? ''),
+        'demo_email' => trim($body['demo_email'] ?? ''),
+        'demo_password' => trim($body['demo_password'] ?? ''),
+        'badge' => trim($body['badge'] ?? 'Live Demo'),
+        'tech_stack' => trim($body['tech_stack'] ?? ''),
+        'description' => trim($body['description'] ?? '')
+    ];
+
+    $updated = false;
+    foreach ($demos as &$d) {
+        if (intval($d['id']) === $item['id']) {
+            $d = $item;
+            $updated = true;
+            break;
+        }
+    }
+    if (!$updated) {
+        array_unshift($demos, $item);
+    }
+    saveJsonStore('demos.json', $demos);
+    respond(["message" => "Demo project saved", "demo" => $item, "demos" => $demos]);
+}
+
+if ($action === 'delete_demo') {
+    $demos = loadJsonStore('demos.json', []);
+    $id = intval($body['id'] ?? 0);
+    $demos = array_values(array_filter($demos, function($d) use ($id) {
+        return intval($d['id']) !== $id;
+    }));
+    saveJsonStore('demos.json', $demos);
+    respond(["message" => "Demo project deleted", "demos" => $demos]);
+}
+
+// -------------------------------------------------------------
+// FILE / IMAGE UPLOAD (CHAT ATTACHMENTS & DEMO PROJECT IMAGES)
+// -------------------------------------------------------------
+if ($action === 'chat_upload' || $action === 'upload_image') {
     if (!isset($_FILES['file'])) {
         respond(["error" => "No file uploaded"], false, 400);
     }
