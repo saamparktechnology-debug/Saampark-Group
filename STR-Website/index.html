@@ -8966,154 +8966,6 @@ let demoDeckIndex = 0;
 function filterDemoCategory(cat) {
   currentDemoCategory = cat;
   demoDeckIndex = 0;
-function initNavbarSpotlightTabs() {
-  const list = document.getElementById('navSpotlightList');
-  const activeCap = document.getElementById('navSpotActive');
-  const hoverKey = document.getElementById('navSpotHover');
-  const rimlight = document.getElementById('navSpotRimlight');
-  const floor = document.getElementById('navSpotFloor');
-  if (!list || !activeCap || !hoverKey) return;
-
-  const tabs = Array.from(list.querySelectorAll('a.nav-glass-pill'));
-  if (!tabs.length) return;
-
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, u) => a + (b - a) * u;
-  const mix = (a, b, u) =>
-    `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
-
-  const TAB_DIM = [71, 85, 105];
-  const TAB_LIT = [255, 255, 255];
-
-  let act = 0;
-  let hov = -1;
-  let dirK = 0;
-  const L = { x: 0, v: 0, k: 300, c: 0 };
-  const R = { x: 0, v: 0, k: 300, c: 0 };
-  const HL = { x: 0, v: 0, k: 420, c: 36 };
-  const HR = { x: 0, v: 0, k: 420, c: 36 };
-  const HO = { x: 0, v: 0, k: 200, c: 26 };
-  const FO = { x: 1, v: 0 };
-  let BM = 0, pulse = 0, bloomed = true, lastT = null;
-  const lit = tabs.map((_, i) => (i === 0 ? 1 : 0));
-
-  function pull(sp, target, dt) {
-    sp.v += (sp.k * (target - sp.x) - sp.c * sp.v) * dt;
-    sp.x += sp.v * dt;
-  }
-
-  function selectTab(i) {
-    if (i < 0 || i >= tabs.length || i === act) return;
-    dirK = i > act ? 1 : -1;
-    act = i;
-  }
-
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('pointerenter', () => { hov = i; });
-    tab.addEventListener('pointerleave', () => { hov = -1; });
-    tab.addEventListener('click', () => { selectTab(i); });
-  });
-
-  // Sync mobile drawer active pill on click
-  const mobPills = Array.from(document.querySelectorAll('#mobileNav .mobile-nav-pill'));
-  mobPills.forEach(mp => {
-    mp.addEventListener('click', () => {
-      mobPills.forEach(x => x.classList.remove('is-spot-active'));
-      mp.classList.add('is-spot-active');
-    });
-  });
-
-  function frame(now) {
-    const T = now / 1000;
-    const dt = lastT === null ? 1 / 60 : Math.min(0.04, T - lastT);
-    lastT = T;
-
-    const rects = tabs.map(tb => ({ x: tb.offsetLeft, w: tb.offsetWidth }));
-    if (rects[0] && rects[0].w > 0) {
-      if (L.x === 0 && R.x === 0) {
-        L.x = rects[0].x;
-        R.x = rects[0].x + rects[0].w;
-        HL.x = L.x;
-        HR.x = R.x;
-        BM = L.x + rects[0].w / 2;
-      }
-
-      const targetL = rects[act].x;
-      const targetR = rects[act].x + rects[act].w;
-      const lead = dirK > 0 ? 'R' : 'L';
-      const kL = lead === 'L' ? 230 : 150;
-      const kR = lead === 'R' ? 230 : 150;
-      L.k += (kL - L.k) * Math.min(1, dt * 6);
-      R.k += (kR - R.k) * Math.min(1, dt * 6);
-      L.c = 2 * Math.sqrt(L.k);
-      R.c = 2 * Math.sqrt(R.k);
-      pull(L, targetL, dt);
-      pull(R, targetR, dt);
-
-      const hv = hov >= 0 && hov !== act && rects[hov];
-      if (hv) {
-        pull(HL, rects[hov].x, dt);
-        pull(HR, rects[hov].x + rects[hov].w, dt);
-      }
-      pull(HO, hv ? 1 : 0, dt);
-
-      const speed = Math.abs(L.v) + Math.abs(R.v);
-      const fT = speed > 35 ? 0.12 : 1;
-      FO.v += (90 * (fT - FO.x) - 17 * FO.v) * dt;
-      FO.x += FO.v * dt;
-      const f = clamp(FO.x, 0, 1);
-      if (FO.x > 0.75 && !bloomed) { bloomed = true; pulse = 1; }
-      if (FO.x < 0.4) bloomed = false;
-      pulse *= Math.pow(0.12, dt);
-
-      const w = Math.max(10, R.x - L.x);
-      const midT = L.x + w / 2;
-      BM += (midT - BM) * Math.min(1, dt * 9);
-
-      activeCap.style.left = L.x + 'px';
-      activeCap.style.width = w + 'px';
-      hoverKey.style.left = HL.x + 'px';
-      hoverKey.style.width = Math.max(0, HR.x - HL.x) + 'px';
-      hoverKey.style.opacity = clamp(HO.x).toFixed(3);
-
-      if (rimlight) {
-        const rw = w * lerp(0.3, 0.9, f);
-        rimlight.style.left = (BM - rw / 2) + 'px';
-        rimlight.style.width = rw + 'px';
-        rimlight.style.opacity = (0.35 + 0.65 * f).toFixed(3);
-      }
-      if (floor) {
-        const fw = w * 1.2;
-        floor.style.left = (BM - fw / 2) + 'px';
-        floor.style.width = fw + 'px';
-        floor.style.background = `radial-gradient(closest-side,rgba(59,130,246,${(0.14 + 0.16 * f + 0.2 * pulse).toFixed(3)}),transparent)`;
-      }
-
-      tabs.forEach((tab, i) => {
-        const r = rects[i];
-        const c = r.x + r.w / 2;
-        const cov = clamp(1 - Math.abs(c - (L.x + w / 2)) / (Math.max(1, r.w) * 0.7));
-        lit[i] = lit[i] + ((i === act ? 1 : 0) - lit[i]) * Math.min(1, dt * 9);
-        const k = Math.max(cov * 0.6, lit[i]);
-        const hk = hov === i && i !== act ? 0.35 : 0;
-        tab.style.color = mix(TAB_DIM, TAB_LIT, Math.max(k, hk));
-        tab.classList.toggle('is-spot-active', i === act);
-      });
-    }
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-}
-
-  initNavbarSpotlightTabs();
-    renderFeaturedProjects();
-  fetch('api.php?action=get_projects').then(r => r.json()).then(d => {
-    if (d && d.success && Array.isArray(d.projects) && d.projects.length) {
-      localFeaturedProjects = d.projects;
-      localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
-      renderFeaturedProjects();
-    }
-  }).catch(() => {});
   renderDemoProjects();
 }
 
@@ -10633,8 +10485,156 @@ function openLiveChatForOrder(orderNum) {
 }
 
 // Override or wire chatbot send
+function initNavbarSpotlightTabs() {
+  const list = document.getElementById('navSpotlightList');
+  const activeCap = document.getElementById('navSpotActive');
+  const hoverKey = document.getElementById('navSpotHover');
+  const rimlight = document.getElementById('navSpotRimlight');
+  const floor = document.getElementById('navSpotFloor');
+  if (!list || !activeCap || !hoverKey) return;
+
+  const tabs = Array.from(list.querySelectorAll('a.nav-glass-pill'));
+  if (!tabs.length) return;
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const mix = (a, b, u) =>
+    `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+
+  const TAB_DIM = [71, 85, 105];
+  const TAB_LIT = [255, 255, 255];
+
+  let act = 0;
+  let hov = -1;
+  let dirK = 0;
+  const L = { x: 0, v: 0, k: 300, c: 0 };
+  const R = { x: 0, v: 0, k: 300, c: 0 };
+  const HL = { x: 0, v: 0, k: 420, c: 36 };
+  const HR = { x: 0, v: 0, k: 420, c: 36 };
+  const HO = { x: 0, v: 0, k: 200, c: 26 };
+  const FO = { x: 1, v: 0 };
+  let BM = 0, pulse = 0, bloomed = true, lastT = null;
+  const lit = tabs.map((_, i) => (i === 0 ? 1 : 0));
+
+  function pull(sp, target, dt) {
+    sp.v += (sp.k * (target - sp.x) - sp.c * sp.v) * dt;
+    sp.x += sp.v * dt;
+  }
+
+  function selectTab(i) {
+    if (i < 0 || i >= tabs.length || i === act) return;
+    dirK = i > act ? 1 : -1;
+    act = i;
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('pointerenter', () => { hov = i; });
+    tab.addEventListener('pointerleave', () => { hov = -1; });
+    tab.addEventListener('click', () => { selectTab(i); });
+  });
+
+  // Sync mobile drawer active pill on click
+  const mobPills = Array.from(document.querySelectorAll('#mobileNav .mobile-nav-pill'));
+  mobPills.forEach(mp => {
+    mp.addEventListener('click', () => {
+      mobPills.forEach(x => x.classList.remove('is-spot-active'));
+      mp.classList.add('is-spot-active');
+    });
+  });
+
+  function frame(now) {
+    const T = now / 1000;
+    const dt = lastT === null ? 1 / 60 : Math.min(0.04, T - lastT);
+    lastT = T;
+
+    const rects = tabs.map(tb => ({ x: tb.offsetLeft, w: tb.offsetWidth }));
+    if (rects[0] && rects[0].w > 0) {
+      if (L.x === 0 && R.x === 0) {
+        L.x = rects[0].x;
+        R.x = rects[0].x + rects[0].w;
+        HL.x = L.x;
+        HR.x = R.x;
+        BM = L.x + rects[0].w / 2;
+      }
+
+      const targetL = rects[act].x;
+      const targetR = rects[act].x + rects[act].w;
+      const lead = dirK > 0 ? 'R' : 'L';
+      const kL = lead === 'L' ? 230 : 150;
+      const kR = lead === 'R' ? 230 : 150;
+      L.k += (kL - L.k) * Math.min(1, dt * 6);
+      R.k += (kR - R.k) * Math.min(1, dt * 6);
+      L.c = 2 * Math.sqrt(L.k);
+      R.c = 2 * Math.sqrt(R.k);
+      pull(L, targetL, dt);
+      pull(R, targetR, dt);
+
+      const hv = hov >= 0 && hov !== act && rects[hov];
+      if (hv) {
+        pull(HL, rects[hov].x, dt);
+        pull(HR, rects[hov].x + rects[hov].w, dt);
+      }
+      pull(HO, hv ? 1 : 0, dt);
+
+      const speed = Math.abs(L.v) + Math.abs(R.v);
+      const fT = speed > 35 ? 0.12 : 1;
+      FO.v += (90 * (fT - FO.x) - 17 * FO.v) * dt;
+      FO.x += FO.v * dt;
+      const f = clamp(FO.x, 0, 1);
+      if (FO.x > 0.75 && !bloomed) { bloomed = true; pulse = 1; }
+      if (FO.x < 0.4) bloomed = false;
+      pulse *= Math.pow(0.12, dt);
+
+      const w = Math.max(10, R.x - L.x);
+      const midT = L.x + w / 2;
+      BM += (midT - BM) * Math.min(1, dt * 9);
+
+      activeCap.style.left = L.x + 'px';
+      activeCap.style.width = w + 'px';
+      hoverKey.style.left = HL.x + 'px';
+      hoverKey.style.width = Math.max(0, HR.x - HL.x) + 'px';
+      hoverKey.style.opacity = clamp(HO.x).toFixed(3);
+
+      if (rimlight) {
+        const rw = w * lerp(0.3, 0.9, f);
+        rimlight.style.left = (BM - rw / 2) + 'px';
+        rimlight.style.width = rw + 'px';
+        rimlight.style.opacity = (0.35 + 0.65 * f).toFixed(3);
+      }
+      if (floor) {
+        const fw = w * 1.2;
+        floor.style.left = (BM - fw / 2) + 'px';
+        floor.style.width = fw + 'px';
+        floor.style.background = `radial-gradient(closest-side,rgba(59,130,246,${(0.14 + 0.16 * f + 0.2 * pulse).toFixed(3)}),transparent)`;
+      }
+
+      tabs.forEach((tab, i) => {
+        const r = rects[i];
+        const c = r.x + r.w / 2;
+        const cov = clamp(1 - Math.abs(c - (L.x + w / 2)) / (Math.max(1, r.w) * 0.7));
+        lit[i] = lit[i] + ((i === act ? 1 : 0) - lit[i]) * Math.min(1, dt * 9);
+        const k = Math.max(cov * 0.6, lit[i]);
+        const hk = hov === i && i !== act ? 0.35 : 0;
+        tab.style.color = mix(TAB_DIM, TAB_LIT, Math.max(k, hk));
+        tab.classList.toggle('is-spot-active', i === act);
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initNavbarSpotlightTabs();
   renderProductsCatalog();
+  renderFeaturedProjects();
+  fetch('api.php?action=get_projects').then(r => r.json()).then(d => {
+    if (d && d.success && Array.isArray(d.projects) && d.projects.length) {
+      localFeaturedProjects = d.projects;
+      localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
+      renderFeaturedProjects();
+    }
+  }).catch(() => {});
   renderDemoProjects();
   updateNavUserUI();
 
