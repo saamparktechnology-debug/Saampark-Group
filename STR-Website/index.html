@@ -4273,209 +4273,164 @@
   }
 
   /* 4. Luxury Liquid Glass Authentication Suite Modal (Awwwards / Vision Pro 3D) */
+  /* 2. Standard Professional Auth Modal & Admin Console Workspace */
   .auth-modal-backdrop {
     position: fixed;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(4, 20, 14, 0.78);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    inset: 0;
+    background: rgba(15, 23, 42, 0.58);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     z-index: 100001;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1.5rem;
+    padding: 1.25rem;
     opacity: 0;
     visibility: hidden;
-    transition: all 0.38s cubic-bezier(0.16, 1, 0.3, 1);
-    overflow: hidden;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
   }
   .auth-modal-backdrop.active {
     opacity: 1;
     visibility: visible;
   }
-  .auth-liquid-glow {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(55px);
-    pointer-events: none;
-    opacity: 0.6;
-    animation: authBlobFloat 12s ease-in-out infinite alternate;
-  }
-  .auth-glow-1 {
-    top: 15%; left: 20%;
-    width: 320px; height: 320px;
-    background: radial-gradient(circle, #34d399 0%, #059669 70%, transparent 100%);
-  }
-  .auth-glow-2 {
-    bottom: 15%; right: 20%;
-    width: 340px; height: 340px;
-    background: radial-gradient(circle, #00ff9d 0%, #047857 70%, transparent 100%);
-    animation-delay: -6s;
-  }
-  @keyframes authBlobFloat {
-    0% { transform: translate(0, 0) scale(1); }
-    100% { transform: translate(40px, -30px) scale(1.15); }
-  }
-
   .auth-glass-box {
     width: 100%;
-    max-width: 500px;
-    background: linear-gradient(145deg, rgba(255, 255, 255, 0.94) 0%, rgba(240, 253, 244, 0.9) 100%);
-    backdrop-filter: blur(40px) saturate(210%);
-    -webkit-backdrop-filter: blur(40px) saturate(210%);
-    border: 1.5px solid rgba(255, 255, 255, 0.95);
-    border-radius: 28px;
-    box-shadow: 0 35px 90px rgba(6, 78, 59, 0.3), 0 0 50px rgba(16, 185, 129, 0.18), inset 0 1px 2px rgba(255,255,255,1);
-    padding: 2.2rem;
+    max-width: 440px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 20px;
+    box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
+    padding: 2rem;
     position: relative;
-    overflow: hidden;
-    transform: scale(0.92);
-    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
-    z-index: 2;
+    transform: translateY(10px) scale(0.97);
+    transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    max-height: 92vh;
+    overflow-y: auto;
   }
   .auth-modal-backdrop.active .auth-glass-box {
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
   .auth-glass-box.admin-active {
-    background: linear-gradient(145deg, rgba(2, 44, 34, 0.97) 0%, rgba(10, 23, 20, 0.98) 100%);
-    border-color: rgba(0, 255, 157, 0.5);
-    box-shadow: 0 35px 90px rgba(0, 0, 0, 0.75), 0 0 50px rgba(0, 255, 157, 0.25), inset 0 1px 1px rgba(0,255,157,0.3);
+    background: #0f172a;
+    border-color: rgba(16, 185, 129, 0.35);
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
   }
-  .auth-glass-box.admin-active .swiggy-drawer-close {
-    background: rgba(255, 255, 255, 0.14) !important;
-    color: #f8fafc !important;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-  }
-  @media (max-width: 480px) {
-    .auth-glass-box {
-      padding: 1.5rem 1.15rem !important;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-    .auth-gateway-badge {
-      max-width: calc(100% - 48px);
-      margin-right: 36px;
-      font-size: 0.60rem !important;
-      padding: 3px 9px !important;
-    }
-  }
-  .auth-glass-box::before {
-    content: '';
+  .auth-close-x {
     position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 4px;
-    background: linear-gradient(90deg, #10b981, #00ff9d, #38bdf8, #8b5cf6, #10b981);
-    background-size: 200% 100%;
-    animation: liquidGradientSweep 6s linear infinite;
-  }
-  @keyframes liquidGradientSweep {
-    0% { background-position: 0% 0%; }
-    100% { background-position: 200% 0%; }
-  }
-
-  /* Segmented Liquid Glass Auth Switcher */
-  .auth-switcher-wrap {
-    display: flex;
-    background: rgba(10, 74, 46, 0.08);
-    padding: 4px;
-    border-radius: 999px;
-    margin-bottom: 1.6rem;
-    border: 1px solid rgba(16, 185, 129, 0.22);
-  }
-  .auth-glass-box.admin-active .auth-switcher-wrap {
-    background: rgba(0, 0, 0, 0.35);
-    border-color: rgba(0, 255, 157, 0.3);
-  }
-  .auth-switch-btn {
-    flex: 1;
-    border: none;
-    background: transparent;
-    padding: 9px 16px;
-    border-radius: 999px;
-    font-family: 'Syne', sans-serif;
-    font-size: 0.85rem;
-    font-weight: 700;
+    top: 1.1rem;
+    right: 1.1rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
     color: #475569;
+    font-size: 1.2rem;
+    line-height: 1;
     cursor: pointer;
-    transition: all 0.25s ease;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
+    transition: all 0.2s;
   }
-  .auth-switch-btn.active {
-    background: #ffffff;
-    color: var(--green-dark);
-    box-shadow: 0 4px 15px rgba(10, 74, 46, 0.12);
+  .auth-close-x:hover { background: #f1f5f9; color: #0f172a; }
+  .auth-glass-box.admin-active .auth-close-x {
+    background: rgba(255,255,255,0.08);
+    border-color: rgba(255,255,255,0.16);
+    color: #e2e8f0;
   }
-  .auth-switch-btn.active.admin-mode {
-    background: linear-gradient(135deg, #022c22, #047857);
-    color: #00ff9d;
-    box-shadow: 0 4px 18px rgba(0, 255, 157, 0.3);
-  }
-
-  /* Floating Modern Inputs */
-  .auth-field-group {
-    margin-bottom: 1.1rem;
-    text-align: left;
-  }
-  .auth-field-label {
-    display: block;
-    font-size: 0.8rem;
-    font-weight: 700;
-    color: #334155;
-    margin-bottom: 5px;
-  }
-  .auth-glass-box.admin-active .auth-field-label {
-    color: #94a3b8;
-  }
-  .auth-input-wrapper {
-    position: relative;
+  .auth-glass-box.admin-active .auth-close-x:hover { background: rgba(255,255,255,0.16); color: #fff; }
+  .auth-brand-row {
     display: flex;
     align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
   }
+  .auth-brand-row img {
+    height: 34px;
+    width: auto;
+    border-radius: 8px;
+  }
+  .auth-subtitle {
+    font-size: 0.84rem;
+    color: #64748b;
+    margin-top: 4px;
+  }
+  .auth-glass-box.admin-active .auth-subtitle {
+    color: #94a3b8;
+  }
+  .auth-seg-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .auth-seg-btn {
+    border: none;
+    background: transparent;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .auth-seg-btn.active {
+    background: #ffffff;
+    color: #064e3b;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  }
+  .auth-field-group { margin-bottom: 1rem; position: relative; }
+  .auth-field-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #334155;
+    margin-bottom: 6px;
+  }
+  .auth-glass-box.admin-active .auth-field-label { color: #cbd5e1; }
+  .auth-input-wrapper { position: relative; display: flex; align-items: center; }
   .auth-input-icon {
     position: absolute;
-    left: 14px;
-    color: #64748b;
+    left: 12px;
+    color: #94a3b8;
     pointer-events: none;
     display: flex;
     align-items: center;
   }
-  .auth-glass-box.admin-active .auth-input-icon {
-    color: #00ff9d;
-  }
   .auth-text-input {
     width: 100%;
-    padding: 11px 14px 11px 42px;
-    border-radius: 12px;
-    border: 1.5px solid #cbd5e1;
-    background: rgba(255, 255, 255, 0.95);
+    padding: 10px 38px 10px 38px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
     font-family: 'Syne', sans-serif;
     font-size: 0.9rem;
     color: #0f172a;
-    transition: all 0.25s ease;
-  }
-  .auth-glass-box.admin-active .auth-text-input {
-    background: rgba(2, 44, 34, 0.6);
-    border-color: rgba(0, 255, 157, 0.35);
-    color: #00ff9d;
-    font-family: 'Space Mono', monospace;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
   .auth-text-input:focus {
-    border-color: var(--green-light);
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-    outline: none;
+    border-color: #059669;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.14);
+  }
+  .auth-glass-box.admin-active .auth-text-input {
+    background: #1e293b;
+    border-color: #334155;
+    color: #f8fafc;
   }
   .auth-glass-box.admin-active .auth-text-input:focus {
-    border-color: #00ff9d;
-    background: rgba(2, 44, 34, 0.9);
-    box-shadow: 0 0 0 3px rgba(0, 255, 157, 0.25);
+    border-color: #10b981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22);
   }
   .auth-pwd-toggle {
     position: absolute;
-    right: 12px;
+    right: 10px;
     background: none;
     border: none;
     color: #64748b;
@@ -4484,29 +4439,154 @@
     display: flex;
     align-items: center;
   }
-  .auth-glass-box.admin-active .auth-pwd-toggle {
-    color: #00ff9d;
-  }
-  .auth-pwd-toggle:hover { color: var(--green-dark); }
-
-  .quick-cred-chip {
-    background: rgba(16, 185, 129, 0.08);
-    border: 1px dashed rgba(16, 185, 129, 0.4);
+  .auth-glass-box.admin-active .auth-pwd-toggle { color: #94a3b8; }
+  .auth-primary-btn {
+    width: 100%;
+    padding: 11px 16px;
     border-radius: 10px;
-    padding: 8px 12px;
-    font-family: 'Space Mono', monospace;
-    font-size: 0.73rem;
-    color: #065f46;
-    margin-top: 10px;
+    border: none;
+    background: linear-gradient(135deg, #059669, #047857);
+    color: #ffffff;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
     cursor: pointer;
-    transition: all 0.2s ease;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.28);
+    transition: transform 0.15s, filter 0.15s;
+  }
+  .auth-primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+  /* Full Enterprise Admin Workspace */
+  .admin-shell {
+    width: 96vw;
+    max-width: 1420px;
+    height: 92vh;
+    background: #f8fafc;
+    border-radius: 18px;
+    border: 1px solid #cbd5e1;
+    box-shadow: 0 30px 90px rgba(15, 23, 42, 0.45);
+    display: flex;
+    overflow: hidden;
+  }
+  .admin-sidebar {
+    width: 248px;
+    background: #0f172a;
+    color: #e2e8f0;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    border-right: 1px solid #1e293b;
+  }
+  .admin-sidebar-brand {
+    padding: 1.25rem 1.25rem 1rem;
+    border-bottom: 1px solid #1e293b;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .admin-sidebar-brand img {
+    height: 32px;
+    width: auto;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 3px;
+  }
+  .admin-sidebar-nav {
+    flex: 1;
+    padding: 0.85rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+  }
+  .admin-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .admin-nav-item:hover {
+    background: rgba(255, 255, 255, 0.06);
+    color: #f8fafc;
+  }
+  .admin-nav-item.active {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34d399;
+    font-weight: 700;
+    box-shadow: inset 3px 0 0 #10b981;
+  }
+  .admin-sidebar-footer {
+    padding: 0.85rem 0.75rem;
+    border-top: 1px solid #1e293b;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .admin-main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #f8fafc;
+  }
+  .admin-topbar {
+    height: 62px;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    padding: 0 1.5rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-shrink: 0;
   }
-  .quick-cred-chip:hover {
-    background: rgba(16, 185, 129, 0.16);
-    border-color: var(--green-mid);
+  .admin-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+  @media (max-width: 900px) {
+    .admin-shell { flex-direction: column; width: 100vw; height: 100vh; border-radius: 0; }
+    .admin-sidebar { width: 100%; border-right: none; border-bottom: 1px solid #1e293b; }
+    .admin-sidebar-nav { flex-direction: row; overflow-x: auto; padding: 0.5rem 0.75rem; }
+    .admin-nav-item { width: auto; white-space: nowrap; padding: 8px 12px; }
+    .admin-sidebar-footer { display: none; }
+  }
+
+  /* Horizontal Single-Row Scrollable Filter Pill Bars (All Screen Sizes) */
+  .sectors-filter-tabs,
+  .portfolio-filters,
+  .catalog-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.6rem !important;
+    padding: 4px 0.75rem 10px !important;
+    justify-content: safe center !important;
+    max-width: 100% !important;
+  }
+  .sectors-filter-tabs::-webkit-scrollbar,
+  .portfolio-filters::-webkit-scrollbar,
+  .catalog-tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .sectors-filter-tabs > *,
+  .portfolio-filters > *,
+  .catalog-tabs > * {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
   }
 
   /* 5. Liquid Water Ripple Effect */
@@ -5300,7 +5380,7 @@
     <div class="sectors-3d-track" id="sectorsTrack">
 
     <!-- 01: E-Commerce & D2C -->
-    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('E-Commerce & High-Frequency Retail', 'High-throughput multi-vendor storefronts, real-time inventory synchronization, sub-50ms page loads, and AI cart abandonment engines.', ['Multi-Vendor Architecture & Stripe Connect', 'Sub-second Edge Cached Search Engine', 'AI Upsell & Automated Product Recommendations', 'Omnichannel Warehouse & POS Integration'], ['Next.js 15', 'Tailwind', 'PostgreSQL', 'Redis', 'Stripe'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>', '50+ Deployed')">
+    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('E-Commerce & High-Frequency Retail', 'High-throughput multi-vendor storefronts, real-time inventory synchronization, sub-50ms page loads, and AI cart abandonment engines.', ['Multi-Vendor Architecture & Stripe Connect', 'Sub-second Edge Cached Search Engine', 'AI Upsell & Automated Product Recommendations', 'Omnichannel Warehouse & POS Integration'], ['Next.js 15', 'Tailwind', 'PostgreSQL', 'Redis', 'Stripe'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z&quot;/><path d=&quot;M3 6h18&quot;/><path d=&quot;M16 10a4 4 0 0 1-8 0&quot;/></svg>', '50+ Deployed')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-coral"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 50+ Deployed</div>
@@ -5324,7 +5404,7 @@
     </div>
 
     <!-- 02: FinTech & Neo-Banking -->
-    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('FinTech, Neo-Banking & Wallets', 'Bank-grade financial platforms engineered with PCI-DSS compliance, zero-trust cryptographic security, and sub-second ledger settlements.', ['UPI 2.0 & Multi-Currency Settlement Gateways', 'Automated e-KYC & Biometric Verification', 'Real-Time Fraud Detection & Risk Scoring', 'Double-Entry Immutable Transaction Ledger'], ['FastAPI', 'Swift', 'Kafka', 'Docker', 'AWS KMS'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>', 'PCI-DSS Level 1')">
+    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('FinTech, Neo-Banking & Wallets', 'Bank-grade financial platforms engineered with PCI-DSS compliance, zero-trust cryptographic security, and sub-second ledger settlements.', ['UPI 2.0 & Multi-Currency Settlement Gateways', 'Automated e-KYC & Biometric Verification', 'Real-Time Fraud Detection & Risk Scoring', 'Double-Entry Immutable Transaction Ledger'], ['FastAPI', 'Swift', 'Kafka', 'Docker', 'AWS KMS'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><rect x=&quot;1&quot; y=&quot;4&quot; width=&quot;22&quot; height=&quot;16&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><line x1=&quot;1&quot; y1=&quot;10&quot; x2=&quot;23&quot; y2=&quot;10&quot;/></svg>', 'PCI-DSS Level 1')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-emerald"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> PCI-DSS Level 1</div>
@@ -5348,7 +5428,7 @@
     </div>
 
     <!-- 03: Healthcare & HMS -->
-    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('Healthcare & Telemedicine Systems', 'HIPAA-compliant medical ecosystems connecting patients, doctors, laboratories, and hospital management operations.', ['WebRTC Encrypted HD Video Consultations', 'Electronic Health Record (EHR) & DICOM Imaging', 'AI Prescription OCR & Pharmacy Dispatch', 'Automated OPD Appointment Scheduler'], ['React Native', 'WebRTC', 'FastAPI', 'PostgreSQL', 'HIPAA'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg>', 'HIPAA Compliant')">
+    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('Healthcare & Telemedicine Systems', 'HIPAA-compliant medical ecosystems connecting patients, doctors, laboratories, and hospital management operations.', ['WebRTC Encrypted HD Video Consultations', 'Electronic Health Record (EHR) & DICOM Imaging', 'AI Prescription OCR & Pharmacy Dispatch', 'Automated OPD Appointment Scheduler'], ['React Native', 'WebRTC', 'FastAPI', 'PostgreSQL', 'HIPAA'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3&quot;/><path d=&quot;M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4&quot;/><circle cx=&quot;20&quot; cy=&quot;10&quot; r=&quot;2&quot;/></svg>', 'HIPAA Compliant')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-cyan"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6v0a6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> HIPAA Compliant</div>
@@ -5372,7 +5452,7 @@
     </div>
 
     <!-- 04: EdTech & LMS -->
-    <div class="sector-matrix-card" data-sectors="web mobile ai" onclick="openSectorModal('EdTech & Learning Management Systems', 'High-concurrency virtual classroom platforms with interactive live streaming, AI teaching assistants, and automated certifications.', ['Live Interactive Whiteboards & Multi-Host Video', 'AI Doubt Solver & Homework Assistant Bot', 'Gamified Leaderboards & Quiz Proctors', 'Automated Verifiable Digital Certificates'], ['Next.js', 'WebSockets', 'PyTorch', 'Tailwind', 'Redis'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>', '100k+ Students')">
+    <div class="sector-matrix-card" data-sectors="web mobile ai" onclick="openSectorModal('EdTech & Learning Management Systems', 'High-concurrency virtual classroom platforms with interactive live streaming, AI teaching assistants, and automated certifications.', ['Live Interactive Whiteboards & Multi-Host Video', 'AI Doubt Solver & Homework Assistant Bot', 'Gamified Leaderboards & Quiz Proctors', 'Automated Verifiable Digital Certificates'], ['Next.js', 'WebSockets', 'PyTorch', 'Tailwind', 'Redis'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20&quot;/></svg>', '100k+ Students')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-amber"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 100k+ Students</div>
@@ -5396,7 +5476,7 @@
     </div>
 
     <!-- 05: Real Estate & PropTech 3D -->
-    <div class="sector-matrix-card" data-sectors="web 3d mobile" onclick="openSectorModal('Real Estate & PropTech 3D', 'Next-generation property marketplaces with interactive 3D virtual floorplans, neighborhood analytics, and CRM lead routers.', ['Interactive 60FPS 3D Architectural Walkthroughs', 'Interactive Spatial Map & Drone VR Integration', 'Automated Mortgage EMI & Stamp Duty Estimator', 'Lead Verification & Agent CRM Sync'], ['Three.js', 'WebGL', 'Next.js', 'Mapbox', 'Supabase'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>', 'WebGL 60FPS')">
+    <div class="sector-matrix-card" data-sectors="web 3d mobile" onclick="openSectorModal('Real Estate & PropTech 3D', 'Next-generation property marketplaces with interactive 3D virtual floorplans, neighborhood analytics, and CRM lead routers.', ['Interactive 60FPS 3D Architectural Walkthroughs', 'Interactive Spatial Map & Drone VR Integration', 'Automated Mortgage EMI & Stamp Duty Estimator', 'Lead Verification & Agent CRM Sync'], ['Three.js', 'WebGL', 'Next.js', 'Mapbox', 'Supabase'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><rect x=&quot;4&quot; y=&quot;2&quot; width=&quot;16&quot; height=&quot;20&quot; rx=&quot;2&quot; ry=&quot;2&quot;/><path d=&quot;M9 22v-4h6v4&quot;/><path d=&quot;M8 6h.01&quot;/><path d=&quot;M16 6h.01&quot;/><path d=&quot;M12 6h.01&quot;/><path d=&quot;M12 10h.01&quot;/><path d=&quot;M12 14h.01&quot;/><path d=&quot;M16 10h.01&quot;/><path d=&quot;M16 14h.01&quot;/><path d=&quot;M8 10h.01&quot;/><path d=&quot;M8 14h.01&quot;/></svg>', 'WebGL 60FPS')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-rose"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> WebGL 60FPS</div>
@@ -5420,7 +5500,7 @@
     </div>
 
     <!-- 06: Logistics & Supply Chain -->
-    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('Logistics, Cold Chain & Freight', 'End-to-end fleet tracking and supply chain orchestration with real-time GPS telemetry, route optimization, and electronic POD.', ['Real-Time GPS Fleet Telemetry & Geo-Fencing', 'AI Dynamic Route Optimization & Fuel Savings', 'Electronic Proof-of-Delivery (e-POD) with Signatures', 'Enterprise ERP & Warehouse Integration'], ['Golang', 'Flutter', 'Kafka', 'PostGIS', 'Docker'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg>', 'Sub-Second GPS')">
+    <div class="sector-matrix-card" data-sectors="web mobile enterprise" onclick="openSectorModal('Logistics, Cold Chain & Freight', 'End-to-end fleet tracking and supply chain orchestration with real-time GPS telemetry, route optimization, and electronic POD.', ['Real-Time GPS Fleet Telemetry & Geo-Fencing', 'AI Dynamic Route Optimization & Fuel Savings', 'Electronic Proof-of-Delivery (e-POD) with Signatures', 'Enterprise ERP & Warehouse Integration'], ['Golang', 'Flutter', 'Kafka', 'PostGIS', 'Docker'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2&quot;/><path d=&quot;M15 18H9&quot;/><path d=&quot;M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14&quot;/><circle cx=&quot;17&quot; cy=&quot;18&quot; r=&quot;2&quot;/><circle cx=&quot;7&quot; cy=&quot;18&quot; r=&quot;2&quot;/></svg>', 'Sub-Second GPS')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-indigo"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Sub-Second GPS</div>
@@ -5444,7 +5524,7 @@
     </div>
 
     <!-- 07: Generative AI & LLM Workflows -->
-    <div class="sector-matrix-card" data-sectors="ai enterprise" onclick="openSectorModal('Enterprise Generative AI & Autonomous Agents', 'Custom fine-tuned LLMs, RAG knowledge bases, AI calling agents, and automated business process routing.', ['RAG Pipelines with Milvus / Pinecone Vector DB', 'Voice AI Calling Agents with Sub-400ms Latency', 'Automated Lead Qualification & CRM Sync', 'Multi-Model Routing (Claude 3.5, GPT-4o, Llama 3)'], ['Python', 'LangChain', 'FastAPI', 'OpenAI', 'Pinecone'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg>', 'LLM RAG Core')">
+    <div class="sector-matrix-card" data-sectors="ai enterprise" onclick="openSectorModal('Enterprise Generative AI & Autonomous Agents', 'Custom fine-tuned LLMs, RAG knowledge bases, AI calling agents, and automated business process routing.', ['RAG Pipelines with Milvus / Pinecone Vector DB', 'Voice AI Calling Agents with Sub-400ms Latency', 'Automated Lead Qualification & CRM Sync', 'Multi-Model Routing (Claude 3.5, GPT-4o, Llama 3)'], ['Python', 'LangChain', 'FastAPI', 'OpenAI', 'Pinecone'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><rect x=&quot;3&quot; y=&quot;11&quot; width=&quot;18&quot; height=&quot;10&quot; rx=&quot;2&quot;/><circle cx=&quot;12&quot; cy=&quot;5&quot; r=&quot;2&quot;/><path d=&quot;M12 7v4&quot;/><line x1=&quot;8&quot; y1=&quot;16&quot; x2=&quot;8&quot; y2=&quot;16&quot;/><line x1=&quot;16&quot; y1=&quot;16&quot; x2=&quot;16&quot; y2=&quot;16&quot;/></svg>', 'LLM RAG Core')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-lime"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> LLM RAG Core</div>
@@ -5468,7 +5548,7 @@
     </div>
 
     <!-- 08: Computer Vision & Security -->
-    <div class="sector-matrix-card" data-sectors="ai enterprise" onclick="openSectorModal('Computer Vision & Security Analytics', 'High-accuracy neural vision systems for perimeter security, industrial defect detection, and automated document OCR.', ['Real-Time CCTV Anomaly & Perimeter Breach Detection', 'Automated Invoice & Identity Document OCR', 'Industrial Assembly Quality Control Inspection', 'Facial Recognition & Attendance Telemetry'], ['PyTorch', 'OpenCV', 'YOLOv10', 'TensorRT', 'CUDA'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>', '99.4% Accuracy')">
+    <div class="sector-matrix-card" data-sectors="ai enterprise" onclick="openSectorModal('Computer Vision & Security Analytics', 'High-accuracy neural vision systems for perimeter security, industrial defect detection, and automated document OCR.', ['Real-Time CCTV Anomaly & Perimeter Breach Detection', 'Automated Invoice & Identity Document OCR', 'Industrial Assembly Quality Control Inspection', 'Facial Recognition & Attendance Telemetry'], ['PyTorch', 'OpenCV', 'YOLOv10', 'TensorRT', 'CUDA'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z&quot;/><circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;3&quot;/></svg>', '99.4% Accuracy')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-violet"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 99.4% Accuracy</div>
@@ -5492,7 +5572,7 @@
     </div>
 
     <!-- 09: Quick Commerce & Hyperlocal -->
-    <div class="sector-matrix-card" data-sectors="mobile web" onclick="openSectorModal('Quick Commerce & Hyperlocal Delivery', '10-minute delivery ecosystems with dark store inventory sync, rider routing algorithms, and customer mobile apps.', ['Dark Store Real-Time Stock Telemetry', 'Automated Nearest Rider Batch Dispatch', 'Live Map Geolocation Tracking on Mobile', 'Multi-Store Merchant POS Integration'], ['Kotlin', 'Swift 6', 'FastAPI', 'Redis', 'WebSockets'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>', '10-Min SLA')">
+    <div class="sector-matrix-card" data-sectors="mobile web" onclick="openSectorModal('Quick Commerce & Hyperlocal Delivery', '10-minute delivery ecosystems with dark store inventory sync, rider routing algorithms, and customer mobile apps.', ['Dark Store Real-Time Stock Telemetry', 'Automated Nearest Rider Batch Dispatch', 'Live Map Geolocation Tracking on Mobile', 'Multi-Store Merchant POS Integration'], ['Kotlin', 'Swift 6', 'FastAPI', 'Redis', 'WebSockets'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z&quot;/><polyline points=&quot;3.27 6.96 12 12.01 20.73 6.96&quot;/><line x1=&quot;12&quot; y1=&quot;22.08&quot; x2=&quot;12&quot; y2=&quot;12&quot;/></svg>', '10-Min SLA')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-amber"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 10-Min SLA</div>
@@ -5516,7 +5596,7 @@
     </div>
 
     <!-- 10: Fitness & Health Wearables -->
-    <div class="sector-matrix-card" data-sectors="mobile ai" onclick="openSectorModal('Fitness & Smart Wearables', 'Health apps syncing Apple HealthKit and Google Health Connect with live biometric dashboards and AI workout coaching.', ['Apple Watch & WearOS Live Telemetry Sync', 'AI Calorie & Nutrition Vision Scanner', 'Interactive Workout Audio & Video Coach', 'Social Leaderboards & Community Challenges'], ['SwiftUI', 'HealthKit', 'FastAPI', 'PyTorch', 'BLE'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>', 'Apple HealthKit')">
+    <div class="sector-matrix-card" data-sectors="mobile ai" onclick="openSectorModal('Fitness & Smart Wearables', 'Health apps syncing Apple HealthKit and Google Health Connect with live biometric dashboards and AI workout coaching.', ['Apple Watch & WearOS Live Telemetry Sync', 'AI Calorie & Nutrition Vision Scanner', 'Interactive Workout Audio & Video Coach', 'Social Leaderboards & Community Challenges'], ['SwiftUI', 'HealthKit', 'FastAPI', 'PyTorch', 'BLE'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><polyline points=&quot;22 12 18 12 15 21 9 3 6 12 2 12&quot;/></svg>', 'Apple HealthKit')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-emerald"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Apple HealthKit</div>
@@ -5540,7 +5620,7 @@
     </div>
 
     <!-- 11: Smart Home IoT & Hardware -->
-    <div class="sector-matrix-card" data-sectors="mobile ai enterprise" onclick="openSectorModal('Smart Home IoT & Industrial Telemetry', 'Zero-latency IoT ecosystems connecting smart meters, lighting, security alarms, and industrial machinery via MQTT.', ['MQTT & WebSocket Real-time Bi-directional Bus', 'Hardware Mesh Network Diagnostics', 'Automated Energy Consumption Forecasting', 'Matter & HomeKit Compatibility'], ['C++', 'Flutter', 'MQTT', 'Go', 'InfluxDB'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>', 'Zero-Latency IoT')">
+    <div class="sector-matrix-card" data-sectors="mobile ai enterprise" onclick="openSectorModal('Smart Home IoT & Industrial Telemetry', 'Zero-latency IoT ecosystems connecting smart meters, lighting, security alarms, and industrial machinery via MQTT.', ['MQTT & WebSocket Real-time Bi-directional Bus', 'Hardware Mesh Network Diagnostics', 'Automated Energy Consumption Forecasting', 'Matter & HomeKit Compatibility'], ['C++', 'Flutter', 'MQTT', 'Go', 'InfluxDB'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z&quot;/><polyline points=&quot;9 22 9 12 15 12 15 22&quot;/></svg>', 'Zero-Latency IoT')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-cyan"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Zero-Latency IoT</div>
@@ -5564,7 +5644,7 @@
     </div>
 
     <!-- 12: 3D Product Customizers & Showrooms -->
-    <div class="sector-matrix-card" data-sectors="3d web" onclick="openSectorModal('3D Virtual Showrooms & WebGL Customizers', 'Photorealistic interactive WebGL engines enabling customers to configure colors, textures, and dimensions in real-time 3D.', ['Real-Time Raymarched PBR Material Shaders', 'Dynamic 360° Zoom, Explosion & Dimension Views', 'AR Web QuickLook Placement in Room', 'Automated CAD Export to Manufacturing CNC'], ['Three.js', 'WebGL', 'GLSL', 'Next.js 15', 'Blender'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 10s2-2 5-2 5 2 5 2"/><path d="M12 10s2-2 5-2 5 2 5 2"/><circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/></svg>', 'PBR Raymarching')">
+    <div class="sector-matrix-card" data-sectors="3d web" onclick="openSectorModal('3D Virtual Showrooms & WebGL Customizers', 'Photorealistic interactive WebGL engines enabling customers to configure colors, textures, and dimensions in real-time 3D.', ['Real-Time Raymarched PBR Material Shaders', 'Dynamic 360° Zoom, Explosion & Dimension Views', 'AR Web QuickLook Placement in Room', 'Automated CAD Export to Manufacturing CNC'], ['Three.js', 'WebGL', 'GLSL', 'Next.js 15', 'Blender'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M2 10s2-2 5-2 5 2 5 2&quot;/><path d=&quot;M12 10s2-2 5-2 5 2 5 2&quot;/><circle cx=&quot;7&quot; cy=&quot;14&quot; r=&quot;4&quot;/><circle cx=&quot;17&quot; cy=&quot;14&quot; r=&quot;4&quot;/></svg>', 'PBR Raymarching')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-rose"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 10s2-2 5-2 5 2 5 2"/><path d="M12 10s2-2 5-2 5 2 5 2"/><circle cx="7" cy="14" r="4"/><circle cx="17" cy="14" r="4"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> PBR Raymarching</div>
@@ -5588,7 +5668,7 @@
     </div>
 
     <!-- 13: CyberSecurity & SOC SIEM -->
-    <div class="sector-matrix-card" data-sectors="enterprise web" onclick="openSectorModal('CyberSecurity SIEM & Threat Dashboards', 'Enterprise security operations platforms providing continuous vulnerability scans, zero-trust access, and live packet monitoring.', ['Real-Time SOC Threat Visualizer & Alert Bus', 'Automated Penetration & Vulnerability Scanners', 'Zero-Trust Role-Based Access Architecture', 'Encrypted Immutable Audit Trail Logs'], ['Rust', 'Golang', 'Elasticsearch', 'Docker', 'OpenSSL'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>', 'Zero-Trust SOC')">
+    <div class="sector-matrix-card" data-sectors="enterprise web" onclick="openSectorModal('CyberSecurity SIEM & Threat Dashboards', 'Enterprise security operations platforms providing continuous vulnerability scans, zero-trust access, and live packet monitoring.', ['Real-Time SOC Threat Visualizer & Alert Bus', 'Automated Penetration & Vulnerability Scanners', 'Zero-Trust Role-Based Access Architecture', 'Encrypted Immutable Audit Trail Logs'], ['Rust', 'Golang', 'Elasticsearch', 'Docker', 'OpenSSL'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z&quot;/></svg>', 'Zero-Trust SOC')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-coral"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Zero-Trust SOC</div>
@@ -5612,7 +5692,7 @@
     </div>
 
     <!-- 14: SaaS Multi-Tenant Cloud -->
-    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('SaaS Multi-Tenant Cloud Architecture', 'Scalable B2B SaaS boilerplates with tenant schema isolation, automated Stripe subscription billing, and fine-grained permissions.', ['PostgreSQL Row-Level Multi-Tenant Schema', 'Automated Metered Billing & Usage Credits', 'Team Workspace Invites & Role-Based RBAC', 'High-Availability Serverless Cluster'], ['Next.js 15', 'Prisma', 'Stripe', 'PostgreSQL', 'AWS'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>', '99.99% Uptime')">
+    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('SaaS Multi-Tenant Cloud Architecture', 'Scalable B2B SaaS boilerplates with tenant schema isolation, automated Stripe subscription billing, and fine-grained permissions.', ['PostgreSQL Row-Level Multi-Tenant Schema', 'Automated Metered Billing & Usage Credits', 'Team Workspace Invites & Role-Based RBAC', 'High-Availability Serverless Cluster'], ['Next.js 15', 'Prisma', 'Stripe', 'PostgreSQL', 'AWS'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z&quot;/></svg>', '99.99% Uptime')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-emerald"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 99.99% Uptime</div>
@@ -5636,7 +5716,7 @@
     </div>
 
     <!-- 15: AgriTech & Smart Farming -->
-    <div class="sector-matrix-card" data-sectors="web mobile ai" onclick="openSectorModal('AgriTech & Smart Farming Portals', 'Data-driven agriculture platforms using satellite imagery, soil IoT sensors, and market rate predictors for maximum harvest yield.', ['Satellite NDVI Crop Health Visualizer', 'Soil Moisture & Weather IoT Station Sync', 'Direct Farmer-to-Wholesaler Marketplace', 'AI Disease Detection from Leaf Photos'], ['Python', 'Flutter', 'TensorFlow', 'PostGIS', 'IoT'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/></svg>', 'Satellite & IoT')">
+    <div class="sector-matrix-card" data-sectors="web mobile ai" onclick="openSectorModal('AgriTech & Smart Farming Portals', 'Data-driven agriculture platforms using satellite imagery, soil IoT sensors, and market rate predictors for maximum harvest yield.', ['Satellite NDVI Crop Health Visualizer', 'Soil Moisture & Weather IoT Station Sync', 'Direct Farmer-to-Wholesaler Marketplace', 'AI Disease Detection from Leaf Photos'], ['Python', 'Flutter', 'TensorFlow', 'PostGIS', 'IoT'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M2 22 16 8&quot;/><path d=&quot;M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z&quot;/><path d=&quot;M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z&quot;/><path d=&quot;M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z&quot;/></svg>', 'Satellite & IoT')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-mint"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Satellite & IoT</div>
@@ -5660,7 +5740,7 @@
     </div>
 
     <!-- 16: LegalTech & Contract Automation -->
-    <div class="sector-matrix-card" data-sectors="web ai" onclick="openSectorModal('LegalTech & Contract Intelligence', 'AI-assisted legal document systems performing automated redlining, clause risk assessment, and legally-binding e-signatures.', ['AI Contract Clause Risk Scoring', 'Automated NDA & Agreement Builder', 'Aadhaar / eIDAS Legally Binding E-Sign', 'Encrypted Case Law Vector Search'], ['Next.js', 'FastAPI', 'LangChain', 'PostgreSQL', 'PDF.js'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg>', 'SOC-2 Verified')">
+    <div class="sector-matrix-card" data-sectors="web ai" onclick="openSectorModal('LegalTech & Contract Intelligence', 'AI-assisted legal document systems performing automated redlining, clause risk assessment, and legally-binding e-signatures.', ['AI Contract Clause Risk Scoring', 'Automated NDA & Agreement Builder', 'Aadhaar / eIDAS Legally Binding E-Sign', 'Encrypted Case Law Vector Search'], ['Next.js', 'FastAPI', 'LangChain', 'PostgreSQL', 'PDF.js'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z&quot;/><path d=&quot;m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z&quot;/><path d=&quot;M7 21h10&quot;/><path d=&quot;M12 3v18&quot;/><path d=&quot;M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2&quot;/></svg>', 'SOC-2 Verified')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-indigo"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> SOC-2 Verified</div>
@@ -5684,7 +5764,7 @@
     </div>
 
     <!-- 17: OTT Streaming & Video Networks -->
-    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('OTT Streaming & Media Networks', 'High-throughput 4K adaptive video streaming platforms with DRM content protection, live chat, and recommendation engines.', ['Low-Latency HLS / DASH Adaptive Bitrate', 'Widevine & FairPlay Multi-DRM Security', 'Live Video Superchat & Polls Engine', 'AI Personalized Watchlist & Autoplay'], ['Node.js', 'React Native', 'FFmpeg', 'Cloudflare Stream', 'AWS'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>', '4K Ultra HD')">
+    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('OTT Streaming & Media Networks', 'High-throughput 4K adaptive video streaming platforms with DRM content protection, live chat, and recommendation engines.', ['Low-Latency HLS / DASH Adaptive Bitrate', 'Widevine & FairPlay Multi-DRM Security', 'Live Video Superchat & Polls Engine', 'AI Personalized Watchlist & Autoplay'], ['Node.js', 'React Native', 'FFmpeg', 'Cloudflare Stream', 'AWS'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><rect x=&quot;2&quot; y=&quot;2&quot; width=&quot;20&quot; height=&quot;20&quot; rx=&quot;2.18&quot; ry=&quot;2.18&quot;/><line x1=&quot;7&quot; y1=&quot;2&quot; x2=&quot;7&quot; y2=&quot;22&quot;/><line x1=&quot;17&quot; y1=&quot;2&quot; x2=&quot;17&quot; y2=&quot;22&quot;/><line x1=&quot;2&quot; y1=&quot;12&quot; x2=&quot;22&quot; y2=&quot;12&quot;/><line x1=&quot;2&quot; y1=&quot;7&quot; x2=&quot;7&quot; y2=&quot;7&quot;/><line x1=&quot;2&quot; y1=&quot;17&quot; x2=&quot;7&quot; y2=&quot;17&quot;/><line x1=&quot;17&quot; y1=&quot;17&quot; x2=&quot;22&quot; y2=&quot;17&quot;/><line x1=&quot;17&quot; y1=&quot;7&quot; x2=&quot;22&quot; y2=&quot;7&quot;/></svg>', '4K Ultra HD')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-coral"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 4K Ultra HD</div>
@@ -5708,7 +5788,7 @@
     </div>
 
     <!-- 18: Hospitality & Luxury Hotels -->
-    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('Hospitality & Luxury Hotel Portals', 'Bespoke resort booking engines with real-time room availability, keyless mobile NFC door opening, and concierge AI.', ['Direct GDS & OTA Channel Manager Sync', 'Digital Keyless NFC Room Access via Phone', 'AI Concierge for Room Service & Excursions', 'Dynamic Pricing & Revenue Management Engine'], ['Next.js', 'SwiftUI', 'FastAPI', 'PostgreSQL', 'Stripe'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/><path d="m9 16 .348-.24c1.465-1.013 3.84-1.013 5.304 0L15 16"/><path d="M8 7h.01"/><path d="M16 7h.01"/><path d="M12 7h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/><path d="M8 11h.01"/></svg>', 'GDS Direct Sync')">
+    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('Hospitality & Luxury Hotel Portals', 'Bespoke resort booking engines with real-time room availability, keyless mobile NFC door opening, and concierge AI.', ['Direct GDS & OTA Channel Manager Sync', 'Digital Keyless NFC Room Access via Phone', 'AI Concierge for Room Service & Excursions', 'Dynamic Pricing & Revenue Management Engine'], ['Next.js', 'SwiftUI', 'FastAPI', 'PostgreSQL', 'Stripe'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z&quot;/><path d=&quot;m9 16 .348-.24c1.465-1.013 3.84-1.013 5.304 0L15 16&quot;/><path d=&quot;M8 7h.01&quot;/><path d=&quot;M16 7h.01&quot;/><path d=&quot;M12 7h.01&quot;/><path d=&quot;M12 11h.01&quot;/><path d=&quot;M16 11h.01&quot;/><path d=&quot;M8 11h.01&quot;/></svg>', 'GDS Direct Sync')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-amber"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2Z"/><path d="m9 16 .348-.24c1.465-1.013 3.84-1.013 5.304 0L15 16"/><path d="M8 7h.01"/><path d="M16 7h.01"/><path d="M12 7h.01"/><path d="M12 11h.01"/><path d="M16 11h.01"/><path d="M8 11h.01"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> GDS Direct Sync</div>
@@ -5732,7 +5812,7 @@
     </div>
 
     <!-- 19: Automotive & EV Networks -->
-    <div class="sector-matrix-card" data-sectors="web 3d mobile" onclick="openSectorModal('Automotive & EV Dealership Networks', 'Interactive 3D vehicle configurators, EV battery telemetry monitoring, dealership inventory networks, and loan financing calculators.', ['3D Real-Time Vehicle Color & Trim Configurator', 'Connected Car Battery & Charging Telemetry', 'Multi-Dealer Inventory Network & Test Drives', 'FinTech EMI Loan Calculator & Instant Approval'], ['Three.js', 'React Native', 'Golang', 'WebGL', 'AWS'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>', '3D Configurator')">
+    <div class="sector-matrix-card" data-sectors="web 3d mobile" onclick="openSectorModal('Automotive & EV Dealership Networks', 'Interactive 3D vehicle configurators, EV battery telemetry monitoring, dealership inventory networks, and loan financing calculators.', ['3D Real-Time Vehicle Color & Trim Configurator', 'Connected Car Battery & Charging Telemetry', 'Multi-Dealer Inventory Network & Test Drives', 'FinTech EMI Loan Calculator & Instant Approval'], ['Three.js', 'React Native', 'Golang', 'WebGL', 'AWS'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2&quot;/><circle cx=&quot;7&quot; cy=&quot;17&quot; r=&quot;2&quot;/><path d=&quot;M9 17h6&quot;/><circle cx=&quot;17&quot; cy=&quot;17&quot; r=&quot;2&quot;/></svg>', '3D Configurator')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-cyan"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> 3D Configurator</div>
@@ -5756,7 +5836,7 @@
     </div>
 
     <!-- 20: FoodTech & Cloud Kitchens -->
-    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('FoodTech, Cloud Kitchens & Restaurant Chains', 'Multi-brand cloud kitchen operating software syncing kitchen display systems (KDS), online orders, and table QR menus.', ['Unified Kitchen Display System (KDS) for Chefs', 'Multi-Location Inventory & Recipe Costing', 'Contactless QR Table Ordering & Payments', 'Third-Party Delivery Aggregator Auto-Sync'], ['Flutter', 'Node.js', 'WebSockets', 'MongoDB', 'Redis'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>', 'Multi-Brand KDS')">
+    <div class="sector-matrix-card" data-sectors="web mobile" onclick="openSectorModal('FoodTech, Cloud Kitchens & Restaurant Chains', 'Multi-brand cloud kitchen operating software syncing kitchen display systems (KDS), online orders, and table QR menus.', ['Unified Kitchen Display System (KDS) for Chefs', 'Multi-Location Inventory & Recipe Costing', 'Contactless QR Table Ordering & Payments', 'Third-Party Delivery Aggregator Auto-Sync'], ['Flutter', 'Node.js', 'WebSockets', 'MongoDB', 'Redis'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2&quot;/><path d=&quot;M7 2v20&quot;/><path d=&quot;M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7&quot;/></svg>', 'Multi-Brand KDS')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-rose"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Multi-Brand KDS</div>
@@ -5780,7 +5860,7 @@
     </div>
 
     <!-- 21: Clean Energy & Solar Grids -->
-    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('Clean Energy & Solar Grid Telemetry', 'Industrial SCADA monitoring portals for solar power plants, battery energy storage systems (BESS), and carbon credit ledgers.', ['Industrial Modbus & SCADA Sensor Ingestion', 'AI Solar Irradiance & Generation Predictor', 'Battery Storage (BESS) Health Diagnostics', 'Carbon Offsets & Renewable Energy Credits'], ['Python', 'Golang', 'TimescaleDB', 'Grafana', 'React'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>', 'SCADA & BESS')">
+    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('Clean Energy & Solar Grid Telemetry', 'Industrial SCADA monitoring portals for solar power plants, battery energy storage systems (BESS), and carbon credit ledgers.', ['Industrial Modbus & SCADA Sensor Ingestion', 'AI Solar Irradiance & Generation Predictor', 'Battery Storage (BESS) Health Diagnostics', 'Carbon Offsets & Renewable Energy Credits'], ['Python', 'Golang', 'TimescaleDB', 'Grafana', 'React'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><polygon points=&quot;13 2 3 14 12 14 11 22 21 10 12 10 13 2&quot;/></svg>', 'SCADA & BESS')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-lime"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> SCADA & BESS</div>
@@ -5804,7 +5884,7 @@
     </div>
 
     <!-- 22: Web3, DeFi & Smart Contracts -->
-    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('Web3, DeFi & Smart Contracts', 'Decentralized applications, audited Solidity contracts, non-custodial wallet connections, and staking liquidity pools.', ['EVM & Solana Audited Smart Contracts', 'Wagmi & Viem WalletConnect Integration', 'Decentralized Staking & Tokenomics Dashboard', 'Gas-Optimized Layer-2 Rollups'], ['Solidity', 'Next.js 15', 'Wagmi', 'Ethers.js', 'Hardhat'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>', 'Audited Solidity')">
+    <div class="sector-matrix-card" data-sectors="web enterprise" onclick="openSectorModal('Web3, DeFi & Smart Contracts', 'Decentralized applications, audited Solidity contracts, non-custodial wallet connections, and staking liquidity pools.', ['EVM & Solana Audited Smart Contracts', 'Wagmi & Viem WalletConnect Integration', 'Decentralized Staking & Tokenomics Dashboard', 'Gas-Optimized Layer-2 Rollups'], ['Solidity', 'Next.js 15', 'Wagmi', 'Ethers.js', 'Hardhat'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71&quot;/><path d=&quot;M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71&quot;/></svg>', 'Audited Solidity')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-violet"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Audited Solidity</div>
@@ -5828,7 +5908,7 @@
     </div>
 
     <!-- 23: Digital Twin & Smart Factory -->
-    <div class="sector-matrix-card" data-sectors="3d ai enterprise" onclick="openSectorModal('Digital Twin & Smart Factory 3D', 'Physics-accurate 3D interactive representations of manufacturing plants with real-time machine telemetry and predictive maintenance.', ['WebGL Full-Scale 3D Factory Floor Simulation', 'Live Machine Vibration & Heat Telemetry Ingest', 'AI Predictive Maintenance & Downtime Alerts', 'Automated Warehouse AGV Robot Pathing'], ['Three.js', 'PyTorch', 'WebGL', 'FastAPI', 'Modbus'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg>', 'Digital Twin 3D')">
+    <div class="sector-matrix-card" data-sectors="3d ai enterprise" onclick="openSectorModal('Digital Twin & Smart Factory 3D', 'Physics-accurate 3D interactive representations of manufacturing plants with real-time machine telemetry and predictive maintenance.', ['WebGL Full-Scale 3D Factory Floor Simulation', 'Live Machine Vibration & Heat Telemetry Ingest', 'AI Predictive Maintenance & Downtime Alerts', 'Automated Warehouse AGV Robot Pathing'], ['Three.js', 'PyTorch', 'WebGL', 'FastAPI', 'Modbus'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z&quot;/></svg>', 'Digital Twin 3D')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-emerald"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Digital Twin 3D</div>
@@ -5852,7 +5932,7 @@
     </div>
 
     <!-- 24: Social Communities & Audio Streaming -->
-    <div class="sector-matrix-card" data-sectors="mobile web" onclick="openSectorModal('Social Networks & Spatial Audio', 'Real-time social feeds, live interactive spatial voice rooms, in-app messaging, and creator monetization subscriptions.', ['WebRTC Mesh Spatial Audio Voice Rooms', 'Sub-20ms WebSocket Group Chat & Reactions', 'Creator Subscriptions & In-App Coin Gifting', 'AI Automated Content Moderation & Anti-Spam'], ['Swift 6', 'Kotlin', 'WebRTC', 'FastAPI', 'Redis'], '<svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>', 'Spatial Voice AI')">
+    <div class="sector-matrix-card" data-sectors="mobile web" onclick="openSectorModal('Social Networks & Spatial Audio', 'Real-time social feeds, live interactive spatial voice rooms, in-app messaging, and creator monetization subscriptions.', ['WebRTC Mesh Spatial Audio Voice Rooms', 'Sub-20ms WebSocket Group Chat & Reactions', 'Creator Subscriptions & In-App Coin Gifting', 'AI Automated Content Moderation & Anti-Spam'], ['Swift 6', 'Kotlin', 'WebRTC', 'FastAPI', 'Redis'], '<svg viewBox=&quot;0 0 24 24&quot; width=&quot;1.05em&quot; height=&quot;1.05em&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; style=&quot;display:inline-block;vertical-align:-0.15em;flex-shrink:0;&quot;><path d=&quot;M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z&quot;/><path d=&quot;M19 10v2a7 7 0 0 1-14 0v-2&quot;/><line x1=&quot;12&quot; y1=&quot;19&quot; x2=&quot;12&quot; y2=&quot;22&quot;/></svg>', 'Spatial Voice AI')">
       <div class="sector-card-top">
         <div class="sector-icon-badge icon-indigo"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></div>
         <div class="sector-status-chip"><span class="chip-live-dot"></span> Spatial Voice AI</div>
@@ -5957,201 +6037,7 @@
 
     <!-- 3D Coverflow Deck Track -->
     <div class="projects-3d-deck" id="projectsDeck">
-
-      <!-- CARD 1: Saampark Analytics Platform -->
-      <div class="project-deck-card is-active" data-category="3d web" data-index="0" onclick="onCardClick(0)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-services">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-          </div>
-          <h3 class="deck-card-title title-coral">Saampark Analytics</h3>
-        </div>
-        <p class="deck-card-desc">Get access to <strong>real-time 3D data</strong> visualization and WebGL enterprise intelligence.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_analytics_3d.png" alt="Saampark 3D Analytics Platform" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">Three.js</span>
-            <span class="deck-tech-tag">WebGL</span>
-            <span class="deck-tech-tag">React 19</span>
-            <span class="deck-tech-tag">D3.js</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('3D UI/UX Design')">Explore 3D Platform &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 2: Aurora AR Shop App -->
-      <div class="project-deck-card" data-category="mobile" data-index="1" onclick="onCardClick(1)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-portfolio">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="2" y="7" width="20" height="14" rx="3" ry="3"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
-          </div>
-          <h3 class="deck-card-title title-emerald">Aurora AR Shop</h3>
-        </div>
-        <p class="deck-card-desc">Shop with <strong>AR virtual try-on</strong> and 3D product previews on iOS & Android.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_ecommerce_3d.png" alt="Aurora Mobile AR E-Commerce App" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">Flutter</span>
-            <span class="deck-tech-tag">ARKit</span>
-            <span class="deck-tech-tag">Node.js</span>
-            <span class="deck-tech-tag">Stripe</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('Android App Development')">View Mobile App &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 3: Vertex Identity System -->
-      <div class="project-deck-card" data-category="branding" data-index="2" onclick="onCardClick(2)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-about">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          </div>
-          <h3 class="deck-card-title title-rose">Vertex Identity</h3>
-        </div>
-        <p class="deck-card-desc">Complete digital transformation with <strong>3D extruded prism logo</strong> & design tokens.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_branding_3d.png" alt="Vertex Identity Branding System" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">3D Mark</span>
-            <span class="deck-tech-tag">Figma</span>
-            <span class="deck-tech-tag">Lottie</span>
-            <span class="deck-tech-tag">Tokens</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('Digital Branding')">View Brand Assets &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 4: Orbital SaaS Platform -->
-      <div class="project-deck-card" data-category="web" data-index="3" onclick="onCardClick(3)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-tech">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          </div>
-          <h3 class="deck-card-title title-sky">Orbital SaaS</h3>
-        </div>
-        <p class="deck-card-desc">Multi-tenant cloud platform with <strong>0.38s Edge TTFB</strong> and automated scaling.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_saas_cloud_3d.png" alt="Orbital Enterprise Cloud SaaS" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">Next.js 14</span>
-            <span class="deck-tech-tag">PostgreSQL</span>
-            <span class="deck-tech-tag">Tailwind</span>
-            <span class="deck-tech-tag">Docker</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('Web Development')">Launch Cloud Demo &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 5: Prism AI Studio -->
-      <div class="project-deck-card" data-category="ai" data-index="4" onclick="onCardClick(4)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-reviews">
-            <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          </div>
-          <h3 class="deck-card-title title-teal">Prism AI Studio</h3>
-        </div>
-        <p class="deck-card-desc">Deploy <strong>autonomous neural agents</strong>, video creators, and smart lead routers.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_ai_workflow_3d.png" alt="Prism AI Automation Studio" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">Python</span>
-            <span class="deck-tech-tag">OpenAI</span>
-            <span class="deck-tech-tag">FastAPI</span>
-            <span class="deck-tech-tag">LangChain</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('AI Integration')">Inspect AI Agents &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 6: Zen Motion Studio -->
-      <div class="project-deck-card" data-category="3d web" data-index="5" onclick="onCardClick(5)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon pill-icon-contact">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg>
-          </div>
-          <h3 class="deck-card-title title-amber">Zen Motion Studio</h3>
-        </div>
-        <p class="deck-card-desc">Interactive portfolio with <strong>cinematic 60fps WebGL shaders</strong> and fluid physics.</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="./imageLogo/project_webgl_motion_3d.png" alt="Zen Motion Kinetic WebGL Studio" class="deck-3d-graphic" loading="lazy">
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">Three.js</span>
-            <span class="deck-tech-tag">GLSL Shaders</span>
-            <span class="deck-tech-tag">GSAP</span>
-            <span class="deck-tech-tag">Canvas</span>
-          </div>
-          <a href="#contact" class="deck-action-btn" onclick="selectServiceOption('3D UI/UX Design')">Experience WebGL &rarr;</a>
-        </div>
-      </div>
-
-      <!-- CARD 7: Jewellery Shop Management System -->
-      <div class="project-deck-card" data-category="web demo branding" data-index="6" onclick="onCardClick(6)">
-        <div class="deck-card-header">
-          <div class="deck-card-icon" style="background: linear-gradient(135deg, #b45309, #d97706); width:42px; height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.3rem;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg></div>
-          <h3 class="deck-card-title" style="color: #b45309;">Jewellery Shop ERP</h3>
-        </div>
-        <p class="deck-card-desc">Full-stack <strong>jewellery retail management</strong> — inventory, GST billing, customer CRM &amp; live gold/silver rates.</p>
-        <!-- Demo Credentials Badge -->
-        <div style="background: linear-gradient(135deg,#fef3c7,#fde68a); border:1px solid #f59e0b; border-radius:10px; padding:0.55rem 0.85rem; margin:0.5rem 0 0.7rem; display:flex; flex-direction:column; gap:3px;">
-          <div style="font-family:'Orbitron',monospace; font-size:0.62rem; font-weight:800; color:#92400e; text-transform:uppercase; letter-spacing:0.8px; margin-bottom:2px;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg> Live Demo Credentials</div>
-          <div style="font-family:'Space Mono',monospace; font-size:0.75rem; color:#78350f; font-weight:700;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg> admin@gmail.com</div>
-          <div style="font-family:'Space Mono',monospace; font-size:0.75rem; color:#78350f; font-weight:700;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Password: 123456</div>
-        </div>
-        <div class="deck-3d-graphic-wrapper" style="background:linear-gradient(135deg,#1a0a00,#3b1600); border-radius:14px; overflow:hidden; padding:0; min-height:115px; display:flex; align-items:center;">
-          <svg viewBox="0 0 280 118" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;">
-            <rect width="280" height="118" fill="#1c0a02" rx="10"/>
-            <!-- Inventory Panel -->
-            <rect x="8" y="10" width="108" height="98" rx="7" fill="rgba(255,255,255,0.04)" stroke="#d97706" stroke-width="0.7"/>
-            <text x="16" y="23" font-family="monospace" font-size="6.5" fill="#fbbf24" font-weight="bold">INVENTORY</text>
-            <rect x="12" y="28" width="100" height="14" rx="3" fill="rgba(251,191,36,0.15)"/>
-            <text x="16" y="38" font-family="monospace" font-size="5.5" fill="#fde68a">22K Gold Ring   ×12  ₹7,482/g</text>
-            <rect x="12" y="44" width="100" height="14" rx="3" fill="rgba(251,191,36,0.07)"/>
-            <text x="16" y="54" font-family="monospace" font-size="5.5" fill="#fde68a">Silver Chain    ×8   ₹91/g</text>
-            <rect x="12" y="60" width="100" height="14" rx="3" fill="rgba(251,191,36,0.15)"/>
-            <text x="16" y="70" font-family="monospace" font-size="5.5" fill="#fde68a">Diamond Solitaire×3  ₹48,000</text>
-            <rect x="12" y="76" width="100" height="14" rx="3" fill="rgba(251,191,36,0.07)"/>
-            <text x="16" y="86" font-family="monospace" font-size="5.5" fill="#fde68a">Gold Bangle     ×22  ₹6,910/g</text>
-            <rect x="12" y="92" width="100" height="14" rx="3" fill="rgba(251,191,36,0.15)"/>
-            <text x="16" y="102" font-family="monospace" font-size="5.5" fill="#fde68a">Platinum Ring   ×5   ₹3,200/g</text>
-            <!-- Right Panels -->
-            <!-- Gold Rate -->
-            <rect x="124" y="10" width="148" height="36" rx="7" fill="rgba(255,255,255,0.04)" stroke="#d97706" stroke-width="0.7"/>
-            <text x="133" y="23" font-family="monospace" font-size="6" fill="#fbbf24" font-weight="bold">LIVE GOLD RATE</text>
-            <text x="133" y="36" font-family="monospace" font-size="10" fill="#fde68a" font-weight="bold">₹7,482/g  ▲ +0.4%</text>
-            <!-- Billing -->
-            <rect x="124" y="52" width="148" height="56" rx="7" fill="rgba(255,255,255,0.04)" stroke="#d97706" stroke-width="0.7"/>
-            <text x="133" y="65" font-family="monospace" font-size="6" fill="#fbbf24" font-weight="bold">TODAY'S BILLING</text>
-            <rect x="128" y="69" width="140" height="11" rx="3" fill="rgba(251,191,36,0.18)"/>
-            <text x="132" y="77" font-family="monospace" font-size="5.2" fill="#fde68a">INV-024  Anita Sharma    ₹42,500  ✓</text>
-            <rect x="128" y="82" width="140" height="11" rx="3" fill="rgba(251,191,36,0.07)"/>
-            <text x="132" y="90" font-family="monospace" font-size="5.2" fill="#fde68a">INV-025  Rohan Mehta     ₹18,900  ✓</text>
-            <rect x="128" y="95" width="140" height="11" rx="3" fill="rgba(251,191,36,0.18)"/>
-            <text x="132" y="103" font-family="monospace" font-size="5.2" fill="#fde68a">INV-026  Priya Iyer      ₹61,200  ✓</text>
-          </svg>
-        </div>
-        <div class="deck-card-footer">
-          <div class="deck-tech-tags">
-            <span class="deck-tech-tag">React</span>
-            <span class="deck-tech-tag">Node.js</span>
-            <span class="deck-tech-tag">MongoDB</span>
-            <span class="deck-tech-tag">GST API</span>
-          </div>
-          <a href="https://demo-software-web-app-i-os.vercel.app/" target="_blank" rel="noopener noreferrer" class="deck-action-btn" style="background:linear-gradient(135deg,#92400e,#d97706); box-shadow:0 6px 18px rgba(180,83,9,0.4);">View Live Demo &rarr;</a>
-        </div>
-      </div>
-
+      <!-- Populated dynamically by renderFeaturedProjects() -->
     </div>
 
     <!-- Arrow Next -->
@@ -6765,7 +6651,7 @@
     update3DProjectDeck();
   }
 
-  function onCardClick(cardGlobalIndex) {
+  function onCardClick(cardGlobalIndex, projId) {
     const allCards = Array.from(document.querySelectorAll('#projectsDeck .project-deck-card'));
     const targetCard = allCards[cardGlobalIndex];
     if (!targetCard) return;
@@ -6776,7 +6662,7 @@
       projectDeckIndex = visibleIdx;
       update3DProjectDeck();
     } else if (visibleIdx === projectDeckIndex) {
-      window.location.href = `project.php?type=project&id=${cardGlobalIndex}`;
+      window.location.href = `project.php?type=project&id=${projId !== undefined ? projId : cardGlobalIndex}`;
     }
   }
 
@@ -7492,41 +7378,33 @@
 
 
 <!-- ====================================================
-     LUXURY 3D LIQUID GLASS AUTHENTICATION SUITE (AWWWARDS / VISION PRO)
+     STANDARD PROFESSIONAL AUTHENTICATION MODAL
      ==================================================== -->
 <div class="auth-modal-backdrop" id="authModal" onclick="handleAuthBackdropClick(event)">
-  <!-- Floating Liquid Chromatic Spheres -->
-  <div class="auth-liquid-glow auth-glow-1"></div>
-  <div class="auth-liquid-glow auth-glow-2"></div>
-
   <div class="auth-glass-box">
-    <button class="swiggy-drawer-close" onclick="closeAuthModal()" style="position:absolute; top:1.2rem; right:1.2rem; background:rgba(0,0,0,0.06); color:#334155;" title="Close Modal">&times;</button>
+    <button class="auth-close-x" onclick="closeAuthModal()" title="Close" aria-label="Close">&times;</button>
 
-    <div style="text-align:center; margin-bottom:1.2rem;">
-      <div class="auth-gateway-badge" style="display:inline-flex; align-items:center; gap:7px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.3); padding:3px 12px; border-radius:999px; font-family:'Space Mono',monospace; font-size:0.68rem; font-weight:700; color:#065f46; margin-bottom:6px;">
-        <span style="width:6px; height:6px; border-radius:50%; background:#10b981; box-shadow:0 0 6px #10b981; display:inline-block;"></span>
-        <span>SAAMPARK SECURE GATEWAY • 256-BIT SSL</span>
+    <div class="auth-brand-row">
+      <img src="./imageLogo/logo.png" alt="Saampark Logo">
+      <div>
+        <h3 style="font-family:'Syne',sans-serif; font-size:1.25rem; font-weight:800; color:var(--green-dark); margin:0;" id="authModalTitle">
+          Sign in to Saampark
+        </h3>
+        <div class="auth-subtitle" id="authModalSubtitle">Access your bookings, GST invoices &amp; project milestones</div>
       </div>
-      <h3 style="font-family:'Syne',sans-serif; font-size:1.45rem; font-weight:800; color:var(--green-dark); margin:0;" id="authModalTitle">
-        Access VIP Terminal
-      </h3>
     </div>
 
     <!-- CLIENT AUTH VIEW -->
     <div id="authViewClient">
-      <div style="display:flex; justify-content:center; gap:12px; font-size:0.72rem; color:#475569; margin-bottom:1rem; font-weight:600;">
-        <span><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg> Active Milestones</span> • <span><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg> GST Tax Invoices</span> • <span><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Direct Architect Chat</span>
-      </div>
-
-      <div style="display:flex; gap:8px; margin-bottom:1.1rem;">
-        <button id="authSubTabLogin" onclick="setClientAuthMode('login')" style="flex:1; padding:8px; border-radius:10px; border:none; background:var(--green-mid); color:#fff; font-weight:700; font-size:0.82rem; cursor:pointer; box-shadow:0 2px 8px rgba(10,74,46,0.15);">Sign In</button>
-        <button id="authSubTabRegister" onclick="setClientAuthMode('register')" style="flex:1; padding:8px; border-radius:10px; border:1px solid #cbd5e1; background:#fff; color:#475569; font-weight:700; font-size:0.82rem; cursor:pointer;">Create Account</button>
+      <div class="auth-seg-tabs">
+        <button type="button" class="auth-seg-btn active" id="authSubTabLogin" onclick="setClientAuthMode('login')">Sign In</button>
+        <button type="button" class="auth-seg-btn" id="authSubTabRegister" onclick="setClientAuthMode('register')">Create Account</button>
       </div>
 
       <!-- Client Login Form -->
       <form id="authClientLoginForm" onsubmit="handleAuthSuiteClientLogin(event)">
         <div class="auth-field-group">
-          <label class="auth-field-label">Client Email:</label>
+          <label class="auth-field-label" for="authClientEmail">Email Address</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
             <input type="email" id="authClientEmail" required class="auth-text-input" placeholder="you@company.com" autocomplete="email">
@@ -7534,11 +7412,11 @@
         </div>
 
         <div class="auth-field-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="auth-field-label" style="margin:0;">Password:</label>
-            <button type="button" onclick="setClientAuthMode('forgot')" style="background:none; border:none; color:#059669; font-size:0.75rem; font-weight:700; cursor:pointer; padding:0;">Forgot Password?</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="auth-field-label" for="authClientPassword" style="margin:0;">Password</label>
+            <button type="button" onclick="setClientAuthMode('forgot')" style="background:none; border:none; color:#059669; font-size:0.76rem; font-weight:700; cursor:pointer; padding:0;">Forgot Password?</button>
           </div>
-          <div class="auth-input-wrapper" style="margin-top:4px;">
+          <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
             <input type="password" id="authClientPassword" required class="auth-text-input" placeholder="••••••••" autocomplete="current-password">
             <button type="button" class="auth-pwd-toggle" onclick="togglePasswordVisibility('authClientPassword')" title="Show / Hide Password">
@@ -7547,112 +7425,87 @@
           </div>
         </div>
 
-        <button type="submit" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem;">
-          SIGN IN TO CLIENT PORTAL &rarr;
-        </button>
-
+        <button type="submit" class="auth-primary-btn">Sign In</button>
       </form>
 
       <!-- Client Register Form -->
       <form id="authClientRegisterForm" onsubmit="handleAuthSuiteClientRegister(event)" style="display:none;">
-        <div class="auth-field-group" style="margin-bottom:8px;">
-          <label class="auth-field-label">Full Name:</label>
+        <div class="auth-field-group" style="margin-bottom:10px;">
+          <label class="auth-field-label" for="authRegName">Full Name</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
-            <input type="text" id="authRegName" required placeholder="Alex Kumar" class="auth-text-input">
+            <input type="text" id="authRegName" required placeholder="Alex Kumar" class="auth-text-input" autocomplete="name">
           </div>
         </div>
-        <div class="auth-field-group" style="margin-bottom:8px;">
-          <label class="auth-field-label">Business Email:</label>
+        <div class="auth-field-group" style="margin-bottom:10px;">
+          <label class="auth-field-label" for="authRegEmail">Business Email</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
-            <input type="email" id="authRegEmail" required placeholder="alex@company.com" class="auth-text-input">
+            <input type="email" id="authRegEmail" required placeholder="alex@company.com" class="auth-text-input" autocomplete="email">
           </div>
         </div>
-        <div class="auth-field-group" style="margin-bottom:8px;">
-          <label class="auth-field-label">Phone / WhatsApp:</label>
+        <div class="auth-field-group" style="margin-bottom:10px;">
+          <label class="auth-field-label" for="authRegPhone">Phone / WhatsApp</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
-            <input type="tel" id="authRegPhone" required placeholder="+91 9046232424" class="auth-text-input">
+            <input type="tel" id="authRegPhone" required placeholder="+91 9046232424" class="auth-text-input" autocomplete="tel">
           </div>
         </div>
-        <div class="auth-field-group" style="margin-bottom:12px;">
-          <label class="auth-field-label">Create Password:</label>
+        <div class="auth-field-group" style="margin-bottom:14px;">
+          <label class="auth-field-label" for="authRegPassword">Password</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-            <input type="password" id="authRegPassword" required placeholder="••••••••" class="auth-text-input">
+            <input type="password" id="authRegPassword" required placeholder="••••••••" class="auth-text-input" autocomplete="new-password">
           </div>
         </div>
-        <button type="submit" id="authRegSubmitBtn" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem;">
-          SEND VERIFICATION CODE &rarr;
-        </button>
+        <button type="submit" id="authRegSubmitBtn" class="auth-primary-btn">Send Verification Code &rarr;</button>
       </form>
 
       <!-- 1st-Time Email Verification OTP Form -->
       <form id="authClientVerifyForm" onsubmit="handleAuthSuiteVerifyOtp(event)" style="display:none;">
-        <div style="background:#ecfdf5; border:1px solid #6ee7b7; border-radius:12px; padding:12px; margin-bottom:12px; font-size:0.8rem; color:#065f46;">
-          We sent a 6-digit verification code from <strong>saampark.official@gmail.com</strong> to <strong id="verifyTargetEmail"></strong>.
+        <div style="background:#ecfdf5; border:1px solid #6ee7b7; border-radius:10px; padding:12px; margin-bottom:14px; font-size:0.82rem; color:#065f46;">
+          Enter the 6-digit verification code sent from <strong>saampark.official@gmail.com</strong> to <strong id="verifyTargetEmail"></strong>.
         </div>
         <div class="auth-field-group">
-          <label class="auth-field-label">6-Digit Verification OTP:</label>
-          <div class="auth-input-wrapper">
-            <input type="text" id="authVerifyOtp" required maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
-          </div>
+          <label class="auth-field-label" for="authVerifyOtp">Verification Code (OTP)</label>
+          <input type="text" id="authVerifyOtp" required maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
         </div>
-        <button type="submit" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem;">
-          VERIFY &amp; ACTIVATE ACCOUNT &rarr;
-        </button>
-        <button type="button" onclick="setClientAuthMode('register')" style="margin-top:8px; width:100%; background:none; border:none; color:#64748b; font-size:0.78rem; font-weight:600; cursor:pointer;">
-          &larr; Change Email / Back
-        </button>
+        <button type="submit" class="auth-primary-btn">Verify &amp; Activate Account</button>
+        <button type="button" onclick="setClientAuthMode('register')" style="margin-top:10px; width:100%; background:none; border:none; color:#64748b; font-size:0.8rem; font-weight:600; cursor:pointer;">&larr; Change Email</button>
       </form>
 
-      <!-- Forgot Password Form -->
+      <!-- Client Forgot Password Form -->
       <form id="authClientForgotForm" onsubmit="handleAuthSuiteForgotSubmit(event)" style="display:none;">
         <div class="auth-field-group">
-          <label class="auth-field-label">Registered Email Address:</label>
+          <label class="auth-field-label" for="authForgotEmail">Registered Email Address</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
-            <input type="email" id="authForgotEmail" required placeholder="you@company.com" class="auth-text-input">
+            <input type="email" id="authForgotEmail" required placeholder="you@company.com" class="auth-text-input" autocomplete="email">
           </div>
         </div>
         <div id="forgotOtpStep" style="display:none;">
           <div class="auth-field-group">
-            <label class="auth-field-label">6-Digit Reset OTP:</label>
-            <div class="auth-input-wrapper">
-              <input type="text" id="authForgotOtp" maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
-            </div>
+            <label class="auth-field-label" for="authForgotOtp">6-Digit Reset OTP</label>
+            <input type="text" id="authForgotOtp" maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
           </div>
           <div class="auth-field-group">
-            <label class="auth-field-label">New Password:</label>
+            <label class="auth-field-label" for="authForgotNewPass">New Password</label>
             <div class="auth-input-wrapper">
               <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-              <input type="password" id="authForgotNewPass" placeholder="••••••••" class="auth-text-input">
+              <input type="password" id="authForgotNewPass" placeholder="••••••••" class="auth-text-input" autocomplete="new-password">
             </div>
           </div>
         </div>
-        <button type="submit" id="authForgotSubmitBtn" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem;">
-          SEND RESET OTP &rarr;
-        </button>
-        <button type="button" onclick="setClientAuthMode('login')" style="margin-top:8px; width:100%; background:none; border:none; color:#64748b; font-size:0.78rem; font-weight:600; cursor:pointer;">
-          &larr; Back to Sign In
-        </button>
+        <button type="submit" id="authForgotSubmitBtn" class="auth-primary-btn">Send Reset OTP &rarr;</button>
+        <button type="button" onclick="setClientAuthMode('login')" style="margin-top:10px; width:100%; background:none; border:none; color:#64748b; font-size:0.8rem; font-weight:600; cursor:pointer;">&larr; Back to Sign In</button>
       </form>
     </div>
 
-    <!-- ADMIN AUTH VIEW (CYBER TERMINAL) -->
+    <!-- ADMIN AUTH VIEW (CLEAN EXECUTIVE LOGIN) -->
     <div id="authViewAdmin" style="display:none;">
-      <div style="background:rgba(2, 44, 34, 0.85); border:1px solid rgba(0,255,157,0.4); border-radius:14px; padding:12px 14px; margin-bottom:1.3rem; display:flex; align-items:center; gap:12px; box-shadow:0 4px 20px rgba(0,0,0,0.3);">
-        <span style="font-size:1.6rem; color:#00ff9d;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-        <div>
-          <div style="font-family:'Space Mono',monospace; font-size:0.78rem; color:#00ff9d; font-weight:800; letter-spacing:0.5px;">ROOT TERMINAL ACCESS</div>
-          <div style="font-size:0.72rem; color:#94a3b8; margin-top:2px;">● NODE: ONLINE (127.0.0.1:3306) • DB: saampark_db</div>
-        </div>
-      </div>
-
       <form id="authAdminLoginForm" onsubmit="handleAuthSuiteAdminLogin(event)">
         <div class="auth-field-group">
-          <label class="auth-field-label">Master Admin ID:</label>
+          <label class="auth-field-label" for="authAdminEmail">Administrator Email</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
             <input type="email" id="authAdminEmail" required class="auth-text-input" placeholder="saampark.official@gmail.com" autocomplete="email">
@@ -7660,29 +7513,26 @@
         </div>
 
         <div class="auth-field-group">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <label class="auth-field-label" style="margin:0;">Admin Security Key:</label>
-            <button type="button" onclick="toggleAdminForgotMode(true)" style="background:none; border:none; color:#00ff9d; font-size:0.75rem; font-weight:700; cursor:pointer; padding:0;">Forgot Password?</button>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label class="auth-field-label" for="authAdminPassword" style="margin:0;">Password</label>
+            <button type="button" onclick="toggleAdminForgotMode(true)" style="background:none; border:none; color:#34d399; font-size:0.76rem; font-weight:700; cursor:pointer; padding:0;">Forgot Password?</button>
           </div>
-          <div class="auth-input-wrapper" style="margin-top:4px;">
+          <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
             <input type="password" id="authAdminPassword" required class="auth-text-input" placeholder="••••••••" autocomplete="current-password">
-            <button type="button" class="auth-pwd-toggle" onclick="togglePasswordVisibility('authAdminPassword')" title="Show / Hide Security Key">
+            <button type="button" class="auth-pwd-toggle" onclick="togglePasswordVisibility('authAdminPassword')" title="Show / Hide Password">
               <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
         </div>
 
-        <button type="submit" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem; background:linear-gradient(135deg, #022c22, #0f172a); border:1.5px solid #00ff9d; color:#00ff9d; box-shadow:0 0 20px rgba(0,255,157,0.25);">
-          UNLOCK MASTER ADMIN PANEL &rarr;
-        </button>
-
+        <button type="submit" class="auth-primary-btn">Sign In to Admin Console</button>
       </form>
 
       <!-- Admin Forgot Password Form -->
       <form id="authAdminForgotForm" onsubmit="handleAuthSuiteAdminForgotSubmit(event)" style="display:none;">
         <div class="auth-field-group">
-          <label class="auth-field-label">Master Admin Email:</label>
+          <label class="auth-field-label" for="authAdminForgotEmail">Administrator Email</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
             <input type="email" id="authAdminForgotEmail" required placeholder="saampark.official@gmail.com" class="auth-text-input">
@@ -7690,25 +7540,19 @@
         </div>
         <div id="adminForgotOtpStep" style="display:none;">
           <div class="auth-field-group">
-            <label class="auth-field-label">6-Digit Reset OTP:</label>
-            <div class="auth-input-wrapper">
-              <input type="text" id="authAdminForgotOtp" maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
-            </div>
+            <label class="auth-field-label" for="authAdminForgotOtp">6-Digit Reset OTP</label>
+            <input type="text" id="authAdminForgotOtp" maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
           </div>
           <div class="auth-field-group">
-            <label class="auth-field-label">New Admin Security Key:</label>
+            <label class="auth-field-label" for="authAdminForgotNewPass">New Password</label>
             <div class="auth-input-wrapper">
               <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
               <input type="password" id="authAdminForgotNewPass" placeholder="••••••••" class="auth-text-input">
             </div>
           </div>
         </div>
-        <button type="submit" id="authAdminForgotBtn" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem; background:linear-gradient(135deg, #022c22, #0f172a); border:1.5px solid #00ff9d; color:#00ff9d;">
-          SEND ADMIN RESET OTP &rarr;
-        </button>
-        <button type="button" onclick="toggleAdminForgotMode(false)" style="margin-top:8px; width:100%; background:none; border:none; color:#94a3b8; font-size:0.78rem; font-weight:600; cursor:pointer;">
-          &larr; Back to Admin Login
-        </button>
+        <button type="submit" id="authAdminForgotBtn" class="auth-primary-btn">Send Reset OTP &rarr;</button>
+        <button type="button" onclick="toggleAdminForgotMode(false)" style="margin-top:10px; width:100%; background:none; border:none; color:#94a3b8; font-size:0.8rem; font-weight:600; cursor:pointer;">&larr; Back to Admin Sign In</button>
       </form>
     </div>
   </div>
@@ -7745,34 +7589,79 @@
 </div>
 
 <!-- ====================================================
-     ADMIN CONTROL PANEL MODAL (MYSQL INTEGRATED)
+     STANDARD PROFESSIONAL ADMIN CONSOLE WORKSPACE
      ==================================================== -->
-<div class="portal-modal-backdrop" id="adminPanelModal">
-  <div class="portal-modal-box" style="max-width: 1180px;">
-    <div class="portal-header" style="background: linear-gradient(135deg, #022c22, #0f172a);">
-      <div style="display:flex; align-items:center; gap:12px;">
-        <span style="font-size:1.8rem;"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+<div class="portal-modal-backdrop" id="adminPanelModal" style="padding:0;">
+  <div class="admin-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="admin-sidebar">
+      <div class="admin-sidebar-brand">
+        <img src="./imageLogo/logo.png" alt="Saampark Logo">
         <div>
-          <h3 style="font-family:'Syne',sans-serif; font-size:1.35rem; font-weight:800; margin:0; color:#00ff9d;">Saampark Master Admin Panel</h3>
-          <span style="font-size:0.75rem; color:#94a3b8;">XAMPP MySQL Connected • saampark_db • Full Control Room</span>
+          <div style="font-family:'Syne',sans-serif; font-weight:800; font-size:0.98rem; color:#ffffff; line-height:1.1;">Saampark</div>
+          <div style="font-size:0.68rem; color:#34d399; font-weight:600; letter-spacing:0.6px; text-transform:uppercase;">Admin Console</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:10px;">
-        <button class="swiggy-drawer-close" onclick="closeAdminPanel()">&times;</button>
+
+      <div class="admin-sidebar-nav" role="navigation" aria-label="Admin Navigation">
+        <button class="admin-nav-item active" onclick="switchAdminTab('overview', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>Overview</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('orders', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Bookings &amp; Orders</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('services', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          <span>Services &amp; Pricing</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('projects', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+          <span>Featured Projects</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('demos', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M2 9h20"/></svg>
+          <span>Demo Projects</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('users', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>Client Accounts</span>
+        </button>
+        <button class="admin-nav-item" onclick="switchAdminTab('chat', this)">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Live Support Chat</span>
+        </button>
       </div>
-    </div>
 
-    <div class="portal-nav-tabs" style="background:#0f172a; border-bottom:1px solid #1e293b;">
-      <button class="portal-tab-pill active" onclick="switchAdminTab('overview', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg> KPI Dashboard</button>
-      <button class="portal-tab-pill" onclick="switchAdminTab('orders', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg> Manage Bookings &amp; Orders</button>
-      <button class="portal-tab-pill" onclick="switchAdminTab('services', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg> Services &amp; Products CRUD</button>
-      <button class="portal-tab-pill" onclick="switchAdminTab('demos', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/></svg> Demo Projects</button>
-      <button class="portal-tab-pill" onclick="switchAdminTab('users', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Client Accounts</button>
-      <button class="portal-tab-pill" onclick="switchAdminTab('chat', this)"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg> Live Customer Chats</button>
-    </div>
+      <div class="admin-sidebar-footer">
+        <button class="admin-nav-item" onclick="closeAdminPanel()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          <span>View Live Website</span>
+        </button>
+        <button class="admin-nav-item" style="color:#f87171;" onclick="adminLogout()">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Sign Out</span>
+        </button>
+      </div>
+    </aside>
 
-    <div class="portal-content-body" id="adminPanelBody">
-      <!-- Populated via JS -->
+    <!-- Main Workspace -->
+    <div class="admin-main">
+      <header class="admin-topbar">
+        <div>
+          <h3 id="adminTopTitle" style="font-family:'Syne',sans-serif; font-size:1.15rem; font-weight:800; color:#0f172a; margin:0;">Overview</h3>
+          <div style="font-size:0.74rem; color:#64748b;">Saampark Technology &amp; Research</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="font-size:0.78rem; font-weight:600; color:#065f46; background:#ecfdf5; border:1px solid #a7f3d0; padding:5px 12px; border-radius:999px;">saampark.official@gmail.com</span>
+          <button onclick="closeAdminPanel()" style="border:1px solid #cbd5e1; background:#ffffff; color:#334155; padding:6px 12px; border-radius:8px; font-size:0.78rem; font-weight:700; cursor:pointer;">Close</button>
+        </div>
+      </header>
+
+      <div class="admin-content" id="adminPanelBody">
+        <!-- Populated via JS -->
+      </div>
     </div>
   </div>
 </div>
@@ -7939,6 +7828,82 @@
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
           <button type="button" onclick="closeDemoEditModal()" style="padding:8px 16px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; cursor:pointer;">Cancel</button>
           <button type="submit" class="product-book-btn" style="margin:0; width:auto; padding:8px 22px;">Save Demo Project</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ====================================================
+     ADD / EDIT FEATURED PROJECT MODAL (ADMIN)
+     ==================================================== -->
+<div class="portal-modal-backdrop" id="projectEditModal">
+  <div class="portal-modal-box" style="max-width: 660px;">
+    <div class="portal-header" style="background: #0f172a;">
+      <h3 style="font-family:'Syne',sans-serif; font-size:1.15rem; font-weight:800; margin:0; color:#ffffff;" id="projectEditModalTitle">Add Featured Project</h3>
+      <button class="swiggy-drawer-close" onclick="closeProjectEditModal()">&times;</button>
+    </div>
+    <div class="portal-content-body">
+      <form id="projectEditForm" onsubmit="handleSaveProjectSubmit(event)" style="display:flex; flex-direction:column; gap:12px;">
+        <input type="hidden" id="editProjectId" value="0">
+        <div style="display:flex; gap:12px;">
+          <div style="flex:1.4;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Project Title:</label>
+            <input type="text" id="editProjectTitle" required placeholder="e.g. Saampark Analytics" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Filter Category Tags:</label>
+            <input type="text" id="editProjectCategory" required placeholder="3d web (space separated: 3d, web, mobile, branding, ai, demo)" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.78rem;">
+          </div>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Category Display Label:</label>
+            <input type="text" id="editProjectCatLabel" placeholder="e.g. 3D Design & WebGL" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Tech Stack (comma separated):</label>
+            <input type="text" id="editProjectTech" placeholder="Three.js, WebGL, React 19" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.78rem;">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:700; color:#334155;">Cover Image (Choose from Storage or paste URL):</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="text" id="editProjectImage" oninput="refreshProjectImagePreview()" placeholder="./imageLogo/project_analytics_3d.png" style="flex:1; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.78rem;">
+            <label style="background:#059669; color:#fff; padding:8px 12px; border-radius:8px; font-size:0.75rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+              Choose from Storage
+              <input type="file" id="editProjectImageFile" accept="image/*" style="display:none;" onchange="uploadProjectImageFile(event)">
+            </label>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Gallery Images (Select multiple from Storage or one URL per line):</label>
+            <label style="background:#0284c7; color:#fff; padding:5px 11px; border-radius:6px; font-size:0.72rem; font-weight:700; cursor:pointer; white-space:nowrap;">
+              + Add Multiple from Storage
+              <input type="file" id="editProjectImagesFile" accept="image/*" multiple style="display:none;" onchange="uploadMultipleProjectImages(event)">
+            </label>
+          </div>
+          <textarea id="editProjectImages" oninput="refreshProjectImagePreview()" placeholder="./imageLogo/project_analytics_3d.png&#10;./imageLogo/service_3d_uiux.png" style="width:100%; height:56px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.74rem;"></textarea>
+          <div id="projectModalImagePreview" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;"></div>
+        </div>
+        <div style="display:flex; gap:12px;">
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Button Label:</label>
+            <input type="text" id="editProjectCtaLabel" placeholder="Explore 3D Platform" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1;">
+          </div>
+          <div style="flex:1;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Optional Live Demo URL:</label>
+            <input type="url" id="editProjectDemoUrl" placeholder="https://..." style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.78rem;">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:700; color:#334155;">Short Description:</label>
+          <textarea id="editProjectDesc" required placeholder="Brief project overview..." style="width:100%; height:60px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:6px;">
+          <button type="button" onclick="closeProjectEditModal()" style="padding:8px 16px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; cursor:pointer;">Cancel</button>
+          <button type="submit" class="auth-primary-btn" style="width:auto; padding:9px 22px;">Save Featured Project</button>
         </div>
       </form>
     </div>
@@ -8663,6 +8628,141 @@ const STR_DEMO_PROJECTS = [
   }
 ];
 
+const STR_FEATURED_PROJECTS_MASTER = [
+  {
+    id: 0,
+    title: 'Saampark Analytics',
+    category: '3d web',
+    category_label: '3D Design & WebGL',
+    description: 'Get access to real-time 3D data visualization and WebGL enterprise intelligence.',
+    tech_stack: 'Three.js, WebGL, React 19, D3.js',
+    image_url: './imageLogo/project_analytics_3d.png',
+    images: ['./imageLogo/project_analytics_3d.png', './imageLogo/service_3d_uiux.png', './imageLogo/project_saas_cloud_3d.png'],
+    cta_label: 'Explore 3D Platform',
+    cta_href: '#contact'
+  },
+  {
+    id: 1,
+    title: 'Aurora AR Shop',
+    category: 'mobile',
+    category_label: 'Mobile App & AR Commerce',
+    description: 'Shop with AR virtual try-on and 3D product previews on iOS & Android.',
+    tech_stack: 'Flutter, ARKit, Node.js, Stripe',
+    image_url: './imageLogo/project_ecommerce_3d.png',
+    images: ['./imageLogo/project_ecommerce_3d.png', './imageLogo/service_ios_app.png', './imageLogo/service_android_app.png'],
+    cta_label: 'View Mobile App',
+    cta_href: '#contact'
+  },
+  {
+    id: 2,
+    title: 'Vertex Identity',
+    category: 'branding',
+    category_label: 'Digital Branding',
+    description: 'Complete digital transformation with 3D extruded prism logo & design tokens.',
+    tech_stack: '3D Mark, Figma, Lottie, Tokens',
+    image_url: './imageLogo/project_branding_3d.png',
+    images: ['./imageLogo/project_branding_3d.png', './imageLogo/service_branding.png'],
+    cta_label: 'View Brand Assets',
+    cta_href: '#contact'
+  },
+  {
+    id: 3,
+    title: 'Orbital SaaS',
+    category: 'web',
+    category_label: 'Web & Cloud Architecture',
+    description: 'Multi-tenant cloud platform with 0.38s Edge TTFB and automated scaling.',
+    tech_stack: 'Next.js 14, PostgreSQL, Tailwind, Docker',
+    image_url: './imageLogo/project_saas_cloud_3d.png',
+    images: ['./imageLogo/project_saas_cloud_3d.png', './imageLogo/service_cloud_host.png', './imageLogo/service_web_dev.png'],
+    cta_label: 'Launch Cloud Demo',
+    cta_href: '#contact'
+  },
+  {
+    id: 4,
+    title: 'Prism AI Studio',
+    category: 'ai',
+    category_label: 'AI & Agents',
+    description: 'Deploy autonomous neural agents, video creators, and smart lead routers.',
+    tech_stack: 'Python, OpenAI, FastAPI, LangChain',
+    image_url: './imageLogo/project_ai_workflow_3d.png',
+    images: ['./imageLogo/project_ai_workflow_3d.png', './imageLogo/service_ai_agent.png'],
+    cta_label: 'Inspect AI Agents',
+    cta_href: '#contact'
+  },
+  {
+    id: 5,
+    title: 'Zen Motion Studio',
+    category: '3d web',
+    category_label: '3D Motion & WebGL',
+    description: 'Interactive portfolio with cinematic 60fps WebGL shaders and fluid physics.',
+    tech_stack: 'Three.js, GLSL Shaders, GSAP, Canvas',
+    image_url: './imageLogo/project_webgl_motion_3d.png',
+    images: ['./imageLogo/project_webgl_motion_3d.png', './imageLogo/service_3d_uiux.png'],
+    cta_label: 'Experience WebGL',
+    cta_href: '#contact'
+  },
+  {
+    id: 6,
+    title: 'Jewellery Shop ERP',
+    category: 'web demo branding',
+    category_label: 'Retail ERP & Live Demo',
+    description: 'Full-stack jewellery retail management — inventory, GST billing, customer CRM & live gold/silver rates.',
+    tech_stack: 'React, Node.js, MongoDB, GST API',
+    image_url: './imageLogo/project_ecommerce_3d.png',
+    images: ['./imageLogo/project_ecommerce_3d.png', './imageLogo/service_web_dev.png', './imageLogo/project_analytics_3d.png'],
+    cta_label: 'View Live Demo',
+    demo_url: 'https://demo-software-web-app-i-os.vercel.app/',
+    demo_email: 'admin@gmail.com',
+    demo_password: '123456'
+  }
+];
+
+let localFeaturedProjects = JSON.parse(localStorage.getItem('str_featured_projects') || 'null');
+if (!localFeaturedProjects || !localFeaturedProjects.length) {
+  localFeaturedProjects = [...STR_FEATURED_PROJECTS_MASTER];
+  localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
+}
+
+function renderFeaturedProjects() {
+  const deck = document.getElementById('projectsDeck');
+  if (!deck) return;
+  const palettes = [
+    { cls: 'title-coral', iconCls: 'pill-icon-services' },
+    { cls: 'title-emerald', iconCls: 'pill-icon-portfolio' },
+    { cls: 'title-rose', iconCls: 'pill-icon-about' },
+    { cls: 'title-sky', iconCls: 'pill-icon-tech' },
+    { cls: 'title-teal', iconCls: 'pill-icon-reviews' },
+    { cls: 'title-amber', iconCls: 'pill-icon-contact' }
+  ];
+  deck.innerHTML = localFeaturedProjects.map((proj, idx) => {
+    const pal = palettes[idx % palettes.length];
+    const img = proj.image_url || (Array.isArray(proj.images) && proj.images[0]) || './imageLogo/project_saas_cloud_3d.png';
+    return `
+      <div class="project-deck-card ${idx === 0 ? 'is-active' : ''}" data-category="${proj.category || 'web'}" data-index="${idx}" onclick="onCardClick(${idx}, ${proj.id})">
+        <div class="deck-card-header">
+          <div class="deck-card-icon ${pal.iconCls}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </div>
+          <h3 class="deck-card-title ${pal.cls}">${proj.title}</h3>
+        </div>
+        <p class="deck-card-desc">${proj.description}</p>
+        <div class="deck-3d-graphic-wrapper">
+          <img src="${img}" alt="${proj.title}" class="deck-3d-graphic" loading="lazy">
+        </div>
+        <div class="deck-card-footer">
+          <div class="deck-tech-tags">
+            ${(proj.tech_stack || '').split(',').filter(Boolean).map(tag => `<span class="deck-tech-tag">${tag.trim()}</span>`).join('')}
+          </div>
+          <a href="project.php?type=project&id=${proj.id}" class="deck-action-btn" onclick="event.stopPropagation();">
+            ${proj.cta_label || 'View Case Study'} &rarr;
+          </a>
+        </div>
+      </div>
+    `;
+  }).join('');
+  if (typeof update3DProjectDeck === 'function') update3DProjectDeck();
+}
+
 let localDemos = JSON.parse(localStorage.getItem('str_demos') || 'null');
 if (!localDemos || !localDemos.length) {
   localDemos = [...STR_DEMO_PROJECTS];
@@ -8812,6 +8912,14 @@ let demoDeckIndex = 0;
 function filterDemoCategory(cat) {
   currentDemoCategory = cat;
   demoDeckIndex = 0;
+  renderFeaturedProjects();
+  fetch('api.php?action=get_projects').then(r => r.json()).then(d => {
+    if (d && d.success && Array.isArray(d.projects) && d.projects.length) {
+      localFeaturedProjects = d.projects;
+      localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
+      renderFeaturedProjects();
+    }
+  }).catch(() => {});
   renderDemoProjects();
 }
 
@@ -9486,7 +9594,10 @@ function closeAdminPanel() {
 }
 
 function switchAdminTab(tabName, btn) {
-  document.querySelectorAll('#adminPanelModal .portal-tab-pill').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('#adminPanelModal .admin-nav-item').forEach(b => b.classList.remove('active'));
+  const titleMap = { overview: 'Overview', orders: 'Bookings & Orders', services: 'Services & Pricing', projects: 'Featured Projects', demos: 'Demo Projects', users: 'Client Accounts', chat: 'Live Support Chat' };
+  const topTitle = document.getElementById('adminTopTitle');
+  if (topTitle) topTitle.textContent = titleMap[tabName] || 'Admin Console';
   if (btn) btn.classList.add('active');
 
   const body = document.getElementById('adminPanelBody');
@@ -9666,6 +9777,40 @@ function switchAdminTab(tabName, btn) {
     `;
   }
 
+  if (tabName === 'projects') {
+    body.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; flex-wrap:wrap; gap:10px;">
+        <div>
+          <h4 style="font-family:'Syne',sans-serif; font-size:1.1rem; font-weight:800; color:#0f172a; margin:0;">Featured Projects (${localFeaturedProjects.length})</h4>
+          <p style="font-size:0.78rem; color:#64748b; margin:2px 0 0;">Manage portfolio cards, multi-image galleries, and tech stacks shown on the homepage.</p>
+        </div>
+        <button onclick="openProjectEditModal(0)" class="auth-primary-btn" style="width:auto; padding:9px 18px; font-size:0.82rem;">
+          + Add Featured Project
+        </button>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px;">
+        ${localFeaturedProjects.map(proj => `
+          <div style="border:1px solid #e2e8f0; border-radius:14px; overflow:hidden; background:#fff; display:flex; flex-direction:column; box-shadow:0 2px 10px rgba(15,23,42,0.04);">
+            ${proj.image_url ? `<img src="${proj.image_url}" alt="${proj.title}" style="width:100%; height:135px; object-fit:cover; background:#0f172a;">` : ''}
+            <div style="padding:14px; flex:1; display:flex; flex-direction:column; gap:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="badge-rec">${proj.category_label || proj.category}</span>
+                <span style="font-size:0.72rem; color:#64748b;">${(proj.images || []).length || 1} image(s)</span>
+              </div>
+              <strong style="font-size:0.96rem; color:#0f172a;">${proj.title}</strong>
+              <p style="font-size:0.78rem; color:#64748b; margin:0; line-height:1.45;">${proj.description}</p>
+              <div style="font-family:'Space Mono',monospace; font-size:0.7rem; color:#059669;">${proj.tech_stack || ''}</div>
+              <div style="display:flex; gap:8px; margin-top:auto; padding-top:10px;">
+                <button onclick="openProjectEditModal(${proj.id})" style="flex:1; background:#0f172a; color:#fff; border:none; padding:7px 10px; border-radius:8px; font-size:0.76rem; font-weight:700; cursor:pointer;">Edit</button>
+                <button onclick="adminDeleteProject(${proj.id})" style="flex:1; background:#fee2e2; color:#b91c1c; border:1px solid #fecaca; padding:7px 10px; border-radius:8px; font-size:0.76rem; font-weight:700; cursor:pointer;">Delete</button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
   if (tabName === 'demos') {
     body.innerHTML = `
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; flex-wrap:wrap; gap:10px;">
@@ -9841,6 +9986,138 @@ function openDemoEditModal(id) {
     document.getElementById('editDemoId').value = 0;
   }
   modal.classList.add('active');
+}
+
+function adminLogout() {
+  adminAuthenticated = false;
+  closeAdminPanel();
+  showToast('Signed out of Admin Console.', 'success');
+}
+
+function openProjectEditModal(id) {
+  const modal = document.getElementById('projectEditModal');
+  const title = document.getElementById('projectEditModalTitle');
+  document.getElementById('editProjectId').value = id;
+  if (id >= 0 && localFeaturedProjects.some(item => item.id === id)) {
+    const proj = localFeaturedProjects.find(item => item.id === id);
+    title.textContent = 'Edit Featured Project: ' + proj.title;
+    document.getElementById('editProjectTitle').value = proj.title || '';
+    document.getElementById('editProjectCategory').value = proj.category || 'web';
+    document.getElementById('editProjectCatLabel').value = proj.category_label || '';
+    document.getElementById('editProjectTech').value = proj.tech_stack || '';
+    document.getElementById('editProjectImage').value = proj.image_url || '';
+    document.getElementById('editProjectImages').value = Array.isArray(proj.images) ? proj.images.join('\n') : (proj.image_url || '');
+    document.getElementById('editProjectCtaLabel').value = proj.cta_label || '';
+    document.getElementById('editProjectDemoUrl').value = proj.demo_url || '';
+    document.getElementById('editProjectDesc').value = proj.description || '';
+  } else {
+    title.textContent = 'Add Featured Project';
+    document.getElementById('projectEditForm').reset();
+    document.getElementById('editProjectId').value = -1;
+  }
+  refreshProjectImagePreview();
+  modal.classList.add('active');
+}
+
+function closeProjectEditModal() {
+  const modal = document.getElementById('projectEditModal');
+  if (modal) modal.classList.remove('active');
+}
+
+function refreshProjectImagePreview() {
+  const wrap = document.getElementById('projectModalImagePreview');
+  if (!wrap) return;
+  const cover = (document.getElementById('editProjectImage')?.value || '').trim();
+  const lines = (document.getElementById('editProjectImages')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const all = [];
+  if (cover) all.push(cover);
+  lines.forEach(u => { if (!all.includes(u)) all.push(u); });
+  wrap.innerHTML = all.map(src => `<img src="${src}" style="width:56px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; background:#0f172a;">`).join('');
+}
+
+async function uploadProjectImageFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const url = await uploadSingleStorageImage(file);
+  if (url) {
+    document.getElementById('editProjectImage').value = url;
+    refreshProjectImagePreview();
+    showToast('Cover image set from storage!', 'success');
+  }
+}
+
+async function uploadMultipleProjectImages(e) {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  const textarea = document.getElementById('editProjectImages');
+  const coverInput = document.getElementById('editProjectImage');
+  let added = 0;
+  for (const file of files) {
+    const url = await uploadSingleStorageImage(file);
+    if (url) {
+      if (!coverInput.value.trim()) coverInput.value = url;
+      const existing = textarea.value.trim();
+      textarea.value = existing ? existing + '\n' + url : url;
+      added++;
+    }
+  }
+  refreshProjectImagePreview();
+  if (added > 0) showToast(`Added ${added} project image(s) from storage!`, 'success');
+}
+
+function handleSaveProjectSubmit(e) {
+  e.preventDefault();
+  const rawId = parseInt(document.getElementById('editProjectId').value);
+  const isEdit = rawId >= 0 && localFeaturedProjects.some(item => item.id === rawId);
+  const coverUrl = document.getElementById('editProjectImage').value.trim();
+  const galleryList = document.getElementById('editProjectImages').value.split('\n').map(u => u.trim()).filter(Boolean);
+  if (coverUrl && !galleryList.includes(coverUrl)) galleryList.unshift(coverUrl);
+
+  const payload = {
+    id: isEdit ? rawId : Date.now(),
+    title: document.getElementById('editProjectTitle').value.trim(),
+    category: document.getElementById('editProjectCategory').value.trim() || 'web',
+    category_label: document.getElementById('editProjectCatLabel').value.trim() || 'Featured Project',
+    tech_stack: document.getElementById('editProjectTech').value.trim(),
+    image_url: coverUrl || galleryList[0] || './imageLogo/project_saas_cloud_3d.png',
+    images: galleryList,
+    cta_label: document.getElementById('editProjectCtaLabel').value.trim() || 'View Case Study',
+    demo_url: document.getElementById('editProjectDemoUrl').value.trim(),
+    description: document.getElementById('editProjectDesc').value.trim()
+  };
+
+  if (isEdit) {
+    const idx = localFeaturedProjects.findIndex(item => item.id === rawId);
+    if (idx > -1) localFeaturedProjects[idx] = payload;
+  } else {
+    localFeaturedProjects.unshift(payload);
+  }
+  localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
+
+  fetch('api.php?action=save_project', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(() => {});
+
+  closeProjectEditModal();
+  renderFeaturedProjects();
+  switchAdminTab('projects');
+  showToast('Featured project saved!', 'success');
+}
+
+function adminDeleteProject(id) {
+  if (!confirm('Delete this featured project?')) return;
+  localFeaturedProjects = localFeaturedProjects.filter(item => item.id !== id);
+  localStorage.setItem('str_featured_projects', JSON.stringify(localFeaturedProjects));
+  fetch('api.php?action=delete_project', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id })
+  }).catch(() => {});
+  renderFeaturedProjects();
+  switchAdminTab('projects');
+  showToast('Featured project deleted.', 'success');
 }
 
 function closeDemoEditModal() {
@@ -10248,9 +10525,11 @@ function setAuthView(mode) {
     if (tAdmin) tAdmin.classList.add('active', 'admin-mode');
     if (box) box.classList.add('admin-active');
     if (title) {
-      title.textContent = 'Root Admin Terminal';
-      title.style.color = '#00ff9d';
+      title.textContent = 'Admin Console';
+      title.style.color = '#ffffff';
     }
+    const sub = document.getElementById('authModalSubtitle');
+    if (sub) sub.textContent = 'Sign in with your administrator credentials';
   } else {
     if (vClient) vClient.style.display = 'block';
     if (vAdmin) vAdmin.style.display = 'none';
@@ -10258,9 +10537,11 @@ function setAuthView(mode) {
     if (tClient) tClient.classList.add('active');
     if (box) box.classList.remove('admin-active');
     if (title) {
-      title.textContent = 'Client Login';
+      title.textContent = 'Sign in to Saampark';
       title.style.color = 'var(--green-dark)';
     }
+    const sub = document.getElementById('authModalSubtitle');
+    if (sub) sub.textContent = 'Access your bookings, GST invoices & project milestones';
   }
 }
 

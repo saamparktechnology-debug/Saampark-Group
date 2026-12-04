@@ -407,7 +407,16 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       let item = null;
 
       if (type === 'project') {
-        item = FEATURED_PROJECTS_DATA.find(p => String(p.id) === String(id)) || FEATURED_PROJECTS_DATA[0];
+        let projects = JSON.parse(localStorage.getItem('str_featured_projects') || '[]');
+        try {
+          const res = await fetch('api.php?action=get_projects');
+          const data = await res.json();
+          if (data && data.success && Array.isArray(data.projects) && data.projects.length) {
+            projects = data.projects;
+          }
+        } catch (e) { }
+        const pool = projects.length ? projects : FEATURED_PROJECTS_DATA;
+        item = pool.find(p => String(p.id) === String(id)) || pool[0];
       } else {
         let demos = JSON.parse(localStorage.getItem('str_demos') || '[]');
         try {

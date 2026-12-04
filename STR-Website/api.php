@@ -422,6 +422,69 @@ if ($action === 'reset_admin_password') {
 }
 
 // -------------------------------------------------------------
+// FEATURED PROJECTS CRUD (ADMIN-MANAGED WITH MULTI-IMAGE GALLERY)
+// -------------------------------------------------------------
+if ($action === 'get_projects') {
+    $projects = loadJsonStore('projects.json', null);
+    respond(["projects" => $projects]);
+}
+
+if ($action === 'save_project') {
+    $projects = loadJsonStore('projects.json', []);
+    $id = intval($body['id'] ?? 0);
+    $images = [];
+    if (isset($body['images']) && is_array($body['images'])) {
+        foreach ($body['images'] as $img) {
+            $img = trim($img);
+            if ($img !== '') $images[] = $img;
+        }
+    }
+    $cover = trim($body['image_url'] ?? '');
+    if ($cover === '' && count($images) > 0) $cover = $images[0];
+    if ($cover !== '' && !in_array($cover, $images)) array_unshift($images, $cover);
+
+    $item = [
+        'id' => $id > 0 ? $id : time(),
+        'title' => trim($body['title'] ?? ''),
+        'category' => trim($body['category'] ?? 'web'),
+        'category_label' => trim($body['category_label'] ?? 'Web Development'),
+        'image_url' => $cover,
+        'images' => $images,
+        'tech_stack' => trim($body['tech_stack'] ?? ''),
+        'description' => trim($body['description'] ?? ''),
+        'cta_label' => trim($body['cta_label'] ?? 'View Case Study'),
+        'cta_href' => trim($body['cta_href'] ?? '#contact'),
+        'demo_url' => trim($body['demo_url'] ?? ''),
+        'demo_email' => trim($body['demo_email'] ?? ''),
+        'demo_password' => trim($body['demo_password'] ?? '')
+    ];
+
+    $updated = false;
+    foreach ($projects as &$proj) {
+        if (intval($proj['id']) === $item['id']) {
+            $proj = $item;
+            $updated = true;
+            break;
+        }
+    }
+    if (!$updated) {
+        array_unshift($projects, $item);
+    }
+    saveJsonStore('projects.json', $projects);
+    respond(["message" => "Featured project saved", "project" => $item, "projects" => $projects]);
+}
+
+if ($action === 'delete_project') {
+    $projects = loadJsonStore('projects.json', []);
+    $id = intval($body['id'] ?? 0);
+    $projects = array_values(array_filter($projects, function($proj) use ($id) {
+        return intval($proj['id']) !== $id;
+    }));
+    saveJsonStore('projects.json', $projects);
+    respond(["message" => "Featured project deleted", "projects" => $projects]);
+}
+
+// -------------------------------------------------------------
 // DEMO PROJECTS CRUD (ADMIN-MANAGED WITH IMAGE, LINK, LOGIN, PASS, CATEGORY)
 // -------------------------------------------------------------
 if ($action === 'get_demos') {
