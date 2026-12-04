@@ -191,59 +191,106 @@
     min-width: 0;
   }
 
+  /* TACTILE SPOTLIGHT TABS DOCK (Warm Charcoal Tile + Sunk Well + Orange Enamel Cap) */
   .nav-links {
-    position: static;
+    position: relative;
     transform: none;
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
+    gap: 2px;
     list-style: none;
     margin: 0;
-    padding: 4px 8px;
-    background: rgba(255, 255, 255, 0.76);
-    backdrop-filter: blur(16px) saturate(180%);
-    -webkit-backdrop-filter: blur(16px) saturate(180%);
-    border: 1px solid rgba(16, 185, 129, 0.22);
+    padding: 5px 6px;
+    background: #111113;
     border-radius: 999px;
-    box-shadow: 0 4px 20px rgba(10, 74, 46, 0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9), inset 0 0 0 1px rgba(0, 0, 0, 0.35), 0 1px 0 rgba(255, 255, 255, 0.09);
     z-index: 1;
+  }
+  .nav-links::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border-radius: 999px;
+    background: radial-gradient(120% 140% at 20% 0%, #3d3833 0%, #25221f 50%, #171615 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.05), 0 4px 10px rgba(0, 0, 0, 0.45);
+    z-index: -1;
+    pointer-events: none;
+  }
+  .nav-spot-rimlight {
+    position: absolute;
+    top: -5.5px;
+    height: 2px;
+    border-radius: 2px;
+    background: radial-gradient(closest-side, rgba(255, 238, 208, 0.95), rgba(255, 238, 208, 0));
+    pointer-events: none;
+    z-index: 4;
+  }
+  .nav-spot-floor {
+    position: absolute;
+    bottom: -14px;
+    height: 16px;
+    border-radius: 50%;
+    filter: blur(8px);
+    pointer-events: none;
+    z-index: -2;
+  }
+  .nav-spot-hover {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #2c2c2f, #222225);
+    box-shadow: 0 3px 6px -2px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.09), inset 0 -2px 3px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 1;
+  }
+  .nav-spot-active {
+    position: absolute;
+    top: 5px;
+    bottom: 5px;
+    border-radius: 999px;
+    background: radial-gradient(130% 150% at 34% 0%, #ff8a5c 0%, #ff5a1f 45%, #d8400c 100%);
+    box-shadow: 0 6px 12px -3px rgba(0, 0, 0, 0.8), 0 1px 2px rgba(0, 0, 0, 0.5), inset 0 -3px 4px rgba(0, 0, 0, 0.2), inset 0 2px 2px rgba(255, 220, 190, 0.5);
+    pointer-events: none;
+    z-index: 2;
+    overflow: hidden;
+  }
+  .nav-spot-caustic {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(60% 90% at 50% 0%, rgba(255, 232, 200, 0.22), transparent 70%);
+    pointer-events: none;
   }
 
   .nav-glass-pill {
     display: inline-flex;
     align-items: center;
-    gap: 0.32rem;
-    padding: 0.26rem 0.68rem 0.26rem 0.32rem;
-    background: transparent;
-    border: 1px solid transparent;
+    gap: 0.34rem;
+    padding: 0.36rem 0.72rem;
+    background: transparent !important;
+    border: 0 !important;
     border-radius: 999px;
     text-decoration: none;
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: #1e293b;
-    transition: all 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #848486;
     white-space: nowrap;
     cursor: pointer;
     position: relative;
+    z-index: 3;
+    transition: none;
   }
-
-  .nav-glass-pill:hover {
-    background: rgba(255, 255, 255, 0.98);
-    border-color: rgba(16, 185, 129, 0.45);
-    transform: translateY(-1.5px);
-    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.16), inset 0 1px 0 #ffffff;
-    color: var(--green-dark);
+  .nav-glass-pill.is-spot-active {
+    color: #ffffff;
+    text-shadow: 0 1px 1.5px rgba(90, 25, 0, 0.55);
   }
-
   .nav-glass-pill.nav-pill-highlight {
-    background: rgba(245, 158, 11, 0.1);
-    border-color: rgba(245, 158, 11, 0.35);
-    color: #92400e;
-  }
-  .nav-glass-pill.nav-pill-highlight:hover {
-    background: rgba(245, 158, 11, 0.2);
-    border-color: rgba(245, 158, 11, 0.6);
-    color: #78350f;
+    background: transparent !important;
+    border-color: transparent !important;
   }
 
   .nav-pill-pulse {
@@ -2576,25 +2623,27 @@
     align-items: center;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.62rem 0.95rem;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.6);
-    border-radius: 14px;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+    padding: 0.68rem 1rem;
+    background: radial-gradient(120% 140% at 20% 0%, #3d3833 0%, #25221f 50%, #171615 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 12px rgba(0, 0, 0, 0.45);
     text-decoration: none;
     font-family: 'Syne', sans-serif;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--green-dark);
-    transition: all 0.22s ease;
+    font-size: 0.84rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #d4d4d8;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
 
-  .mobile-nav-pill:hover, .mobile-nav-pill:active {
-    background: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3);
+  .mobile-nav-pill:hover, .mobile-nav-pill:active, .mobile-nav-pill.is-spot-active {
+    background: radial-gradient(130% 150% at 34% 0%, #ff8a5c 0%, #ff5a1f 45%, #d8400c 100%);
+    color: #ffffff;
+    text-shadow: 0 1px 1.5px rgba(90, 25, 0, 0.55);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 14px -3px rgba(0, 0, 0, 0.8), inset 0 2px 2px rgba(255, 220, 190, 0.5);
   }
 
   .mobile-nav-pill .pill-icon-box {
@@ -4691,7 +4740,11 @@
 
   <!-- LIQUID GLASS FLOATING DOCK (Standard Flex Flow, Zero Overlap Guaranteed) -->
   <div class="nav-center-dock">
-    <ul class="nav-links">
+    <ul class="nav-links" id="navSpotlightList" role="tablist" aria-label="Primary Navigation">
+      <div class="nav-spot-rimlight" id="navSpotRimlight" aria-hidden="true"></div>
+      <div class="nav-spot-floor" id="navSpotFloor" aria-hidden="true"></div>
+      <div class="nav-spot-hover" id="navSpotHover" aria-hidden="true"></div>
+      <div class="nav-spot-active" id="navSpotActive" aria-hidden="true"><div class="nav-spot-caustic"></div></div>
       <li>
         <a href="#products" class="nav-glass-pill" id="navBtnProducts">
           <span class="pill-icon-box pill-icon-products"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span>
@@ -8912,7 +8965,147 @@ let demoDeckIndex = 0;
 function filterDemoCategory(cat) {
   currentDemoCategory = cat;
   demoDeckIndex = 0;
-  renderFeaturedProjects();
+function initNavbarSpotlightTabs() {
+  const list = document.getElementById('navSpotlightList');
+  const activeCap = document.getElementById('navSpotActive');
+  const hoverKey = document.getElementById('navSpotHover');
+  const rimlight = document.getElementById('navSpotRimlight');
+  const floor = document.getElementById('navSpotFloor');
+  if (!list || !activeCap || !hoverKey) return;
+
+  const tabs = Array.from(list.querySelectorAll('a.nav-glass-pill'));
+  if (!tabs.length) return;
+
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const mix = (a, b, u) =>
+    `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+
+  const TAB_DIM = [132, 132, 134];
+  const TAB_LIT = [255, 255, 255];
+
+  let act = 0;
+  let hov = -1;
+  let dirK = 0;
+  const L = { x: 0, v: 0, k: 300, c: 0 };
+  const R = { x: 0, v: 0, k: 300, c: 0 };
+  const HL = { x: 0, v: 0, k: 420, c: 36 };
+  const HR = { x: 0, v: 0, k: 420, c: 36 };
+  const HO = { x: 0, v: 0, k: 200, c: 26 };
+  const FO = { x: 1, v: 0 };
+  let BM = 0, pulse = 0, bloomed = true, lastT = null;
+  const lit = tabs.map((_, i) => (i === 0 ? 1 : 0));
+
+  function pull(sp, target, dt) {
+    sp.v += (sp.k * (target - sp.x) - sp.c * sp.v) * dt;
+    sp.x += sp.v * dt;
+  }
+
+  function selectTab(i) {
+    if (i < 0 || i >= tabs.length || i === act) return;
+    dirK = i > act ? 1 : -1;
+    act = i;
+  }
+
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('pointerenter', () => { hov = i; });
+    tab.addEventListener('pointerleave', () => { hov = -1; });
+    tab.addEventListener('click', () => { selectTab(i); });
+  });
+
+  // Sync mobile drawer active pill on click
+  const mobPills = Array.from(document.querySelectorAll('#mobileNav .mobile-nav-pill'));
+  mobPills.forEach(mp => {
+    mp.addEventListener('click', () => {
+      mobPills.forEach(x => x.classList.remove('is-spot-active'));
+      mp.classList.add('is-spot-active');
+    });
+  });
+
+  function frame(now) {
+    const T = now / 1000;
+    const dt = lastT === null ? 1 / 60 : Math.min(0.04, T - lastT);
+    lastT = T;
+
+    const rects = tabs.map(tb => ({ x: tb.offsetLeft, w: tb.offsetWidth }));
+    if (rects[0] && rects[0].w > 0) {
+      if (L.x === 0 && R.x === 0) {
+        L.x = rects[0].x;
+        R.x = rects[0].x + rects[0].w;
+        HL.x = L.x;
+        HR.x = R.x;
+        BM = L.x + rects[0].w / 2;
+      }
+
+      const targetL = rects[act].x;
+      const targetR = rects[act].x + rects[act].w;
+      const lead = dirK > 0 ? 'R' : 'L';
+      const kL = lead === 'L' ? 230 : 150;
+      const kR = lead === 'R' ? 230 : 150;
+      L.k += (kL - L.k) * Math.min(1, dt * 6);
+      R.k += (kR - R.k) * Math.min(1, dt * 6);
+      L.c = 2 * Math.sqrt(L.k);
+      R.c = 2 * Math.sqrt(R.k);
+      pull(L, targetL, dt);
+      pull(R, targetR, dt);
+
+      const hv = hov >= 0 && hov !== act && rects[hov];
+      if (hv) {
+        pull(HL, rects[hov].x, dt);
+        pull(HR, rects[hov].x + rects[hov].w, dt);
+      }
+      pull(HO, hv ? 1 : 0, dt);
+
+      const speed = Math.abs(L.v) + Math.abs(R.v);
+      const fT = speed > 35 ? 0.12 : 1;
+      FO.v += (90 * (fT - FO.x) - 17 * FO.v) * dt;
+      FO.x += FO.v * dt;
+      const f = clamp(FO.x, 0, 1);
+      if (FO.x > 0.75 && !bloomed) { bloomed = true; pulse = 1; }
+      if (FO.x < 0.4) bloomed = false;
+      pulse *= Math.pow(0.12, dt);
+
+      const w = Math.max(10, R.x - L.x);
+      const midT = L.x + w / 2;
+      BM += (midT - BM) * Math.min(1, dt * 9);
+
+      activeCap.style.left = L.x + 'px';
+      activeCap.style.width = w + 'px';
+      hoverKey.style.left = HL.x + 'px';
+      hoverKey.style.width = Math.max(0, HR.x - HL.x) + 'px';
+      hoverKey.style.opacity = clamp(HO.x).toFixed(3);
+
+      if (rimlight) {
+        const rw = w * lerp(0.3, 0.9, f);
+        rimlight.style.left = (BM - rw / 2) + 'px';
+        rimlight.style.width = rw + 'px';
+        rimlight.style.opacity = (0.35 + 0.65 * f).toFixed(3);
+      }
+      if (floor) {
+        const fw = w * 1.2;
+        floor.style.left = (BM - fw / 2) + 'px';
+        floor.style.width = fw + 'px';
+        floor.style.background = `radial-gradient(closest-side,rgba(255,176,96,${(0.12 + 0.14 * f + 0.2 * pulse).toFixed(3)}),transparent)`;
+      }
+
+      tabs.forEach((tab, i) => {
+        const r = rects[i];
+        const c = r.x + r.w / 2;
+        const cov = clamp(1 - Math.abs(c - (L.x + w / 2)) / (Math.max(1, r.w) * 0.7));
+        lit[i] = lit[i] + ((i === act ? 1 : 0) - lit[i]) * Math.min(1, dt * 9);
+        const k = Math.max(cov * 0.6, lit[i]);
+        const hk = hov === i && i !== act ? 0.35 : 0;
+        tab.style.color = mix(TAB_DIM, TAB_LIT, Math.max(k, hk));
+        tab.classList.toggle('is-spot-active', i === act);
+      });
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+  initNavbarSpotlightTabs();
+    renderFeaturedProjects();
   fetch('api.php?action=get_projects').then(r => r.json()).then(d => {
     if (d && d.success && Array.isArray(d.projects) && d.projects.length) {
       localFeaturedProjects = d.projects;
