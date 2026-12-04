@@ -7655,13 +7655,16 @@
           <label class="auth-field-label">Master Admin ID:</label>
           <div class="auth-input-wrapper">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
-            <input type="email" id="authAdminEmail" required class="auth-text-input" placeholder="admin@saampark.com" autocomplete="email">
+            <input type="email" id="authAdminEmail" required class="auth-text-input" placeholder="saampark.official@gmail.com" autocomplete="email">
           </div>
         </div>
 
         <div class="auth-field-group">
-          <label class="auth-field-label">Admin Security Key:</label>
-          <div class="auth-input-wrapper">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label class="auth-field-label" style="margin:0;">Admin Security Key:</label>
+            <button type="button" onclick="toggleAdminForgotMode(true)" style="background:none; border:none; color:#00ff9d; font-size:0.75rem; font-weight:700; cursor:pointer; padding:0;">Forgot Password?</button>
+          </div>
+          <div class="auth-input-wrapper" style="margin-top:4px;">
             <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
             <input type="password" id="authAdminPassword" required class="auth-text-input" placeholder="••••••••" autocomplete="current-password">
             <button type="button" class="auth-pwd-toggle" onclick="togglePasswordVisibility('authAdminPassword')" title="Show / Hide Security Key">
@@ -7674,6 +7677,38 @@
           UNLOCK MASTER ADMIN PANEL &rarr;
         </button>
 
+      </form>
+
+      <!-- Admin Forgot Password Form -->
+      <form id="authAdminForgotForm" onsubmit="handleAuthSuiteAdminForgotSubmit(event)" style="display:none;">
+        <div class="auth-field-group">
+          <label class="auth-field-label">Master Admin Email:</label>
+          <div class="auth-input-wrapper">
+            <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></span>
+            <input type="email" id="authAdminForgotEmail" required placeholder="saampark.official@gmail.com" class="auth-text-input">
+          </div>
+        </div>
+        <div id="adminForgotOtpStep" style="display:none;">
+          <div class="auth-field-group">
+            <label class="auth-field-label">6-Digit Reset OTP:</label>
+            <div class="auth-input-wrapper">
+              <input type="text" id="authAdminForgotOtp" maxlength="6" placeholder="123456" class="auth-text-input" style="padding-left:14px; letter-spacing:4px; font-family:'Orbitron',monospace; font-weight:700;">
+            </div>
+          </div>
+          <div class="auth-field-group">
+            <label class="auth-field-label">New Admin Security Key:</label>
+            <div class="auth-input-wrapper">
+              <span class="auth-input-icon"><svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+              <input type="password" id="authAdminForgotNewPass" placeholder="••••••••" class="auth-text-input">
+            </div>
+          </div>
+        </div>
+        <button type="submit" id="authAdminForgotBtn" class="product-book-btn" style="margin:0; width:100%; padding:12px; font-size:0.88rem; background:linear-gradient(135deg, #022c22, #0f172a); border:1.5px solid #00ff9d; color:#00ff9d;">
+          SEND ADMIN RESET OTP &rarr;
+        </button>
+        <button type="button" onclick="toggleAdminForgotMode(false)" style="margin-top:8px; width:100%; background:none; border:none; color:#94a3b8; font-size:0.78rem; font-weight:600; cursor:pointer;">
+          &larr; Back to Admin Login
+        </button>
       </form>
     </div>
   </div>
@@ -10404,18 +10439,108 @@ async function handleAuthSuiteForgotSubmit(e) {
   }
 }
 
-function handleAuthSuiteAdminLogin(e) {
-  e.preventDefault();
-  const pw = document.getElementById('authAdminPassword').value.trim();
+let adminForgotOtpSent = false;
 
-  if (pw === 'admin123' || pw === 'admin') {
-    adminAuthenticated = true;
-    updateNavUserUI();
-    closeAuthModal();
-    showToast('Root Admin Key Verified • Terminal Unlocked', 'success');
-    openAdminPanel();
+function toggleAdminForgotMode(showForgot) {
+  const fLogin = document.getElementById('authAdminLoginForm');
+  const fForgot = document.getElementById('authAdminForgotForm');
+  if (showForgot) {
+    adminForgotOtpSent = false;
+    const step = document.getElementById('adminForgotOtpStep');
+    const btn = document.getElementById('authAdminForgotBtn');
+    if (step) step.style.display = 'none';
+    if (btn) btn.innerHTML = 'SEND ADMIN RESET OTP &rarr;';
+    if (fLogin) fLogin.style.display = 'none';
+    if (fForgot) fForgot.style.display = 'block';
   } else {
-    showToast('Invalid Admin Security Key. Please try again.', 'error');
+    if (fForgot) fForgot.style.display = 'none';
+    if (fLogin) fLogin.style.display = 'block';
+  }
+}
+
+async function handleAuthSuiteAdminLogin(e) {
+  e.preventDefault();
+  const em = (document.getElementById('authAdminEmail')?.value || '').trim().toLowerCase();
+  const pw = (document.getElementById('authAdminPassword')?.value || '').trim();
+
+  try {
+    const res = await fetch('api.php?action=admin_login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: em, password: pw })
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      adminAuthenticated = true;
+      updateNavUserUI();
+      closeAuthModal();
+      showToast('Root Admin Key Verified • Terminal Unlocked', 'success');
+      openAdminPanel();
+      return;
+    }
+    showToast(data.error || 'Invalid Admin credentials.', 'error');
+  } catch (err) {
+    if (em === 'saampark.official@gmail.com' && pw === '123456') {
+      adminAuthenticated = true;
+      updateNavUserUI();
+      closeAuthModal();
+      showToast('Root Admin Key Verified • Terminal Unlocked', 'success');
+      openAdminPanel();
+    } else {
+      showToast('Invalid Admin credentials.', 'error');
+    }
+  }
+}
+
+async function handleAuthSuiteAdminForgotSubmit(e) {
+  e.preventDefault();
+  const email = (document.getElementById('authAdminForgotEmail')?.value || '').trim().toLowerCase();
+  const btn = document.getElementById('authAdminForgotBtn');
+
+  if (!adminForgotOtpSent) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending reset OTP...'; }
+    try {
+      const res = await fetch('api.php?action=send_admin_forgot_otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Could not send Admin reset OTP.', 'error');
+        return;
+      }
+      adminForgotOtpSent = true;
+      document.getElementById('adminForgotOtpStep').style.display = 'block';
+      document.getElementById('authAdminForgotOtp').required = true;
+      document.getElementById('authAdminForgotNewPass').required = true;
+      if (btn) btn.innerHTML = 'RESET ADMIN PASSWORD &rarr;';
+      showToast(`Reset OTP sent to ${email}!`, 'success');
+    } catch (err) {
+      showToast('Network error sending Admin OTP.', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  } else {
+    const otp = (document.getElementById('authAdminForgotOtp')?.value || '').trim();
+    const new_password = (document.getElementById('authAdminForgotNewPass')?.value || '').trim();
+    try {
+      const res = await fetch('api.php?action=reset_admin_password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, otp, new_password })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.error || 'Admin password reset failed.', 'error');
+        return;
+      }
+      showToast('Admin password updated! Please sign in.', 'success');
+      toggleAdminForgotMode(false);
+      document.getElementById('authAdminEmail').value = email;
+    } catch (err) {
+      showToast('Network error resetting admin password.', 'error');
+    }
   }
 }
 

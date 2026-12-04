@@ -344,6 +344,84 @@ if ($action === 'reset_password') {
 }
 
 // -------------------------------------------------------------
+// ADMIN LOGIN & FORGOT PASSWORD (saampark.official@gmail.com)
+// -------------------------------------------------------------
+define('ADMIN_MASTER_EMAIL', 'saampark.official@gmail.com');
+define('ADMIN_DEFAULT_PASS', '123456');
+
+if ($action === 'admin_login') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $password = $body['password'] ?? '';
+
+    if ($email !== ADMIN_MASTER_EMAIL) {
+        respond(["error" => "Invalid Master Admin ID."], false, 401);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $customHash = $store['admin']['password_hash'] ?? null;
+    $valid = $customHash ? password_verify($password, $customHash) : ($password === ADMIN_DEFAULT_PASS);
+
+    if (!$valid) {
+        respond(["error" => "Invalid Admin Security Key. Use Forgot Password to reset via email OTP."], false, 401);
+    }
+    respond(["message" => "Root Admin Terminal unlocked."]);
+}
+
+if ($action === 'send_admin_forgot_otp') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    if ($email !== ADMIN_MASTER_EMAIL) {
+        respond(["error" => "Only the authorized Master Admin email can reset admin access."], false, 403);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $otp = (string)random_int(100000, 999999);
+    $store['otps']['admin_reset'] = [
+        'otp' => $otp,
+        'expires_at' => time() + 600
+    ];
+    saveJsonStore('auth_store.json', $store);
+
+    $html = "
+      <div style='font-family:Arial,sans-serif;max-width:520px;margin:0 auto;padding:24px;border:1px solid #10b981;border-radius:14px;background:#022c22;color:#ffffff;'>
+        <h2 style='color:#00ff9d;margin:0 0 8px;'>Master Admin Password Reset — Saampark</h2>
+        <p style='color:#cbd5e1;font-size:14px;'>Use this one-time security code to reset your Master Admin Terminal password:</p>
+        <div style='background:#0f172a;color:#00ff9d;font-size:28px;font-weight:800;letter-spacing:6px;text-align:center;padding:16px;border-radius:10px;margin:18px 0;border:1px solid #00ff9d;'>{$otp}</div>
+        <p style='color:#94a3b8;font-size:12px;'>This code expires in 10 minutes.</p>
+      </div>
+    ";
+    $mail = sendGmailSMTP(ADMIN_MASTER_EMAIL, "Master Admin Reset Code: {$otp}", $html);
+    if (!$mail['ok']) {
+        respond(["error" => "Could not send reset email: " . $mail['error']], false, 500);
+    }
+    respond(["message" => "Admin reset OTP sent to " . ADMIN_MASTER_EMAIL . "."]);
+}
+
+if ($action === 'reset_admin_password') {
+    $email = strtolower(trim($body['email'] ?? ''));
+    $otp = trim($body['otp'] ?? '');
+    $newPassword = $body['new_password'] ?? '';
+
+    if ($email !== ADMIN_MASTER_EMAIL) {
+        respond(["error" => "Unauthorized admin email."], false, 403);
+    }
+    if (strlen($newPassword) < 4) {
+        respond(["error" => "New password must be at least 4 characters."], false, 400);
+    }
+
+    $store = loadJsonStore('auth_store.json', ['users' => [], 'otps' => []]);
+    $record = $store['otps']['admin_reset'] ?? null;
+    if (!$record || time() > $record['expires_at'] || $record['otp'] !== $otp) {
+        respond(["error" => "Invalid or expired Admin Reset OTP."], false, 400);
+    }
+
+    $store['admin'] = ['password_hash' => password_hash($newPassword, PASSWORD_BCRYPT)];
+    unset($store['otps']['admin_reset']);
+    saveJsonStore('auth_store.json', $store);
+
+    respond(["message" => "Admin password updated! Sign in with your new key."]);
+}
+
+// -------------------------------------------------------------
 // DEMO PROJECTS CRUD (ADMIN-MANAGED WITH IMAGE, LINK, LOGIN, PASS, CATEGORY)
 // -------------------------------------------------------------
 if ($action === 'get_demos') {
