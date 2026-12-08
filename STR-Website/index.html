@@ -1767,7 +1767,7 @@
     max-width: 88vw;
     background: #ffffff;
     border-radius: 28px;
-    padding: 2.2rem 2rem 1.8rem;
+    padding: 1.15rem 1.25rem 1.5rem;
     box-shadow: 0 20px 50px rgba(5, 150, 105, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
     border: 1.5px solid rgba(16, 185, 129, 0.22);
     display: flex;
@@ -1851,19 +1851,21 @@
   /* CENTERPIECE 3D ILLUSTRATION */
   .deck-3d-graphic-wrapper {
     width: 100%;
-    height: 180px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin: 0.4rem 0 1.2rem;
+    height: 175px;
+    border-radius: 18px;
+    overflow: hidden;
+    display: block;
+    margin: 0 0 1rem;
     position: relative;
+    background: #ecfdf5;
+    border: 1px solid rgba(16, 185, 129, 0.2);
   }
 
   .deck-3d-graphic {
-    max-height: 175px;
-    max-width: 90%;
-    object-fit: contain;
-    filter: drop-shadow(0 14px 22px rgba(5, 150, 105, 0.18));
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
     transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
@@ -9178,6 +9180,9 @@ function renderFeaturedProjects() {
     const img = proj.image_url || (Array.isArray(proj.images) && proj.images[0]) || './imageLogo/project_saas_cloud_3d.png';
     return `
       <div class="project-deck-card ${idx === 0 ? 'is-active' : ''}" data-category="${proj.category || 'web'}" data-index="${idx}" onclick="onCardClick(${idx}, ${proj.id})">
+        <div class="deck-3d-graphic-wrapper">
+          <img src="${img}" alt="${proj.title}" class="deck-3d-graphic" loading="lazy">
+        </div>
         <div class="deck-card-header">
           <div class="deck-card-icon ${pal.iconCls}">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
@@ -9185,9 +9190,6 @@ function renderFeaturedProjects() {
           <h3 class="deck-card-title ${pal.cls}">${proj.title}</h3>
         </div>
         <p class="deck-card-desc">${proj.description}</p>
-        <div class="deck-3d-graphic-wrapper">
-          <img src="${img}" alt="${proj.title}" class="deck-3d-graphic" loading="lazy">
-        </div>
         <div class="deck-card-footer">
           <div class="deck-tech-tags">
             ${(proj.tech_stack || '').split(',').filter(Boolean).map(tag => `<span class="deck-tech-tag">${tag.trim()}</span>`).join('')}
