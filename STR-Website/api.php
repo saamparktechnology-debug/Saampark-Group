@@ -452,6 +452,10 @@ if ($action === 'save_project') {
         'images' => $images,
         'tech_stack' => trim($body['tech_stack'] ?? ''),
         'description' => trim($body['description'] ?? ''),
+        'detailed_explanation' => trim($body['detailed_explanation'] ?? ''),
+        'modules_count' => trim($body['modules_count'] ?? ''),
+        'login_panels_count' => trim($body['login_panels_count'] ?? ''),
+        'modules_list' => is_array($body['modules_list'] ?? null) ? $body['modules_list'] : [],
         'cta_label' => trim($body['cta_label'] ?? 'View Case Study'),
         'cta_href' => trim($body['cta_href'] ?? '#contact'),
         'demo_url' => trim($body['demo_url'] ?? ''),
@@ -517,7 +521,11 @@ if ($action === 'save_demo') {
         'demo_password' => trim($body['demo_password'] ?? ''),
         'badge' => trim($body['badge'] ?? 'Live Demo'),
         'tech_stack' => trim($body['tech_stack'] ?? ''),
-        'description' => trim($body['description'] ?? '')
+        'description' => trim($body['description'] ?? ''),
+        'detailed_explanation' => trim($body['detailed_explanation'] ?? ''),
+        'modules_count' => trim($body['modules_count'] ?? ''),
+        'login_panels_count' => trim($body['login_panels_count'] ?? ''),
+        'modules_list' => is_array($body['modules_list'] ?? null) ? $body['modules_list'] : []
     ];
 
     $updated = false;

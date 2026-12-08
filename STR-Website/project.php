@@ -322,6 +322,109 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
     .all-images-grid img:hover {
       transform: scale(1.02);
     }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .stat-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(52, 211, 153, 0.06));
+      border: 1.5px solid rgba(16, 185, 129, 0.25);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-box .stat-num {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .stat-box .stat-label {
+      font-family: 'Space Mono', monospace;
+      font-size: 0.72rem;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 700;
+    }
+
+    .explain-box {
+      background: #f8fafc;
+      border-left: 4px solid var(--green-mid);
+      border-radius: 12px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 1.35rem;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      color: #1e293b;
+    }
+
+    .explain-box h4 {
+      font-family: 'Orbitron', monospace;
+      font-size: 0.74rem;
+      color: var(--green-dark);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 0.45rem;
+    }
+
+    .modules-section {
+      margin-top: 2.2rem;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 22px;
+      padding: 1.75rem 2rem;
+      border: 1.5px solid rgba(16, 185, 129, 0.2);
+      box-shadow: 0 14px 36px rgba(6, 78, 59, 0.06);
+    }
+
+    .modules-section h2 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 1rem;
+    }
+
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .module-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0.78rem 1rem;
+      border-radius: 12px;
+      background: #f0fdf4;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #064e3b;
+    }
+
+    .module-pill::before {
+      content: '✓';
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--green-mid);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
   </style>
 </head>
 
@@ -468,6 +571,30 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
         <h1>${item.title}</h1>
         <p class="desc">${item.description}</p>
 
+        ${(item.modules_count || item.login_panels_count) ? `
+          <div class="stat-grid">
+            ${item.modules_count ? `
+              <div class="stat-box">
+                <span class="stat-num">${item.modules_count}+</span>
+                <span class="stat-label">Core Modules</span>
+              </div>
+            ` : ''}
+            ${item.login_panels_count ? `
+              <div class="stat-box">
+                <span class="stat-num">${item.login_panels_count}</span>
+                <span class="stat-label">Role Login Panels</span>
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+
+        ${item.detailed_explanation ? `
+          <div class="explain-box">
+            <h4>Architecture &amp; System Overview</h4>
+            <div>${String(item.detailed_explanation).replace(/\n/g, '<br>')}</div>
+          </div>
+        ` : ''}
+
         ${item.demo_email ? `
           <div class="cred-box">
             <h4>Live Demo Credentials</h4>
@@ -485,10 +612,27 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
 
         <div class="cta-row">
           ${item.demo_url ? `<a href="${item.demo_url}" target="_blank" rel="noopener noreferrer" class="btn-live"><span>View Demo Site</span><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>` : ''}
+          <a href="/portfolio.php" class="btn-secondary">All Projects &rarr;</a>
           <a href="/#products" class="btn-secondary">Book Similar Solution &rarr;</a>
         </div>
       </div>
     </div>
+
+    ${(() => {
+      const mods = Array.isArray(item.modules_list)
+        ? item.modules_list
+        : (typeof item.modules_list === 'string' && item.modules_list.trim()
+            ? item.modules_list.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
+            : []);
+      return mods.length ? `
+        <section class="modules-section">
+          <h2>Included Modules &amp; Features (${mods.length})</h2>
+          <div class="modules-grid">
+            ${mods.map(m => `<div class="module-pill"><span>${m}</span></div>`).join('')}
+          </div>
+        </section>
+      ` : '';
+    })()}
 
     ${images.length > 1 ? `
       <section class="gallery-section">
