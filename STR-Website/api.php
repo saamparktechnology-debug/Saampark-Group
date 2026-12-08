@@ -467,6 +467,7 @@ if ($action === 'save_project') {
         'detailed_explanation' => trim($body['detailed_explanation'] ?? ''),
         'modules_count' => trim($body['modules_count'] ?? ''),
         'login_panels_count' => trim($body['login_panels_count'] ?? ''),
+        'login_panels_credentials' => is_array($body['login_panels_credentials'] ?? null) ? $body['login_panels_credentials'] : [],
         'modules_list' => is_array($body['modules_list'] ?? null) ? $body['modules_list'] : [],
         'cta_label' => trim($body['cta_label'] ?? 'View Case Study'),
         'cta_href' => trim($body['cta_href'] ?? '#contact'),
@@ -537,6 +538,7 @@ if ($action === 'save_demo') {
         'detailed_explanation' => trim($body['detailed_explanation'] ?? ''),
         'modules_count' => trim($body['modules_count'] ?? ''),
         'login_panels_count' => trim($body['login_panels_count'] ?? ''),
+        'login_panels_credentials' => is_array($body['login_panels_credentials'] ?? null) ? $body['login_panels_credentials'] : [],
         'modules_list' => is_array($body['modules_list'] ?? null) ? $body['modules_list'] : []
     ];
 

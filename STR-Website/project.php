@@ -1880,19 +1880,37 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
               </div>
             </div>
 
-            ${item.demo_email ? `
-              <div class="cred-box">
-                <h4>Live Demo Access Credentials</h4>
-                <div class="cred-row">
-                  <span><strong>Login ID:</strong> ${item.demo_email}</span>
-                  <button class="copy-mini" onclick="copyCred('${item.demo_email}', this)">Copy</button>
+            ${(() => {
+              const panels = Array.isArray(item.login_panels_credentials) && item.login_panels_credentials.length
+                ? item.login_panels_credentials.filter(p => p && (p.role || p.email))
+                : (item.demo_email ? [{ role: 'Admin', email: item.demo_email, password: item.demo_password || '' }] : []);
+              if (!panels.length) return '';
+              const isSingle = panels.length === 1;
+              return `
+                <div style="margin-bottom:1.25rem;">
+                  <div style="font-size:0.74rem; font-weight:800; color:#92400e; text-transform:uppercase; margin-bottom:8px; ${isSingle ? 'text-align:center;' : ''}">Individual Role Access Credentials</div>
+                  <div style="display:grid; grid-template-columns:${isSingle ? 'minmax(240px, 380px)' : 'repeat(auto-fit, minmax(220px, 1fr))'}; gap:10px; ${isSingle ? 'justify-content:center;' : ''}">
+                    ${panels.map(p => `
+                      <div class="cred-box" style="margin-bottom:0; ${isSingle ? 'text-align:center;' : ''}">
+                        <h4 style="${isSingle ? 'text-align:center;' : ''}">${p.role || 'Admin'}</h4>
+                        ${p.email ? `
+                          <div class="cred-row">
+                            <span><strong>ID:</strong> ${p.email}</span>
+                            <button class="copy-mini" onclick="copyCred('${String(p.email).replace(/'/g, "\\'")}', this)">Copy</button>
+                          </div>
+                        ` : ''}
+                        ${p.password ? `
+                          <div class="cred-row">
+                            <span><strong>Pass:</strong> ${p.password}</span>
+                            <button class="copy-mini" onclick="copyCred('${String(p.password).replace(/'/g, "\\'")}', this)">Copy</button>
+                          </div>
+                        ` : ''}
+                      </div>
+                    `).join('')}
+                  </div>
                 </div>
-                <div class="cred-row">
-                  <span><strong>Password:</strong> ${item.demo_password || ''}</span>
-                  <button class="copy-mini" onclick="copyCred('${item.demo_password || ''}', this)">Copy</button>
-                </div>
-              </div>
-            ` : ''}
+              `;
+            })()}
 
             ${techList.length ? `
               <div style="font-size:0.74rem; font-weight:800; color:#64748b; text-transform:uppercase; margin-bottom:8px;">Architecture &amp; Tech Stack</div>

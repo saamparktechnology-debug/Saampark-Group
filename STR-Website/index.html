@@ -8020,6 +8020,10 @@
           <textarea id="editDemoDetailedExplain" placeholder="Explain all login panels (Admin, Staff, Customer...), workflow, and architecture..." style="width:100%; height:64px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;"></textarea>
         </div>
         <div>
+          <label style="font-size:0.8rem; font-weight:700; color:#334155;">Role Credentials (one per line: Role | Login ID | Password):</label>
+          <textarea id="editDemoPanelCreds" placeholder="Super Admin | super@saampark.com | super2026&#10;Admin | admin@gmail.com | 123456&#10;Customer | user@saampark.com | user123" style="width:100%; height:64px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.74rem;"></textarea>
+        </div>
+        <div>
           <label style="font-size:0.8rem; font-weight:700; color:#334155;">Included Modules List (one per line or comma separated):</label>
           <textarea id="editDemoModulesList" placeholder="Live Gold Rate POS&#10;Barcode &amp; RFID Tagging&#10;GST E-Invoicing&#10;Admin &amp; Staff Panels" style="width:100%; height:64px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.75rem;"></textarea>
         </div>
@@ -8112,6 +8116,10 @@
         <div>
           <label style="font-size:0.8rem; font-weight:700; color:#334155;">Detailed Explanation (Architecture &amp; Panel Breakdown):</label>
           <textarea id="editProjectDetailedExplain" placeholder="Detailed explanation of modules, login panels, and enterprise architecture..." style="width:100%; height:64px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;"></textarea>
+        </div>
+        <div>
+          <label style="font-size:0.8rem; font-weight:700; color:#334155;">Role Credentials (one per line: Role | Login ID | Password):</label>
+          <textarea id="editProjectPanelCreds" placeholder="Super Admin | super@saampark.com | super2026&#10;Admin | admin@gmail.com | 123456" style="width:100%; height:64px; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.74rem;"></textarea>
         </div>
         <div>
           <label style="font-size:0.8rem; font-weight:700; color:#334155;">Included Modules List (one per line or comma separated):</label>
@@ -8894,6 +8902,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Built for retail and wholesale jewellery showrooms. Includes 4 dedicated login panels (Super Admin, Showroom Cashier, Karigar Workshop, and Customer Passbook) with real-time 24K/22K/18K MCX rate sync and HUID barcode tracking.',
     modules_count: 14,
     login_panels_count: 4,
+    login_panels_credentials: [{"role": "Super Admin", "email": "superadmin@saampark.com", "password": "super2026"}, {"role": "Admin", "email": "admin@gmail.com", "password": "123456"}, {"role": "Karigar", "email": "karigar@saampark.com", "password": "karigar123"}, {"role": "Customer", "email": "customer@saampark.com", "password": "cust123"}],
     modules_list: ['Live Gold Rate POS', 'Barcode & RFID Tagging', 'HUID & Hallmark Ledger', 'Karigar Job-Work', 'Girvi / Pawn Management', 'Chit Fund & Kitty Schemes', 'GST E-Invoice & E-Way Bill', 'Multi-Branch Stock Transfer'],
     tech_stack: 'React, Node.js, MySQL, Tailwind',
     badge: 'Flagship ERP'
@@ -8911,6 +8920,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Centralizes B2B and B2C sales teams across 3 login panels (Sales Director, Account Executive, and Client Proposal Portal). Auto-imports leads from Meta/Google Ads and tracks team targets in real time.',
     modules_count: 11,
     login_panels_count: 3,
+    login_panels_credentials: [{"role": "Super Admin", "email": "crm@saampark.com", "password": "crm2026"}, {"role": "Sales Rep", "email": "sales@saampark.com", "password": "sales2026"}, {"role": "Client", "email": "client@saampark.com", "password": "client2026"}],
     modules_list: ['Auto Lead Capture', 'Kanban Deal Pipeline', '1-Click Quotation & Invoice', 'WhatsApp & Email Sequences', 'Sales Rep Geo-Tracking', 'Commission & Target Engine'],
     tech_stack: 'Next.js, Node.js, PostgreSQL, Redis',
     badge: 'CRM Suite Demo'
@@ -8928,6 +8938,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Complete 4-panel hyperlocal delivery ecosystem (Customer App, Rider GPS App, Vendor Store Tablet, and Central Dispatch Admin) with sub-second WebSocket tracking and UPI settlement.',
     modules_count: 12,
     login_panels_count: 4,
+    login_panels_credentials: [{"role": "Admin", "email": "dispatch@saampark.com", "password": "app2026"}, {"role": "Vendor", "email": "vendor@saampark.com", "password": "vendor2026"}, {"role": "Rider", "email": "rider@saampark.com", "password": "rider2026"}, {"role": "Customer", "email": "user@saampark.com", "password": "user2026"}],
     modules_list: ['Customer iOS & Android App', 'Rider Navigation & COD App', 'Vendor Store Tablet', 'Admin Heatmaps & Dispatch', 'Dynamic Surge Pricing', 'UPI & Wallet Settlement'],
     tech_stack: 'Flutter, WebSockets, Redis, Node.js',
     badge: 'Mobile App Demo'
@@ -8945,6 +8956,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Enterprise multi-tenant SaaS featuring 5 role panels (Platform Superadmin, Tenant Owner, Finance Auditor, API Developer, and Billing Desk) with automated subscription metering and SOC-2 ready logs.',
     modules_count: 16,
     login_panels_count: 5,
+    login_panels_credentials: [{"role": "Super Admin", "email": "finance@saampark.com", "password": "fin2026"}, {"role": "Tenant Admin", "email": "tenant@saampark.com", "password": "ten2026"}, {"role": "Auditor", "email": "audit@saampark.com", "password": "aud2026"}, {"role": "Billing", "email": "billing@saampark.com", "password": "bill2026"}],
     modules_list: ['Tenant Workspace Isolation', 'Subscription & Metering', 'RBAC & SSO Authentication', 'API Key & Webhook Hub', 'Automated Tax & Invoices', 'Live Telemetry Dashboard'],
     tech_stack: 'Next.js 14, TypeScript, WebGL, MySQL',
     badge: 'Cloud SaaS Demo'
@@ -8962,6 +8974,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Connects clinics and multi-specialty hospitals via 5 specialized panels (Hospital Admin, Doctor OPD/IPD, Pathology Lab, Pharmacy Counter, and Patient Mobile Portal) with WhatsApp report delivery.',
     modules_count: 15,
     login_panels_count: 5,
+    login_panels_credentials: [{"role": "Super Admin", "email": "hms@saampark.com", "password": "med2026"}, {"role": "Doctor", "email": "doctor@saampark.com", "password": "doc2026"}, {"role": "Lab", "email": "lab@saampark.com", "password": "lab2026"}, {"role": "Pharmacy", "email": "pharma@saampark.com", "password": "pharma2026"}, {"role": "Patient", "email": "patient@saampark.com", "password": "pat2026"}],
     modules_list: ['OPD & IPD Admission', 'Doctor E-Prescription', 'Pathology & Radiology LIS', 'Pharmacy Batch & Expiry', 'OT & Bed Allocation', 'Insurance & TPA Claims'],
     tech_stack: 'React Native, WebRTC, Node.js, PostgreSQL',
     badge: 'Healthcare HMS'
@@ -8979,6 +8992,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Runs schools and coaching institutes seamlessly across 4 panels (Principal/Admin, Faculty, Parent/Student App, and Transport Coordinator) with automated fee reminders and GPS bus tracking.',
     modules_count: 13,
     login_panels_count: 4,
+    login_panels_credentials: [{"role": "Principal", "email": "principal@saampark.com", "password": "edu2026"}, {"role": "Teacher", "email": "teacher@saampark.com", "password": "teach2026"}, {"role": "Parent", "email": "parent@saampark.com", "password": "par2026"}, {"role": "Transport", "email": "bus@saampark.com", "password": "bus2026"}],
     modules_list: ['Fee & Scholarship Ledger', 'Biometric & RFID Attendance', 'Exam & Report Card Engine', 'Parent & Student App', 'Transport GPS Tracking', 'Hostel & Library Module'],
     tech_stack: 'Next.js, React Native, MySQL, Razorpay',
     badge: 'EdTech ERP'
@@ -8996,6 +9010,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Prevents stock-outs across online storefronts, marketplaces, and retail counters using 3 role panels (Storefront Customer, Warehouse Picker, and Operations Admin).',
     modules_count: 12,
     login_panels_count: 3,
+    login_panels_credentials: [{"role": "Admin", "email": "store@saampark.com", "password": "wms2026"}, {"role": "Warehouse", "email": "wms@saampark.com", "password": "pick2026"}, {"role": "Customer", "email": "shopper@saampark.com", "password": "shop2026"}],
     modules_list: ['Headless Storefront', 'Bin & Rack WMS', 'Automated Courier AWB', 'Return & Exchange Portal', 'Coupon & Loyalty Engine', 'GST & Tally Export'],
     tech_stack: 'Next.js, Tailwind, Node.js, Redis',
     badge: 'E-Commerce WMS'
@@ -9013,6 +9028,7 @@ const STR_DEMO_PROJECTS = [
     detailed_explanation: 'Interactive 60 FPS WebGL PropTech showcase with 3 panels (Buyer 3D Explorer, Channel Partner CRM, and Builder Inventory Matrix) allowing live unit holds and material previews.',
     modules_count: 9,
     login_panels_count: 3,
+    login_panels_credentials: [{"role": "Admin", "email": "estate@saampark.com", "password": "zen2026"}],
     modules_list: ['WebGL 3D Scene Viewer', 'Material & Lighting Swapper', 'AI Sales Concierge', 'Unit Availability Matrix', 'Virtual Walkthrough Links', 'Booking & Token Payment'],
     tech_stack: 'Three.js, GLSL, WebGL, GSAP',
     badge: '3D Showroom Demo'
@@ -9152,10 +9168,10 @@ const STR_FEATURED_PROJECTS_MASTER = [
   }
 ];
 
-if (localStorage.getItem('str_catalog_version') !== '2') {
+if (localStorage.getItem('str_catalog_version') !== '3') {
   localStorage.setItem('str_featured_projects', JSON.stringify(STR_FEATURED_PROJECTS_MASTER));
   localStorage.setItem('str_demos', JSON.stringify(STR_DEMO_PROJECTS));
-  localStorage.setItem('str_catalog_version', '2');
+  localStorage.setItem('str_catalog_version', '3');
 }
 
 let localFeaturedProjects = JSON.parse(localStorage.getItem('str_featured_projects') || 'null');
@@ -9473,8 +9489,11 @@ function renderDemoProjects() {
 
         <!-- BOTTOM ACTION BAR -->
         <div style="position:relative; z-index:2; display:flex; flex-direction:column; gap:8px; margin-top:auto;">
-          <div style="font-family:'Space Mono',monospace; font-size:0.72rem; color:#fde68a; background:rgba(0,0,0,0.55); backdrop-filter:blur(8px); padding:6px 10px; border-radius:8px; border:1px solid rgba(251,191,36,0.35);">
-            ID: <strong>${demo.demo_email}</strong> &bull; Pass: <strong>${demo.demo_password}</strong>
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:6px; padding:4px 2px;">
+            ${((Array.isArray(demo.login_panels_credentials) && demo.login_panels_credentials.length)
+              ? demo.login_panels_credentials.map(p => p.role).filter(Boolean)
+              : ['Admin']
+            ).map(role => `<span style="background:rgba(2,44,34,0.72); backdrop-filter:blur(8px); border:1px solid rgba(52,211,153,0.45); color:#d1fae5; font-family:'Space Mono',monospace; font-size:0.68rem; font-weight:700; padding:4px 10px; border-radius:999px; text-align:center;">${role}</span>`).join('')}
           </div>
           <div class="demo-card-cta-row">
             <a href="project.php?type=demo&id=${demo.id}" class="demo-cta-details" onclick="event.stopPropagation();">
@@ -10426,6 +10445,9 @@ function openDemoEditModal(id) {
     document.getElementById('editDemoPanelsCount').value = d.login_panels_count || '';
     document.getElementById('editDemoDetailedExplain').value = d.detailed_explanation || '';
     document.getElementById('editDemoModulesList').value = Array.isArray(d.modules_list) ? d.modules_list.join('\n') : (d.modules_list || '');
+    document.getElementById('editDemoPanelCreds').value = Array.isArray(d.login_panels_credentials)
+      ? d.login_panels_credentials.map(c => `${c.role || 'Admin'} | ${c.email || ''} | ${c.password || ''}`).join('\n')
+      : '';
   } else {
     title.textContent = 'Add New Demo Project';
     document.getElementById('demoEditForm').reset();
@@ -10460,6 +10482,9 @@ function openProjectEditModal(id) {
     document.getElementById('editProjectPanelsCount').value = proj.login_panels_count || '';
     document.getElementById('editProjectDetailedExplain').value = proj.detailed_explanation || '';
     document.getElementById('editProjectModulesList').value = Array.isArray(proj.modules_list) ? proj.modules_list.join('\n') : (proj.modules_list || '');
+    document.getElementById('editProjectPanelCreds').value = Array.isArray(proj.login_panels_credentials)
+      ? proj.login_panels_credentials.map(c => `${c.role || 'Admin'} | ${c.email || ''} | ${c.password || ''}`).join('\n')
+      : '';
   } else {
     title.textContent = 'Add Featured Project';
     document.getElementById('projectEditForm').reset();
@@ -10515,6 +10540,13 @@ async function uploadMultipleProjectImages(e) {
   if (added > 0) showToast(`Added ${added} project image(s) from storage!`, 'success');
 }
 
+function parsePanelCredsText(rawText) {
+  return (rawText || '').split('\n').map(l => l.trim()).filter(Boolean).map(line => {
+    const parts = line.split('|').map(p => p.trim());
+    return { role: parts[0] || 'Admin', email: parts[1] || '', password: parts[2] || '' };
+  });
+}
+
 function handleSaveProjectSubmit(e) {
   e.preventDefault();
   const rawId = parseInt(document.getElementById('editProjectId').value);
@@ -10535,7 +10567,8 @@ function handleSaveProjectSubmit(e) {
     demo_url: document.getElementById('editProjectDemoUrl').value.trim(),
     description: document.getElementById('editProjectDesc').value.trim(),
     modules_count: parseInt(document.getElementById('editProjectModulesCount').value) || 0,
-    login_panels_count: parseInt(document.getElementById('editProjectPanelsCount').value) || 0,
+    login_panels_credentials: parsePanelCredsText(document.getElementById('editProjectPanelCreds').value),
+    login_panels_count: parseInt(document.getElementById('editProjectPanelsCount').value) || parsePanelCredsText(document.getElementById('editProjectPanelCreds').value).length || 0,
     detailed_explanation: document.getElementById('editProjectDetailedExplain').value.trim(),
     modules_list: document.getElementById('editProjectModulesList').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
   };
@@ -10658,7 +10691,8 @@ function handleSaveDemoSubmit(e) {
     tech_stack: document.getElementById('editDemoTech').value.trim(),
     description: document.getElementById('editDemoDesc').value.trim(),
     modules_count: parseInt(document.getElementById('editDemoModulesCount').value) || 0,
-    login_panels_count: parseInt(document.getElementById('editDemoPanelsCount').value) || 0,
+    login_panels_credentials: parsePanelCredsText(document.getElementById('editDemoPanelCreds').value),
+    login_panels_count: parseInt(document.getElementById('editDemoPanelsCount').value) || parsePanelCredsText(document.getElementById('editDemoPanelCreds').value).length || 0,
     detailed_explanation: document.getElementById('editDemoDetailedExplain').value.trim(),
     modules_list: document.getElementById('editDemoModulesList').value.split(/[\n,]+/).map(s => s.trim()).filter(Boolean)
   };
