@@ -11121,6 +11121,41 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDemoProjects();
   updateNavUserUI();
 
+  // Auto-advance Featured Projects & Live Demos one after one (pause on hover/touch/modal)
+  (function initDeckAutoPlay() {
+    let projPaused = false;
+    let demoPaused = false;
+    const pStage = document.getElementById('projectsStage');
+    const dStage = document.getElementById('demosStage');
+
+    if (pStage) {
+      pStage.addEventListener('pointerenter', () => { projPaused = true; });
+      pStage.addEventListener('pointerleave', () => { projPaused = false; });
+      pStage.addEventListener('touchstart', () => { projPaused = true; }, { passive: true });
+      pStage.addEventListener('touchend', () => { setTimeout(() => { projPaused = false; }, 1800); }, { passive: true });
+    }
+    if (dStage) {
+      dStage.addEventListener('pointerenter', () => { demoPaused = true; });
+      dStage.addEventListener('pointerleave', () => { demoPaused = false; });
+      dStage.addEventListener('touchstart', () => { demoPaused = true; }, { passive: true });
+      dStage.addEventListener('touchend', () => { setTimeout(() => { demoPaused = false; }, 1800); }, { passive: true });
+    }
+
+    const modalOpen = () => document.hidden || document.body.classList.contains('admin-open') || !!document.querySelector('.portal-modal-backdrop.active');
+
+    setInterval(() => {
+      if (!projPaused && !modalOpen() && typeof navigateProjectDeck === 'function') {
+        navigateProjectDeck(1);
+      }
+    }, 3500);
+
+    setInterval(() => {
+      if (!demoPaused && !modalOpen() && typeof navigateDemoDeck === 'function') {
+        navigateDemoDeck(1);
+      }
+    }, 4000);
+  })();
+
 });
 
 // =====================================================================
