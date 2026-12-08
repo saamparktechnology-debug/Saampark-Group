@@ -6177,6 +6177,9 @@
     <button class="filter-glass-pill active" onclick="filterProjects('all', this)">
       <span class="filter-pill-dot"></span> All Projects
     </button>
+    <button class="filter-glass-pill" onclick="filterProjects('erp', this)">
+      <span class="filter-pill-dot"></span> ERP &amp; CRM
+    </button>
     <button class="filter-glass-pill" onclick="filterProjects('3d', this)">
       <span class="filter-pill-dot"></span> 3D Design
     </button>
@@ -7944,16 +7947,18 @@
             <input type="text" id="editDemoTitle" required placeholder="e.g. Jewellery Shop Retail ERP" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;">
           </div>
           <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Category:</label>
-            <input type="text" id="editDemoCategory" list="demoCategoryList" required placeholder="e.g. Retail & ERP" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;">
-            <datalist id="demoCategoryList">
-              <option value="Retail & ERP">
-              <option value="Mobile & Delivery App">
-              <option value="FinTech & Cloud SaaS">
-              <option value="E-Commerce">
-              <option value="Healthcare">
-              <option value="AI & Automation">
-            </datalist>
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Category (Fixed):</label>
+            <select id="editDemoCategory" required style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif; background:#fff;">
+              <option value="Retail & ERP">Retail &amp; ERP</option>
+              <option value="CRM & Sales">CRM &amp; Sales</option>
+              <option value="Mobile & Delivery App">Mobile &amp; Delivery App</option>
+              <option value="FinTech & Cloud SaaS">FinTech &amp; Cloud SaaS</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="EdTech & School ERP">EdTech &amp; School ERP</option>
+              <option value="E-Commerce & WMS">E-Commerce &amp; WMS</option>
+              <option value="3D & Real Estate">3D &amp; Real Estate</option>
+              <option value="AI & Automation">AI &amp; Automation</option>
+            </select>
           </div>
         </div>
         <div>
@@ -8054,8 +8059,16 @@
             <input type="text" id="editProjectTitle" required placeholder="e.g. Saampark Analytics" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif;">
           </div>
           <div style="flex:1;">
-            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Filter Category Tags:</label>
-            <input type="text" id="editProjectCategory" required placeholder="3d web (space separated: 3d, web, mobile, branding, ai, demo)" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Space Mono',monospace; font-size:0.78rem;">
+            <label style="font-size:0.8rem; font-weight:700; color:#334155;">Project Category (Fixed):</label>
+            <select id="editProjectCategory" required onchange="syncProjectCategoryLabel()" style="width:100%; padding:8px; border-radius:8px; border:1px solid #cbd5e1; font-family:'Syne',sans-serif; background:#fff;">
+              <option value="erp">ERP &amp; CRM</option>
+              <option value="3d">3D Design &amp; WebGL</option>
+              <option value="web">Web &amp; Cloud SaaS</option>
+              <option value="mobile">Mobile Apps &amp; Delivery</option>
+              <option value="branding">Digital Branding</option>
+              <option value="ai">AI &amp; Agents</option>
+              <option value="demo">Live Demo</option>
+            </select>
           </div>
         </div>
         <div style="display:flex; gap:12px;">
@@ -9087,7 +9100,7 @@ const STR_FEATURED_PROJECTS_MASTER = [
   {
     id: 3,
     title: 'Orbital SaaS & CRM',
-    category: 'web',
+    category: 'web erp',
     category_label: 'Web, CRM & Cloud Architecture',
     description: 'Multi-tenant cloud CRM & SaaS platform with 0.38s Edge TTFB and automated scaling.',
     detailed_explanation: 'Enterprise B2B CRM and SaaS control plane featuring 4 login panels, Kanban sales pipelines, metered billing, and automated WhatsApp follow-ups.',
@@ -9135,7 +9148,7 @@ const STR_FEATURED_PROJECTS_MASTER = [
   {
     id: 6,
     title: 'Jewellery Shop ERP',
-    category: 'web demo branding',
+    category: 'erp web demo branding',
     category_label: 'Retail ERP & Live Demo',
     description: 'Full-stack jewellery retail management — inventory, GST billing, customer CRM & live gold/silver rates.',
     detailed_explanation: 'Complete retail jewellery ERP with 4 role login panels (Admin, Billing Cashier, Karigar, Customer), HUID hallmarking, and live MCX rate sync.',
@@ -9153,7 +9166,7 @@ const STR_FEATURED_PROJECTS_MASTER = [
   {
     id: 7,
     title: 'Campus360 & MedCare ERP',
-    category: 'web mobile ai',
+    category: 'erp web mobile ai',
     category_label: 'EdTech & Healthcare ERP',
     description: 'Sector-ready School ERP and Hospital HMS suites with multi-panel role access & mobile portals.',
     detailed_explanation: 'Modular enterprise suites tailored for education and healthcare institutions with 5 role login panels, biometric sync, and automated WhatsApp alerts.',
@@ -9168,10 +9181,10 @@ const STR_FEATURED_PROJECTS_MASTER = [
   }
 ];
 
-if (localStorage.getItem('str_catalog_version') !== '3') {
+if (localStorage.getItem('str_catalog_version') !== '4') {
   localStorage.setItem('str_featured_projects', JSON.stringify(STR_FEATURED_PROJECTS_MASTER));
   localStorage.setItem('str_demos', JSON.stringify(STR_DEMO_PROJECTS));
-  localStorage.setItem('str_catalog_version', '3');
+  localStorage.setItem('str_catalog_version', '4');
 }
 
 let localFeaturedProjects = JSON.parse(localStorage.getItem('str_featured_projects') || 'null');
@@ -9464,7 +9477,8 @@ function renderDemoProjects() {
   const filterBar = document.getElementById('demoCategoryFilterBar');
   if (!container) return;
 
-  const categories = ['all', ...new Set(localDemos.map(d => d.category).filter(Boolean))];
+  const FIXED_DEMO_CATEGORIES = ['Retail & ERP', 'CRM & Sales', 'Mobile & Delivery App', 'FinTech & Cloud SaaS', 'Healthcare', 'EdTech & School ERP', 'E-Commerce & WMS', '3D & Real Estate', 'AI & Automation'];
+  const categories = ['all', ...FIXED_DEMO_CATEGORIES.filter(c => localDemos.some(d => d.category === c)), ...new Set(localDemos.map(d => d.category).filter(c => c && !FIXED_DEMO_CATEGORIES.includes(c)))];
   if (filterBar) {
     filterBar.innerHTML = categories.map(cat => {
       const active = currentDemoCategory === cat;
@@ -10432,7 +10446,14 @@ function openDemoEditModal(id) {
     if (!d) return;
     title.textContent = 'Edit Demo: ' + d.title;
     document.getElementById('editDemoTitle').value = d.title || '';
-    document.getElementById('editDemoCategory').value = d.category || '';
+    const demoCatSel = document.getElementById('editDemoCategory');
+    const dCat = d.category || 'Retail & ERP';
+    if (!Array.from(demoCatSel.options).some(o => o.value === dCat)) {
+      const opt = document.createElement('option');
+      opt.value = dCat; opt.textContent = dCat;
+      demoCatSel.appendChild(opt);
+    }
+    demoCatSel.value = dCat;
     document.getElementById('editDemoImage').value = d.image_url || '';
     document.getElementById('editDemoImages').value = Array.isArray(d.images) ? d.images.join('\n') : (d.image_url || '');
     document.getElementById('editDemoUrl').value = d.demo_url || '';
@@ -10462,6 +10483,15 @@ function adminLogout() {
   showToast('Signed out of Admin Console.', 'success');
 }
 
+function syncProjectCategoryLabel() {
+  const sel = document.getElementById('editProjectCategory');
+  const lbl = document.getElementById('editProjectCatLabel');
+  if (sel && lbl) {
+    const map = { erp: 'ERP & CRM', '3d': '3D Design & WebGL', web: 'Web & Cloud SaaS', mobile: 'Mobile Apps & Delivery', branding: 'Digital Branding', ai: 'AI & Agents', demo: 'Live Demo' };
+    lbl.value = map[sel.value] || sel.options[sel.selectedIndex]?.text || '';
+  }
+}
+
 function openProjectEditModal(id) {
   const modal = document.getElementById('projectEditModal');
   const title = document.getElementById('projectEditModalTitle');
@@ -10470,7 +10500,9 @@ function openProjectEditModal(id) {
     const proj = localFeaturedProjects.find(item => item.id === id);
     title.textContent = 'Edit Featured Project: ' + proj.title;
     document.getElementById('editProjectTitle').value = proj.title || '';
-    document.getElementById('editProjectCategory').value = proj.category || 'web';
+    const rawCat = (proj.category || 'web').toLowerCase();
+    const primaryCat = ['erp', '3d', 'web', 'mobile', 'branding', 'ai', 'demo'].find(k => rawCat.includes(k)) || 'web';
+    document.getElementById('editProjectCategory').value = primaryCat;
     document.getElementById('editProjectCatLabel').value = proj.category_label || '';
     document.getElementById('editProjectTech').value = proj.tech_stack || '';
     document.getElementById('editProjectImage').value = proj.image_url || '';
