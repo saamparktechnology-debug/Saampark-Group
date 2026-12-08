@@ -1822,6 +1822,8 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
 
       if (!list.length) list = FALLBACK_DEMOS;
       const item = list.find(x => String(x.id) === targetId) || list[0];
+      window.__currentProjectItem = item;
+      window.__currentProjectType = type;
       if (!item) return;
 
       const images = Array.isArray(item.images) && item.images.length
@@ -1920,6 +1922,7 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
             <div class="cta-row">
               ${item.demo_url ? `<a href="${item.demo_url}" target="_blank" rel="noopener noreferrer" class="btn-live">Open Live Demo &nearr;</a>` : ''}
               <a href="contact.php" class="btn-secondary">Book Similar Solution &rarr;</a>
+              <button type="button" class="btn-secondary" style="border:none;cursor:pointer;" onclick="shareCurrentProject()">Share Details &#8599;</button>
               <a href="portfolio.php" class="btn-secondary">All Projects</a>
             </div>
           </div>
@@ -1957,7 +1960,68 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
       `;
     }
 
-    function setMainImage(src, thumbEl) {
+    
+function buildShareSpecText(item, type) {
+  const mods = Array.isArray(item.modules_list)
+    ? item.modules_list
+    : (typeof item.modules_list === 'string' && item.modules_list.trim() ? item.modules_list.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : []);
+  const roles = Array.isArray(item.login_panels_credentials) && item.login_panels_credentials.length
+    ? item.login_panels_credentials.map(p => p.role).filter(Boolean)
+    : [];
+  const modCount = item.modules_count || mods.length || 8;
+  const panelCount = item.login_panels_count || roles.length || 1;
+  const origin = window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://saamparktechnology.com';
+  const detailLink = `${origin}/project.php?type=${type === 'demo' ? 'demo' : 'project'}&id=${encodeURIComponent(item.id ?? 1)}`;
+
+  const lines = [
+    `*${item.title || 'Saampark Solution'}*`,
+    `Category: ${item.category || item.category_label || (type === 'demo' ? 'Live Demo' : 'Enterprise Project')}`,
+    '',
+    item.description || '',
+    '',
+    'Specifications & Highlights:',
+    `• Core Modules: ${modCount}+`,
+    `• Role Panels: ${panelCount}${roles.length ? ' (' + roles.join(', ') + ')' : ''}`,
+    item.tech_stack ? `• Tech Stack: ${item.tech_stack}` : '',
+    mods.length ? '\nIncluded Modules:\n' + mods.map(m => `• ${m}`).join('\n') : '',
+    item.detailed_explanation ? '\nOverview:\n' + item.detailed_explanation : '',
+    item.demo_url ? `\nLive Demo: ${item.demo_url}` : '',
+    '',
+    'View Full Details & Screenshots:',
+    detailLink
+  ];
+  return lines.filter(l => l !== '').join('\n');
+}
+
+async function shareSolutionSpec(item, type) {
+  if (!item) return;
+  const text = buildShareSpecText(item, type);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+  } catch (e) {}
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: item.title || 'Saampark Technology & Research', text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+
+  if (typeof showToast === 'function') {
+    showToast('Copied full specifications & link! Opening share...', 'success');
+  } else {
+    alert('Full specifications & link copied to clipboard!');
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
+function shareCurrentProject() { shareSolutionSpec(window.__currentProjectItem, window.__currentProjectType); }
+
+function setMainImage(src, thumbEl) {
       const main = document.getElementById('mainPreviewImg');
       if (main) main.src = src;
       if (thumbEl) {

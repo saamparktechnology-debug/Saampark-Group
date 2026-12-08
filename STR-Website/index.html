@@ -9224,9 +9224,12 @@ function renderFeaturedProjects() {
           <div class="deck-tech-tags">
             ${(proj.tech_stack || '').split(',').filter(Boolean).map(tag => `<span class="deck-tech-tag">${tag.trim()}</span>`).join('')}
           </div>
-          <a href="project.php?type=project&id=${proj.id}" class="deck-action-btn" onclick="event.stopPropagation();">
-            ${proj.cta_label || 'View Case Study'} &rarr;
-          </a>
+          <div style="display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;">
+            <a href="project.php?type=project&id=${proj.id}" class="deck-action-btn" onclick="event.stopPropagation();">
+              ${proj.cta_label || 'View Case Study'} &rarr;
+            </a>
+            <button type="button" onclick="event.stopPropagation(); shareFeaturedById(${proj.id});" style="border:1px solid rgba(16,185,129,0.35);background:#ecfdf5;color:#047857;font-size:0.74rem;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;">Share &#8599;</button>
+          </div>
         </div>
       </div>
     `;
@@ -9457,6 +9460,68 @@ function update3DDemoDeck() {
   renderDemoDeckDots(visibleCards);
 }
 
+
+function buildShareSpecText(item, type) {
+  const mods = Array.isArray(item.modules_list)
+    ? item.modules_list
+    : (typeof item.modules_list === 'string' && item.modules_list.trim() ? item.modules_list.split(/[\n,]+/).map(s => s.trim()).filter(Boolean) : []);
+  const roles = Array.isArray(item.login_panels_credentials) && item.login_panels_credentials.length
+    ? item.login_panels_credentials.map(p => p.role).filter(Boolean)
+    : [];
+  const modCount = item.modules_count || mods.length || 8;
+  const panelCount = item.login_panels_count || roles.length || 1;
+  const origin = window.location.origin && window.location.origin.startsWith('http') ? window.location.origin : 'https://saamparktechnology.com';
+  const detailLink = `${origin}/project.php?type=${type === 'demo' ? 'demo' : 'project'}&id=${encodeURIComponent(item.id ?? 1)}`;
+
+  const lines = [
+    `*${item.title || 'Saampark Solution'}*`,
+    `Category: ${item.category || item.category_label || (type === 'demo' ? 'Live Demo' : 'Enterprise Project')}`,
+    '',
+    item.description || '',
+    '',
+    'Specifications & Highlights:',
+    `• Core Modules: ${modCount}+`,
+    `• Role Panels: ${panelCount}${roles.length ? ' (' + roles.join(', ') + ')' : ''}`,
+    item.tech_stack ? `• Tech Stack: ${item.tech_stack}` : '',
+    mods.length ? '\nIncluded Modules:\n' + mods.map(m => `• ${m}`).join('\n') : '',
+    item.detailed_explanation ? '\nOverview:\n' + item.detailed_explanation : '',
+    item.demo_url ? `\nLive Demo: ${item.demo_url}` : '',
+    '',
+    'View Full Details & Screenshots:',
+    detailLink
+  ];
+  return lines.filter(l => l !== '').join('\n');
+}
+
+async function shareSolutionSpec(item, type) {
+  if (!item) return;
+  const text = buildShareSpecText(item, type);
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    }
+  } catch (e) {}
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: item.title || 'Saampark Technology & Research', text });
+      return;
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+  }
+
+  if (typeof showToast === 'function') {
+    showToast('Copied full specifications & link! Opening share...', 'success');
+  } else {
+    alert('Full specifications & link copied to clipboard!');
+  }
+  window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+}
+
+function shareFeaturedById(id) { const item = localFeaturedProjects.find(p => String(p.id) === String(id)); if (item) shareSolutionSpec(item, "project"); }
+function shareDemoById(id) { const item = localDemos.find(d => String(d.id) === String(id)); if (item) shareSolutionSpec(item, "demo"); }
+
 function navigateDemoDeck(direction) {
   const visibleCards = getVisibleDemoCards();
   if (!visibleCards.length) return;
@@ -9515,6 +9580,7 @@ function renderDemoProjects() {
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
               <span>View Full Details</span>
             </a>
+            <button type="button" onclick="event.stopPropagation(); shareDemoById(${demo.id});" title="Share Full Specs &amp; Link" style="border:1px solid rgba(52,211,153,0.45);background:rgba(2,44,34,0.8);color:#d1fae5;font-size:0.76rem;font-weight:700;padding:10px 12px;border-radius:12px;cursor:pointer;white-space:nowrap;">Share &#8599;</button>
             <a href="${demo.demo_url}" target="_blank" rel="noopener noreferrer" class="demo-cta-live" onclick="event.stopPropagation();">
               <span class="demo-live-dot"></span>
               <span>Live</span>
