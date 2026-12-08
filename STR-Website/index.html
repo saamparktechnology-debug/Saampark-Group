@@ -6672,9 +6672,14 @@
       }
     });
 
-    // Position each visible card in 3D perspective space
+    // Position each visible card in circular 3D perspective space (1 center, 2 left, 2 right)
+    const n = visibleCards.length;
     visibleCards.forEach((card, idx) => {
-      const offset = idx - projectDeckIndex;
+      let offset = idx - projectDeckIndex;
+      if (n > 2) {
+        if (offset > n / 2) offset -= n;
+        if (offset < -n / 2) offset += n;
+      }
       const absOffset = Math.abs(offset);
 
       if (offset === 0) {
@@ -6701,7 +6706,7 @@
         card.style.filter = `brightness(${brightness})`;
         card.style.zIndex = `${10 - absOffset}`;
         card.style.pointerEvents = absOffset <= 2 ? 'auto' : 'none';
-        card.style.visibility = absOffset <= 3 ? 'visible' : 'hidden';
+        card.style.visibility = absOffset <= 2 ? 'visible' : 'hidden';
       }
     });
 
@@ -8689,6 +8694,32 @@ const STR_DEMO_PROJECTS = [
     description: 'Multi-tenant cloud workspace with real-time financial ledger, dynamic QR UPI settlement engine, role controls, and audit trail.',
     tech_stack: 'Next.js 14, TypeScript, WebGL, MySQL',
     badge: 'Cloud SaaS Demo'
+  },
+  {
+    id: 4,
+    title: 'MedCare Telemedicine & Hospital Queue Engine',
+    category: 'Healthcare',
+    image_url: './imageLogo/service_ios_app.png',
+    images: ['./imageLogo/service_ios_app.png', './imageLogo/service_android_app.png', './imageLogo/project_analytics_3d.png'],
+    demo_url: 'https://demo-software-web-app-i-os.vercel.app/',
+    demo_email: 'doctor@saampark.com',
+    demo_password: 'med2026',
+    description: 'HIPAA-compliant patient booking portal with encrypted video consultation, e-prescriptions, and dynamic bed availability tracker.',
+    tech_stack: 'React Native, WebRTC, Node.js, PostgreSQL',
+    badge: 'Healthcare Demo'
+  },
+  {
+    id: 5,
+    title: 'Zenith 3D Virtual Real Estate Showroom',
+    category: '3D & Real Estate',
+    image_url: './imageLogo/project_webgl_motion_3d.png',
+    images: ['./imageLogo/project_webgl_motion_3d.png', './imageLogo/service_3d_uiux.png', './imageLogo/project_saas_cloud_3d.png'],
+    demo_url: 'https://demo-software-web-app-i-os.vercel.app/',
+    demo_email: 'estate@saampark.com',
+    demo_password: 'zen2026',
+    description: 'Spatial architectural exploration with real-time 3D walk-throughs, interactive floor plans, and instant EMI calculator.',
+    tech_stack: 'Three.js, GLSL, WebGL, GSAP',
+    badge: '3D Showroom Demo'
   }
 ];
 
@@ -9011,8 +9042,13 @@ function update3DDemoDeck() {
   const stepZ = isMobile ? -75 : -140;
   const rotateAngle = isMobile ? 16 : 24;
 
+  const n = visibleCards.length;
   visibleCards.forEach((card, idx) => {
-    const offset = idx - demoDeckIndex;
+    let offset = idx - demoDeckIndex;
+    if (n > 2) {
+      if (offset > n / 2) offset -= n;
+      if (offset < -n / 2) offset += n;
+    }
     const absOffset = Math.abs(offset);
 
     if (offset === 0) {
@@ -9038,7 +9074,7 @@ function update3DDemoDeck() {
       card.style.filter = `brightness(${brightness})`;
       card.style.zIndex = `${10 - absOffset}`;
       card.style.pointerEvents = absOffset <= 2 ? 'auto' : 'none';
-      card.style.visibility = absOffset <= 3 ? 'visible' : 'hidden';
+      card.style.visibility = absOffset <= 2 ? 'visible' : 'hidden';
     }
   });
 
