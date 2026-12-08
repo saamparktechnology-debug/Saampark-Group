@@ -3003,11 +3003,75 @@
   }
 
   .chat-message.user {
-    background: var(--green-light);
+    background: linear-gradient(135deg, #10b981, #047857);
     color: white;
     align-self: flex-end;
     border-bottom-right-radius: 4px;
-    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2);
+    box-shadow: 0 4px 12px rgba(4, 120, 87, 0.22);
+  }
+  .chatbot-quick-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 14px;
+    background: #f0fdf4;
+    border-top: 1px solid rgba(16, 185, 129, 0.14);
+  }
+  .chat-chip-btn {
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    background: #ffffff;
+    color: #047857;
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .chat-chip-btn:hover {
+    background: #10b981;
+    color: #fff;
+    border-color: #10b981;
+  }
+  .chat-typing {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 14px;
+    background: #fff;
+    border-radius: 14px;
+    align-self: flex-start;
+    border: 1px solid rgba(16, 185, 129, 0.14);
+  }
+  .chat-typing span {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #10b981;
+    animation: chatBounce 1.1s infinite ease-in-out;
+  }
+  .chat-typing span:nth-child(2) { animation-delay: 0.18s; }
+  .chat-typing span:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes chatBounce {
+    0%, 80%, 100% { transform: scale(0.65); opacity: 0.45; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+  .chatbot-float {
+    background: linear-gradient(135deg, #10b981 0%, #047857 100%) !important;
+    border: 2px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 12px 30px rgba(4, 120, 87, 0.42), inset 0 2px 4px rgba(255, 255, 255, 0.45) !important;
+  }
+  .chatbot-badge-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #22c55e;
+    border: 2px solid #fff;
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.8);
+    z-index: 5;
   }
 
   @keyframes chatPop {
@@ -8061,41 +8125,98 @@
 </div>
 
 <div class="chatbot-window" id="chatbotWindow">
-  <div class="chatbot-header">
-    <div class="chatbot-title">
-      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="margin-right: 6px;"><path d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path><path d="M9 13v.01"></path><path d="M15 13v.01"></path><path d="M9 17h6"></path></svg>
-      Prism AI Assistant
+  <div class="chatbot-header" style="background:linear-gradient(135deg,#047857,#10b981);">
+    <div class="chatbot-title" style="gap:10px;">
+      <div style="width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,0.16);display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.35);">
+        <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="prismBotGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#a7f3d0"/>
+          </linearGradient>
+        </defs>
+        <path d="M18 3L31 10.5V25.5L18 33L5 25.5V10.5L18 3Z" stroke="url(#prismBotGrad)" stroke-width="2.2" fill="rgba(255,255,255,0.14)"/>
+        <rect x="10.5" y="13.5" width="15" height="9" rx="4.5" fill="#022c22" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="15" cy="18" r="1.6" fill="#34d399"/>
+        <circle cx="21" cy="18" r="1.6" fill="#34d399"/>
+        <path d="M18 3V7M28 8L25 10M8 8L11 10" stroke="#a7f3d0" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      </div>
+      <div>
+        <div style="font-size:0.95rem;font-weight:800;line-height:1.15;">Prism AI Concierge</div>
+        <div style="font-size:0.68rem;font-weight:600;color:#d1fae5;display:flex;align-items:center;gap:5px;margin-top:2px;">
+          <span style="width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;"></span> Online &bull; Instant Guidance
+        </div>
+      </div>
     </div>
-    <button class="chatbot-close" id="chatbotClose">&times;</button>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" onclick="resetChatbot()" title="Reset Chat" style="background:rgba(255,255,255,0.16);border:none;color:#fff;font-size:0.72rem;font-weight:700;padding:4px 9px;border-radius:8px;cursor:pointer;">Clear</button>
+      <button class="chatbot-close" id="chatbotClose" aria-label="Close Chat">&times;</button>
+    </div>
   </div>
   <div class="chatbot-messages" id="chatbotMessages">
     <div class="chat-message bot">
-      Hi! I'm Prism AI. How can I help you transform your digital presence today?
+      Hi! I'm <strong>Prism AI</strong>, your Saampark solution architect. Ask me about our <strong>ERP/CRM suites</strong>, <strong>Live Demos</strong>, <strong>99.9% SLA Services</strong>, or <strong>Store plans</strong>!
     </div>
   </div>
+  <div class="chatbot-quick-chips" id="chatbotQuickChips">
+    <button type="button" class="chat-chip-btn" onclick="askChatbotQuick('Show me Jewellery & Retail ERP details')">Retail ERP</button>
+    <button type="button" class="chat-chip-btn" onclick="askChatbotQuick('How can I test Live Demos?')">Live Demos</button>
+    <button type="button" class="chat-chip-btn" onclick="askChatbotQuick('Tell me about your Services and Store')">Services &amp; Store</button>
+    <button type="button" class="chat-chip-btn" onclick="askChatbotQuick('How do I contact your team on WhatsApp?')">WhatsApp Support</button>
+  </div>
+  <div id="chatMediaPreviewBar" style="display:none;align-items:center;justify-content:space-between;padding:6px 12px;background:#ecfdf5;border-top:1px solid #a7f3d0;font-size:0.74rem;color:#065f46;">
+    <span id="chatMediaPreviewText"></span>
+    <button type="button" onclick="clearChatAttachment()" style="border:none;background:transparent;color:#dc2626;font-weight:800;cursor:pointer;">&times;</button>
+  </div>
   <div class="chatbot-input-area">
-    <input type="text" id="chatbotInput" placeholder="Type your message..." />
-    <button id="chatbotSend">
+    <label for="chatFileInput" title="Attach screenshot or spec" style="cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;color:#047857;">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+      <input type="file" id="chatFileInput" style="display:none;" onchange="handleChatFileSelect(event)">
+    </label>
+    <input type="text" id="chatbotInput" placeholder="Ask about ERP, CRM, Demos, Store..." />
+    <button id="chatbotSend" aria-label="Send Message">
       <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
     </button>
   </div>
 </div>
 
 <!-- Floating Chatbot Wrapper -->
-<div class="chatbot-wrapper" id="chatbotToggle">
+<div class="chatbot-wrapper" id="chatbotToggle" title="Chat with Prism AI Concierge">
   <div class="chatbot-pulse"></div>
+  <span class="chatbot-badge-dot"></span>
   <div class="chatbot-float">
-    <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 2a2 2 0 0 1 2 2c0 .74-.4 1.39-1 1.73V7h1a7 7 0 0 1 7 7h1a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-1v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1H2a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1h1a7 7 0 0 1 7-7h1V5.73c-.6-.34-1-.99-1-1.73a2 2 0 0 1 2-2z"></path>
-      <path stroke-linecap="round" stroke-linejoin="round" d="M9 13v.01"></path>
-      <path stroke-linecap="round" stroke-linejoin="round" d="M15 13v.01"></path>
-      <path stroke-linecap="round" stroke-linejoin="round" d="M9 17h6"></path>
-    </svg>
+    <svg width="30" height="30" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="prismBotGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#ffffff"/>
+            <stop offset="100%" stop-color="#a7f3d0"/>
+          </linearGradient>
+        </defs>
+        <path d="M18 3L31 10.5V25.5L18 33L5 25.5V10.5L18 3Z" stroke="url(#prismBotGrad)" stroke-width="2.2" fill="rgba(255,255,255,0.14)"/>
+        <rect x="10.5" y="13.5" width="15" height="9" rx="4.5" fill="#022c22" stroke="#ffffff" stroke-width="1.5"/>
+        <circle cx="15" cy="18" r="1.6" fill="#34d399"/>
+        <circle cx="21" cy="18" r="1.6" fill="#34d399"/>
+        <path d="M18 3V7M28 8L25 10M8 8L11 10" stroke="#a7f3d0" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
   </div>
 </div>
 
 <script>
-  // Chatbot Logic
+  function resetChatbot() {
+    const box = document.getElementById('chatbotMessages');
+    if (!box) return;
+    box.innerHTML = `<div class="chat-message bot">Hi! I'm <strong>Prism AI</strong>, your Saampark solution architect. Ask me about our <strong>ERP/CRM suites</strong>, <strong>Live Demos</strong>, <strong>99.9% SLA Services</strong>, or <strong>Store plans</strong>!</div>`;
+  }
+
+  function askChatbotQuick(q) {
+    const inp = document.getElementById('chatbotInput');
+    if (inp) {
+      inp.value = q;
+      if (typeof window.__prismSendMessage === 'function') window.__prismSendMessage();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const chatbotToggle = document.getElementById('chatbotToggle');
     const chatbotWindow = document.getElementById('chatbotWindow');
@@ -8106,64 +8227,85 @@
 
     chatbotToggle.addEventListener('click', () => {
       chatbotWindow.classList.toggle('active');
+      if (chatbotWindow.classList.contains('active')) setTimeout(() => chatbotInput.focus(), 120);
     });
 
     chatbotClose.addEventListener('click', () => {
       chatbotWindow.classList.remove('active');
     });
 
-    function addMessage(text, sender, isHtml = false) {
+    function addChatMessage(htmlStr, sender) {
       const msg = document.createElement('div');
       msg.classList.add('chat-message', sender);
-      if (isHtml) {
-        msg.innerHTML = text;
-      } else {
-        msg.textContent = text;
-      }
+      msg.innerHTML = htmlStr;
       chatbotMessages.appendChild(msg);
       chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
     }
 
-    function handleSend() {
-      const text = chatbotInput.value.trim();
-      if (!text) return;
-      
-      addMessage(text, 'user');
-      chatbotInput.value = '';
-
-      const lowerText = text.toLowerCase();
-      let responseHtml = "";
-
-      if (lowerText.includes('hi') || lowerText.includes('hello') || lowerText.includes('hey')) {
-        responseHtml = "Hello!  How can I help you today? You can ask me about our <b>services</b>, <b>pricing</b>, or how to <b>contact</b> us.";
-      } else if (lowerText.includes('service') || lowerText.includes('what do you do') || lowerText.includes('offer')) {
-        responseHtml = "We engineer immersive 3D experiences, futuristic web platforms, enterprise mobile apps, and AI-driven systems. Check out our <a href='#services' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>Services Section</a> to learn more!";
-      } else if (lowerText.includes('price') || lowerText.includes('cost') || lowerText.includes('quote') || lowerText.includes('charge')) {
-        responseHtml = "Our pricing varies based on the scope of the project. To get a precise quote, please reach out via our <a href='#contact' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>Contact Form</a> or chat with us on <a href='https://wa.me/919091518567' target='_blank' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>WhatsApp</a>.";
-      } else if (lowerText.includes('contact') || lowerText.includes('whatsapp') || lowerText.includes('phone') || lowerText.includes('call') || lowerText.includes('reach')) {
-        responseHtml = "You can contact us anytime! Drop us a message on <a href='https://wa.me/919091518567' target='_blank' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>WhatsApp (+91-9091518567)</a> or use the <a href='#contact' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>Contact Form</a> below.";
-      } else {
-        const fallbackResponses = [
-          "Thanks for reaching out! For detailed technical inquiries, please fill out the <a href='#contact' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>Contact Form</a> and our engineers will respond.",
-          "I'm Prism AI, a virtual assistant. For customized digital solutions, please schedule a call with our experts via the <a href='#contact' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>Contact Section</a>.",
-          "That sounds interesting! Please drop us a message on <a href='https://wa.me/919091518567' target='_blank' style='color: var(--green-mid); font-weight: bold; text-decoration: underline;'>WhatsApp</a> to discuss it directly with our team."
-        ];
-        responseHtml = fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
+    function buildSmartReply(text, hasFile) {
+      const t = text.toLowerCase();
+      if (hasFile) {
+        return `Got your attachment! Our senior engineers are reviewing it. You can also connect directly on <a href="https://wa.me/919091518567" target="_blank" style="color:#047857;font-weight:700;text-decoration:underline;">WhatsApp (+91 9091518567)</a> or <a href="contact.php" style="color:#047857;font-weight:700;text-decoration:underline;">Contact Page</a>.`;
       }
-
-      // Simulated AI typing delay
-      setTimeout(() => {
-        addMessage(responseHtml, 'bot', true);
-      }, 600 + Math.random() * 800);
+      if (t.includes('hi') || t.includes('hello') || t.includes('hey')) {
+        return `Hello! Welcome to <strong>Saampark Technology &amp; Research</strong>. Explore our <a href="portfolio.php" style="color:#047857;font-weight:700;text-decoration:underline;">All Projects (3D Flip Gallery)</a> or ask me about ERP, CRM, Mobile Apps, or Live Demos.`;
+      }
+      if (t.includes('demo') || t.includes('credential') || t.includes('login') || t.includes('test')) {
+        return `You can test-drive our <strong>8+ Interactive Live Demos</strong> right away! For example, our <strong>Jewellery Shop Retail ERP</strong> has <strong>14+ modules &amp; 4 login panels</strong> (Demo ID: <code>admin@gmail.com</code> / Pass: <code>123456</code>). <a href="project.php?type=demo&id=1" style="color:#047857;font-weight:700;text-decoration:underline;">Open Full Demo Details &rarr;</a>`;
+      }
+      if (t.includes('erp') || t.includes('crm') || t.includes('jewel') || t.includes('school') || t.includes('hospital') || t.includes('hms') || t.includes('portfolio') || t.includes('project')) {
+        return `We build specialized <strong>Retail/Jewellery ERP</strong>, <strong>Sales CRM</strong>, <strong>Hospital HMS</strong>, <strong>School ERP</strong>, and <strong>Delivery Apps</strong> with multi-role login panels. <a href="portfolio.php" style="color:#047857;font-weight:700;text-decoration:underline;">Browse All Projects &rarr;</a>`;
+      }
+      if (t.includes('service') || t.includes('store') || t.includes('price') || t.includes('cost') || t.includes('plan') || t.includes('quote')) {
+        return `All Saampark services ship with <strong>99% Design/Model Accuracy</strong> and <strong>99.9% Uptime SLA</strong>. For detailed packages &amp; plans, <a href="https://saampark.com" target="_blank" rel="noopener noreferrer" style="color:#047857;font-weight:700;text-decoration:underline;">Visit Official Store &nearr;</a> or <a href="contact.php" style="color:#047857;font-weight:700;text-decoration:underline;">Request a Custom Scope</a>.`;
+      }
+      if (t.includes('about') || t.includes('company') || t.includes('iso') || t.includes('team')) {
+        return `Saampark Technology &amp; Research Pvt. Ltd. is an <strong>ISO 9001:2015</strong> certified team with 7+ years of enterprise delivery. <a href="about.php" style="color:#047857;font-weight:700;text-decoration:underline;">Read More About Us &rarr;</a>`;
+      }
+      if (t.includes('contact') || t.includes('whatsapp') || t.includes('phone') || t.includes('call') || t.includes('email')) {
+        return `Reach us anytime on <a href="https://wa.me/919091518567" target="_blank" style="color:#047857;font-weight:700;text-decoration:underline;">WhatsApp (+91 9091518567)</a>, email <strong>saamparktechnologyresearch@gmail.com</strong>, or visit our <a href="contact.php" style="color:#047857;font-weight:700;text-decoration:underline;">Full Contact Page &rarr;</a>.`;
+      }
+      return `Great question! You can explore our complete solutions on the <a href="portfolio.php" style="color:#047857;font-weight:700;text-decoration:underline;">3D Portfolio Page</a>, visit <a href="https://saampark.com" target="_blank" style="color:#047857;font-weight:700;text-decoration:underline;">our Store &nearr;</a>, or chat directly with an engineer on <a href="https://wa.me/919091518567" target="_blank" style="color:#047857;font-weight:700;text-decoration:underline;">WhatsApp</a>.`;
     }
 
+    function handleSend() {
+      const text = chatbotInput.value.trim();
+      const hasFile = typeof pendingChatFile !== 'undefined' && !!pendingChatFile;
+      if (!text && !hasFile) return;
+
+      let msgHtml = text ? `<div>${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>` : '';
+      if (hasFile) {
+        if (pendingChatFile.type.startsWith('image/')) {
+          const imgUrl = URL.createObjectURL(pendingChatFile);
+          msgHtml += `<img src="${imgUrl}" class="chat-img-thumb" onclick="window.open(this.src)" alt="Attachment">`;
+        } else {
+          msgHtml += `<div style="margin-top:4px;font-size:0.78rem;opacity:0.9;">&#128206; ${pendingChatFile.name}</div>`;
+        }
+      }
+
+      addChatMessage(msgHtml, 'user');
+      chatbotInput.value = '';
+      if (typeof clearChatAttachment === 'function') clearChatAttachment();
+
+      const typingEl = document.createElement('div');
+      typingEl.className = 'chat-typing';
+      typingEl.innerHTML = '<span></span><span></span><span></span>';
+      chatbotMessages.appendChild(typingEl);
+      chatbotMessages.scrollTop = chatbotMessages.scrollHeight;
+
+      setTimeout(() => {
+        typingEl.remove();
+        addChatMessage(buildSmartReply(text, hasFile), 'bot');
+      }, 460);
+    }
+
+    window.__prismSendMessage = handleSend;
     chatbotSend.addEventListener('click', handleSend);
     chatbotInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') handleSend();
     });
   });
 </script>
-
 
 <script>
 // =====================================================================
@@ -10911,49 +11053,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderDemoProjects();
   updateNavUserUI();
 
-  const sendBtn = document.getElementById('chatbotSend');
-  const chatInput = document.getElementById('chatbotInput');
-  const chatMessages = document.getElementById('chatbotMessages');
-
-  if (sendBtn) {
-    const originalSend = sendBtn.onclick;
-    sendBtn.onclick = (e) => {
-      const text = chatInput.value.trim();
-      const hasFile = !!pendingChatFile;
-      if (!text && !hasFile) return;
-
-      let msgHtml = text ? `<div>${text}</div>` : '';
-
-      if (pendingChatFile) {
-        if (pendingChatFile.type.startsWith('image/')) {
-          const imgUrl = URL.createObjectURL(pendingChatFile);
-          msgHtml += `<img src="${imgUrl}" class="chat-img-thumb" onclick="window.open(this.src)" alt="Attachment">`;
-        } else {
-          msgHtml += `<a href="#" class="chat-doc-pill"><svg viewBox="0 0 24 24" width="1.05em" height="1.05em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-0.15em;flex-shrink:0;"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg> ${pendingChatFile.name}</a>`;
-        }
-      }
-
-      // Append message
-      const msgDiv = document.createElement('div');
-      msgDiv.className = 'chat-message user';
-      msgDiv.innerHTML = msgHtml;
-      chatMessages.appendChild(msgDiv);
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-
-      chatInput.value = '';
-      clearChatAttachment();
-
-      // Send to api.php if online
-      // Simulated response
-      setTimeout(() => {
-        const botDiv = document.createElement('div');
-        botDiv.className = 'chat-message bot';
-        botDiv.innerHTML = `Thanks! Our senior engineer and account manager have received your message and files. We are reviewing them right now. You can also reach our immediate WhatsApp hotline at <a href="https://wa.me/919046232424" target="_blank" style="color:#10b981; font-weight:bold;">+91 9046232424</a>.`;
-        chatMessages.appendChild(botDiv);
-        chatMessages.scrollTop = chatMessages.scrollHeight;
-      }, 700);
-    };
-  }
 });
 
 // =====================================================================
