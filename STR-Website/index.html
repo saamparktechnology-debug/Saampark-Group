@@ -4516,6 +4516,18 @@
   }
   .auth-primary-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 
+  /* Pause heavy background animations while Admin Console is open for instant 60fps */
+  body.admin-open .liquid-ambient-blob,
+  body.admin-open .hero-shape,
+  body.admin-open .marquee-row {
+    animation-play-state: paused !important;
+  }
+  #adminPanelModal.portal-modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(15, 23, 42, 0.78) !important;
+  }
+
   /* Full Enterprise Admin Workspace */
   .admin-shell {
     width: 96vw;
@@ -9675,6 +9687,8 @@ function openAdminPanel() {
     return;
   }
 
+  document.body.classList.add('admin-open');
+  document.querySelectorAll('video').forEach(v => { try { v.pause(); } catch(e) {} });
   document.getElementById('adminPanelModal').classList.add('active');
   document.body.style.overflow = 'hidden';
   switchAdminTab('overview');
@@ -9682,7 +9696,9 @@ function openAdminPanel() {
 
 function closeAdminPanel() {
   document.getElementById('adminPanelModal').classList.remove('active');
+  document.body.classList.remove('admin-open');
   document.body.style.overflow = '';
+  document.querySelectorAll('video').forEach(v => { try { v.play().catch(()=>{}); } catch(e) {} });
 }
 
 function switchAdminTab(tabName, btn) {
@@ -10589,6 +10605,11 @@ function initNavbarSpotlightTabs() {
   });
 
   function frame(now) {
+    if (document.body.classList.contains('admin-open')) {
+      lastT = now / 1000;
+      requestAnimationFrame(frame);
+      return;
+    }
     const T = now / 1000;
     const dt = lastT === null ? 1 / 60 : Math.min(0.04, T - lastT);
     lastT = T;
@@ -11132,7 +11153,7 @@ document.addEventListener('click', (e) => {
 // 3D HOLOGRAPHIC CARD TILT ENGINE
 // =====================================================================
 function init3DCardTilt() {
-  const cards = document.querySelectorAll('.product-card-3d, .demo-project-card, .auth-glass-box, .kpi-card');
+  const cards = document.querySelectorAll('.product-card-3d, .demo-project-card');
   cards.forEach(card => {
     if (!card.querySelector('.card-glare')) {
       const glare = document.createElement('div');
