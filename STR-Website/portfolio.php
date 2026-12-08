@@ -1766,7 +1766,7 @@
         <span class="pill-icon-box pill-icon-portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="2" y="7" width="20" height="14" rx="3" ry="3"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg></span>
         <span>Portfolio</span>
       </a>
-      <a href="/#about" class="mobile-nav-pill" onclick="closeMobileNav()">
+      <a href="about.php" class="mobile-nav-pill" onclick="closeMobileNav()">
         <span class="pill-icon-box pill-icon-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
         <span>About Us</span>
       </a>
@@ -1778,7 +1778,7 @@
         <span class="pill-icon-box pill-icon-reviews"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
         <span>Reviews</span>
       </a>
-      <a href="/#contact" class="mobile-nav-pill" onclick="closeMobileNav()">
+      <a href="contact.php" class="mobile-nav-pill" onclick="closeMobileNav()">
         <span class="pill-icon-box pill-icon-contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
         <span>Contact</span>
       </a>
@@ -1840,13 +1840,13 @@
         </a>
       </li>
       <li>
-        <a href="/#about" class="nav-glass-pill" id="navBtnAbout">
+        <a href="about.php" class="nav-glass-pill" id="navBtnAbout">
           <span class="pill-icon-box pill-icon-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
           <span>About</span>
         </a>
       </li>
       <li>
-        <a href="/#contact" class="nav-glass-pill" id="navBtnContact">
+        <a href="contact.php" class="nav-glass-pill" id="navBtnContact">
           <span class="pill-icon-box pill-icon-contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
           <span>Contact</span>
         </a>
