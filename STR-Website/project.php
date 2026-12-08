@@ -1767,8 +1767,8 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
     const FALLBACK_DEMOS = [
       {
         id: 1, title: 'Jewellery Shop Retail ERP & Live Gold Billing', category: 'Retail & ERP',
-        image_url: './imageLogo/project_ecommerce_3d.png',
-        images: ['./imageLogo/project_ecommerce_3d.png', './imageLogo/service_web_dev.png', './imageLogo/project_analytics_3d.png'],
+        image_url: './imageLogo/demo_jewellery_dashboard.png',
+        images: ['./imageLogo/demo_jewellery_dashboard.png', './imageLogo/demo_jewellery_billing.png', './imageLogo/demo_jewellery_stock.png', './imageLogo/demo_jewellery_reports.png'],
         demo_url: 'https://demo.saamparktechnology.com/jewellery', demo_email: 'saampark.official@gmail.com', demo_password: 'Click VIEW AS DEMO',
         modules_count: 14, login_panels_count: 4,
         description: 'Complete enterprise jewelry management suite with barcode inventory, hallmark tracking, automated GST billing, and live gold/silver rate dashboard.',
@@ -1777,9 +1777,9 @@ $id = isset($_GET['id']) ? htmlspecialchars($_GET['id'], ENT_QUOTES, 'UTF-8') : 
         tech_stack: 'React, Node.js, MySQL, Tailwind'
       },
       {
-        id: 2, title: 'Omnichannel Sales CRM & Lead Pipeline Engine', category: 'CRM & Sales',
-        image_url: './imageLogo/project_analytics_3d.png',
-        images: ['./imageLogo/project_analytics_3d.png', './imageLogo/service_web_dev.png', './imageLogo/project_ai_workflow_3d.png'],
+        id: 2, title: 'SAAMPARK WhatsApp CRM, Automations & AI Agents', category: 'CRM & Sales',
+        image_url: './imageLogo/demo_whatsapp_dashboard.png',
+        images: ['./imageLogo/demo_whatsapp_dashboard.png', './imageLogo/demo_whatsapp_inbox.png', './imageLogo/demo_whatsapp_pipelines.png', './imageLogo/demo_whatsapp_agents.png'],
         demo_url: 'https://demo.saamparktechnology.com/whatsapp', demo_email: 'demo@saampark.app', demo_password: 'Click View as Demo',
         modules_count: 11, login_panels_count: 3,
         description: 'Automated WhatsApp & email lead capture, Kanban deal pipeline, 1-click GST quotation builder, and AI follow-up reminders.',

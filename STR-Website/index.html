@@ -8906,8 +8906,8 @@ const STR_DEMO_PROJECTS = [
     id: 1,
     title: 'Jewellery Shop Retail ERP & Live Gold Billing',
     category: 'Retail & ERP',
-    image_url: './imageLogo/project_ecommerce_3d.png',
-    images: ['./imageLogo/project_ecommerce_3d.png', './imageLogo/service_web_dev.png', './imageLogo/project_analytics_3d.png'],
+    image_url: './imageLogo/demo_jewellery_dashboard.png',
+    images: ['./imageLogo/demo_jewellery_dashboard.png', './imageLogo/demo_jewellery_billing.png', './imageLogo/demo_jewellery_stock.png', './imageLogo/demo_jewellery_reports.png'],
     demo_url: 'https://demo.saamparktechnology.com/jewellery',
     demo_email: 'saampark.official@gmail.com',
     demo_password: 'Click VIEW AS DEMO',
@@ -8924,8 +8924,8 @@ const STR_DEMO_PROJECTS = [
     id: 2,
     title: 'SAAMPARK WhatsApp CRM, Automations & AI Agents',
     category: 'CRM & Sales',
-    image_url: './imageLogo/project_analytics_3d.png',
-    images: ['./imageLogo/project_analytics_3d.png', './imageLogo/service_ai_agent.png', './imageLogo/project_ai_workflow_3d.png'],
+    image_url: './imageLogo/demo_whatsapp_dashboard.png',
+    images: ['./imageLogo/demo_whatsapp_dashboard.png', './imageLogo/demo_whatsapp_inbox.png', './imageLogo/demo_whatsapp_pipelines.png', './imageLogo/demo_whatsapp_agents.png'],
     demo_url: 'https://demo.saamparktechnology.com/whatsapp',
     demo_email: 'demo@saampark.app',
     demo_password: 'Click View as Demo',
@@ -9157,8 +9157,8 @@ const STR_FEATURED_PROJECTS_MASTER = [
     login_panels_credentials: [{"role": "Admin", "email": "saampark.official@gmail.com", "password": "Use VIEW AS DEMO"}],
     modules_list: ["Dashboard & Sales Analytics", "GST & Non-GST Billing", "Live Metal Rates & EMI", "Live Stock & HUID Tracking", "Stock Transfer", "Product Summary", "Royal Customers CRM", "Reports & GST Summary", "Due List & Pending Invoices", "Income & Expenses Ledger", "WhatsApp Automation", "Purchase Management", "Contacts & Accounts"],
     tech_stack: 'PHP, Tailwind CSS, Chart.js, MySQL',
-    image_url: './imageLogo/service_web_dev.png',
-    images: ['./imageLogo/service_web_dev.png', './imageLogo/project_ecommerce_3d.png', './imageLogo/project_analytics_3d.png'],
+    image_url: './imageLogo/demo_jewellery_dashboard.png',
+    images: ['./imageLogo/demo_jewellery_dashboard.png', './imageLogo/demo_jewellery_billing.png', './imageLogo/demo_jewellery_stock.png', './imageLogo/demo_jewellery_reports.png'],
     cta_label: 'View Live Demo',
     demo_url: 'https://demo.saamparktechnology.com/jewellery',
     demo_email: 'admin@gmail.com',
@@ -9182,10 +9182,10 @@ const STR_FEATURED_PROJECTS_MASTER = [
   }
 ];
 
-if (localStorage.getItem('str_catalog_version') !== '5') {
+if (localStorage.getItem('str_catalog_version') !== '6') {
   localStorage.setItem('str_featured_projects', JSON.stringify(STR_FEATURED_PROJECTS_MASTER));
   localStorage.setItem('str_demos', JSON.stringify(STR_DEMO_PROJECTS));
-  localStorage.setItem('str_catalog_version', '5');
+  localStorage.setItem('str_catalog_version', '6');
 }
 
 let localFeaturedProjects = JSON.parse(localStorage.getItem('str_featured_projects') || 'null');
