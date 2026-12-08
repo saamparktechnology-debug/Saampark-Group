@@ -1906,6 +1906,7 @@
         id: 1, _type: 'project',
         title: 'Jewellery Shop Retail ERP & Live Gold Billing',
         category: 'ERP',
+        demo_url: 'https://demo.saamparktechnology.com/jewellery',
         image_url: './imageLogo/project_ecommerce_3d.png',
         description: 'Complete jewellery billing, live MCX gold rate sync, HUID hallmarking, and karigar ledger management.',
         detailed_explanation: 'Designed specifically for retail & wholesale jewellery showrooms. Handles real-time 24K/22K/18K rate updates, stone weight deductions, making charge rules, old-gold exchange, GST e-invoicing, and multi-branch stock reconciliation.',
@@ -1916,8 +1917,9 @@
       },
       {
         id: 2, _type: 'project',
-        title: 'Omnichannel Sales CRM & Lead Pipeline Engine',
+        title: 'SAAMPARK WhatsApp CRM, Automations & AI Agents',
         category: 'CRM',
+        demo_url: 'https://demo.saamparktechnology.com/whatsapp',
         image_url: './imageLogo/project_analytics_3d.png',
         description: 'Automated WhatsApp + email lead capture, Kanban deal pipeline, quotation builder, and AI follow-up reminders.',
         detailed_explanation: 'Centralizes B2B and B2C sales teams into one unified dashboard. Automatically routes Meta/Google Ads leads, tracks call recordings, generates PDF GST quotations in 1 click, and forecasts monthly recurring revenue.',
