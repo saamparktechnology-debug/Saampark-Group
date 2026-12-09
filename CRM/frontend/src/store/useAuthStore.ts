@@ -179,7 +179,9 @@ export const useAuthStore = create<AuthState>()(
         if (_inFlightSubBranchesFetch) return _inFlightSubBranchesFetch;
         _inFlightSubBranchesFetch = (async () => {
           try {
-            const filtered = await branchService.fetchAndMergeSubBranches();
+            const filtered = await branchService.fetchAndMergeSubBranches(
+              get().companies || [],
+            );
             _lastSubBranchesFetchAt = Date.now();
             set({ subBranches: filtered });
             return filtered;
@@ -992,13 +994,23 @@ export const useAuthStore = create<AuthState>()(
         if (!isAllowedSub) return;
 
         const matchedSub = subBranches.find(
-          (sb) => String(sb.id) === subBranchIdStr,
+          (sb) =>
+            String(sb.id).toLowerCase().trim() ===
+            subBranchIdStr.toLowerCase().trim(),
         );
-        if (
-          matchedSub &&
-          String(matchedSub.parentBranchId) !== String(activeBranchId)
-        )
-          return;
+        if (matchedSub) {
+          const parentId = String(
+            matchedSub.parentBranchId ||
+              (matchedSub as any).branch_id ||
+              (matchedSub as any).branchId ||
+              "",
+          ).toLowerCase().trim();
+          const activeBranchNorm = String(activeBranchId).toLowerCase().trim();
+          // Only block when parent is known and clearly belongs to another branch
+          if (parentId && parentId !== activeBranchNorm && parentId !== "null") {
+            return;
+          }
+        }
 
         set({ activeSubBranchId: subBranchIdStr });
         if (typeof window !== "undefined") {

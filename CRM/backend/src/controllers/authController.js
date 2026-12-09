@@ -78,15 +78,12 @@ const register = async (req, res, next) => {
     if (role_id) {
       targetRoleId = parseInt(role_id, 10);
     } else if (role) {
-      const rLower = String(role).toLowerCase().trim();
-      if (rLower.includes('super')) targetRoleId = 1;
-      else if (rLower.includes('admin')) targetRoleId = 2;
-      else if (rLower.includes('client')) targetRoleId = 4;
-      else targetRoleId = 3;
+      const { roleIdFromBody } = require('../utils/userRoles');
+      targetRoleId = roleIdFromBody(role, null);
     }
 
-    // Guard: Public registration cannot create Super Admin (1) or Admin (2)
-    if (targetRoleId === 1 || targetRoleId === 2) {
+    // Guard: Public registration cannot create privileged roles
+    if (targetRoleId === 1 || targetRoleId === 2 || targetRoleId === 5) {
       targetRoleId = 3; // Default to Teams
     }
 
@@ -214,54 +211,6 @@ const login = async (req, res, next) => {
           return errorResponse(res, 403, 'Your account has been deactivated or deleted. Please contact your administrator.');
         }
       } else {
-        // Fallback check in app_data JSON users store
-        try {
-          const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-          if (appDataRows.length > 0) {
-            const list = JSON.parse(appDataRows[0].data_json);
-            if (Array.isArray(list)) {
-              const matched = list.find((u) => 
-                (u.email && u.email.toLowerCase().trim() === identifier) || 
-                (u.username && u.username.toLowerCase().replace(/^@/, '').trim() === identifier)
-              );
-              let isMatch = false;
-              if (matched && matched.password_hash) {
-                isMatch = await comparePassword(password, matched.password_hash) || await comparePassword(password.trim(), matched.password_hash);
-              } else if (matched && matched.password) {
-                isMatch = (matched.password === password || matched.password === password.trim());
-              }
-              // Check if user is Super Admin
-              const mRole = String(matched.role || '').toLowerCase().trim();
-              const isSuper = matched.role_id === 1 || mRole === 'super admin' || mRole === 'superadmin';
-              if (matched && isMatch) {
-                if (!isSuper) {
-                  const mComp = matched.companyId || matched.company_id || (Array.isArray(matched.companyIds) ? matched.companyIds[0] : null);
-                  if (mComp) {
-                    const [delRows] = await pool.execute(
-                      'SELECT 1 FROM deleted_items WHERE (LOWER(TRIM(item_id)) = ? OR LOWER(TRIM(item_id)) = ?) AND module_name = "companies"',
-                      [String(mComp).toLowerCase().trim(), String(mComp).toLowerCase().trim()]
-                    );
-                    if (delRows.length > 0) {
-                      return errorResponse(res, 403, 'Company not available. Please contact administrator.');
-                    }
-                    const [compRows] = await pool.execute(
-                      'SELECT id, status FROM companies WHERE id = ? OR slug = ?',
-                      [mComp, mComp]
-                    );
-                    if (compRows.length === 0 || (compRows[0].status && compRows[0].status.toLowerCase() !== 'active')) {
-                      return errorResponse(res, 403, 'Company not available. Please contact administrator.');
-                    }
-                  } else {
-                    return errorResponse(res, 403, 'Company not available. Please contact administrator.');
-                  }
-                }
-                const token = generateToken({ id: matched.id, email: matched.email, role_id: matched.role_id || 3 });
-                return successResponse(res, 200, 'Login successful', { user: matched, token });
-              }
-            }
-          }
-        } catch {}
-
         return errorResponse(res, 401, 'Account does not exist. Please check your email or username.');
       }
     }
@@ -314,38 +263,6 @@ const login = async (req, res, next) => {
     }
 
     if (!isMatch) {
-      // Auto-heal check: Did password change in app_data JSON users store?
-      try {
-        const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-        if (appDataRows.length > 0 && appDataRows[0].data_json) {
-          const list = JSON.parse(appDataRows[0].data_json);
-          if (Array.isArray(list)) {
-            const matched = list.find((u) => 
-              (u.email && u.email.toLowerCase().trim() === identifier) ||
-              (u.username && u.username.toLowerCase().replace(/^@/, '').trim() === identifier)
-            );
-            if (matched) {
-              let appDataMatch = false;
-              if (matched.password_hash) {
-                appDataMatch = await comparePassword(password, matched.password_hash) || await comparePassword(password.trim(), matched.password_hash);
-              } else if (matched.password) {
-                appDataMatch = (matched.password === password || matched.password === password.trim());
-              }
-              if (appDataMatch) {
-                isMatch = true;
-                // Auto-heal MySQL users table password_hash
-                const healedHash = await hashPassword(password.trim());
-                await pool.execute('UPDATE users SET password_hash = ? WHERE id = ?', [healedHash, user.id]);
-              }
-            }
-          }
-        }
-      } catch (syncErr) {
-        console.warn('Password auto-heal check error:', syncErr.message);
-      }
-    }
-
-    if (!isMatch) {
       return errorResponse(res, 401, 'Invalid password. Please try again.');
     }
 
@@ -355,19 +272,10 @@ const login = async (req, res, next) => {
     if (!isSuperAdmin) {
       let compTarget = user.company_id;
 
-      if (!compTarget) {
-        // Check if user has company defined in app_data JSON users module
+      if (!compTarget && user.company_ids) {
         try {
-          const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-          if (appDataRows.length > 0) {
-            const list = JSON.parse(appDataRows[0].data_json);
-            if (Array.isArray(list)) {
-              const matched = list.find((u) => u.email && u.email.toLowerCase().trim() === identifier);
-              if (matched) {
-                compTarget = matched.companyId || matched.company_id || (Array.isArray(matched.companyIds) ? matched.companyIds[0] : null);
-              }
-            }
-          }
+          const parsed = typeof user.company_ids === 'string' ? JSON.parse(user.company_ids) : user.company_ids;
+          if (Array.isArray(parsed) && parsed.length > 0) compTarget = parsed[0];
         } catch {}
       }
 
@@ -463,23 +371,6 @@ const checkUsername = async (req, res, next) => {
       return res.status(200).json({ status: 'success', available: false, message: 'Username is already taken.' });
     }
 
-    // Check app_data table
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appDataRows.length > 0) {
-        const list = JSON.parse(appDataRows[0].data_json);
-        if (Array.isArray(list)) {
-          const matched = list.find((u) => u.username && u.username.toLowerCase().trim() === rawUsername);
-          if (matched) {
-            if ((excludeId && String(matched.id) === String(excludeId)) || (excludeEmail && matched.email?.toLowerCase().trim() === excludeEmail)) {
-              return res.status(200).json({ status: 'success', available: true, message: 'This is your current username.' });
-            }
-            return res.status(200).json({ status: 'success', available: false, message: 'Username is already taken.' });
-          }
-        }
-      }
-    } catch {}
-
     return res.status(200).json({ status: 'success', available: true, message: 'Username is available!' });
   } catch (error) {
     next(error);
@@ -557,50 +448,9 @@ const resetPassword = async (req, res, next) => {
     const canonEmail = email.toLowerCase().trim();
     const [updateRes] = await pool.execute('UPDATE users SET password_hash = ? WHERE LOWER(email) = ?', [hashedPassword, canonEmail]);
 
-    // If user was not yet in SQL users table, ensure they are inserted
     if (updateRes.affectedRows === 0) {
-      try {
-        const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-        if (appDataRows.length > 0) {
-          const list = JSON.parse(appDataRows[0].data_json);
-          const matched = Array.isArray(list) ? list.find((u) => u.email && u.email.toLowerCase().trim() === canonEmail) : null;
-          if (matched) {
-            let role_id = 3;
-            const r = (matched.role || '').toLowerCase();
-            if (r.includes('super')) role_id = 1;
-            else if (r.includes('admin')) role_id = 2;
-            else if (r.includes('client')) role_id = 4;
-            await pool.execute(
-              `INSERT INTO users (full_name, email, password_hash, role_id, status, created_at, updated_at) 
-               VALUES (?, ?, ?, ?, 'active', NOW(), NOW())`,
-              [matched.name || matched.full_name || canonEmail, canonEmail, hashedPassword, role_id]
-            );
-          }
-        }
-      } catch (insErr) {
-        console.warn('Auto-insert into users on resetPassword failed:', insErr.message);
-      }
+      return errorResponse(res, 404, 'No user account found for this email.');
     }
-
-    // Also update password in app_data JSON users store
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appDataRows.length > 0) {
-        let list = JSON.parse(appDataRows[0].data_json);
-        if (Array.isArray(list)) {
-          const idx = list.findIndex((u) => u.email && u.email.toLowerCase().trim() === canonEmail);
-          if (idx >= 0) {
-            list[idx].password_hash = hashedPassword;
-            delete list[idx].password;
-            await pool.execute(
-              `INSERT INTO app_data (module_key, data_json) VALUES ('users', ?)
-               ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-              [JSON.stringify(list)]
-            );
-          }
-        }
-      }
-    } catch {}
 
     return successResponse(res, 200, 'Password reset successfully. You can now log in with your new password.');
   } catch (error) {
@@ -660,26 +510,6 @@ const loginWithPin = async (req, res, next) => {
     );
 
     let user = users[0];
-
-    // Check app_data JSON fallback if not found or pin_hash missing in SQL
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appDataRows.length > 0) {
-        const list = JSON.parse(appDataRows[0].data_json);
-        if (Array.isArray(list)) {
-          const matched = list.find((u) => 
-            (u.email && u.email.toLowerCase().trim() === targetEmail) ||
-            (u.username && u.username.toLowerCase().trim() === targetEmail)
-          );
-          if (matched) {
-            if (!user) user = { ...matched, id: matched.id || 1, email: matched.email };
-            if (!user.pin_hash && (matched.pin_hash || matched.pin)) {
-              user.pin_hash = matched.pin_hash || matched.pin;
-            }
-          }
-        }
-      }
-    } catch {}
 
     if (!user) {
       return errorResponse(res, 404, 'Account not found. Please verify your email.');
@@ -751,23 +581,6 @@ const setupPin = async (req, res, next) => {
       [pinHash, targetEmail]
     );
 
-    // Sync to app_data JSON users store
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appDataRows.length > 0) {
-        let list = JSON.parse(appDataRows[0].data_json);
-        if (Array.isArray(list)) {
-          const idx = list.findIndex(u => u.email && u.email.toLowerCase().trim() === targetEmail);
-          if (idx >= 0) {
-            list[idx].pin_hash = pinHash;
-            list[idx].pin_setup_completed = true;
-            list[idx].hasPin = true;
-            await pool.execute('UPDATE app_data SET data_json = ?, updated_at = NOW() WHERE module_key = "users"', [JSON.stringify(list)]);
-          }
-        }
-      }
-    } catch {}
-
     return successResponse(res, 200, '4-Digit Security PIN successfully created and enabled!');
   } catch (error) {
     next(error);
@@ -821,23 +634,6 @@ const resetPinWithOTP = async (req, res, next) => {
       'UPDATE users SET pin_hash = ?, pin_setup_completed = 1, updated_at = NOW() WHERE LOWER(email) = ?',
       [pinHash, targetEmail]
     );
-
-    // Sync to app_data JSON users store
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appDataRows.length > 0) {
-        let list = JSON.parse(appDataRows[0].data_json);
-        if (Array.isArray(list)) {
-          const idx = list.findIndex(u => u.email && u.email.toLowerCase().trim() === targetEmail);
-          if (idx >= 0) {
-            list[idx].pin_hash = pinHash;
-            list[idx].pin_setup_completed = true;
-            list[idx].hasPin = true;
-            await pool.execute('UPDATE app_data SET data_json = ?, updated_at = NOW() WHERE module_key = "users"', [JSON.stringify(list)]);
-          }
-        }
-      }
-    } catch {}
 
     return successResponse(res, 200, '4-Digit Security PIN successfully updated!');
   } catch (error) {

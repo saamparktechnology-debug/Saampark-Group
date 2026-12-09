@@ -43,7 +43,10 @@ export function getCanonicalCompanyId(val: string | number | null | undefined): 
   if (str === '1' || str === 'tech' || str.includes('tech') || str.includes('research')) {
     return 'tech'
   }
-  if (str === 'saampark-ai-solutions' || str.includes('ai-solutions') || str.includes('ai')) {
+  if (str === '4' || str.includes('sourav')) {
+    return 'sourav-engineer-wala'
+  }
+  if (str === 'saampark-ai-solutions' || str.includes('ai-solutions')) {
     return 'saampark-ai-solutions'
   }
   return str
@@ -78,18 +81,46 @@ export function isMatchingCompany(
   if (!target) return false
   if (target === 'all') return true
 
-  const canonTarget = getCanonicalCompanyId(target)
-  const canonComp = getCanonicalCompanyId(
-    comp.id || comp.slug || (comp as any)?.numeric_id || comp.name || comp.division_name
-  )
+  const compIdStr = String(comp.id ?? '').toLowerCase().trim()
+  const compSlugStr = String(comp.slug ?? '').toLowerCase().trim()
+  const compNumeric = String((comp as any)?.numeric_id ?? '').toLowerCase().trim()
+  const compName = String(comp.name ?? '').toLowerCase().trim()
 
-  if (canonTarget && canonComp) {
-    return canonTarget === canonComp
+  // Direct matches (id / slug / numeric_id / name) — works for Sourav id=4 vs slug
+  if (
+    (compIdStr && compIdStr === target) ||
+    (compSlugStr && compSlugStr === target) ||
+    (compNumeric && compNumeric === target) ||
+    (compName && compName === target)
+  ) {
+    return true
   }
 
-  const compIdStr = String(comp.id || '').toLowerCase().trim()
-  const compSlugStr = String(comp.slug || '').toLowerCase().trim()
-  return compIdStr === target || compSlugStr === target
+  // Cross-link numeric ↔ slug/id on the same company object (branch.companyId=4 vs filter slug)
+  if (compNumeric && (compIdStr === target || compSlugStr === target)) return true
+  if (
+    (compIdStr || compSlugStr) &&
+    compNumeric &&
+    target === compNumeric
+  ) {
+    return true
+  }
+
+  // Known alias groups only (tech / consultancy) — do NOT treat raw "4" as equal to an unrelated slug
+  const canonTarget = getCanonicalCompanyId(target)
+  const canonComp = getCanonicalCompanyId(
+    comp.slug || comp.id || (comp as any)?.numeric_id || comp.name || comp.division_name
+  )
+  if (
+    canonTarget &&
+    canonComp &&
+    canonTarget === canonComp &&
+    (canonTarget === 'tech' || canonTarget === 'consultancy')
+  ) {
+    return true
+  }
+
+  return false
 }
 
 export function isMatchingBranch(
@@ -139,6 +170,9 @@ export function getUserEntityScope(
     }
   }
 
+  const isSubBranchAdminRole =
+    user.role === 'Sub-Branch Admin' || (user as any).role_id === 5
+
   const rawSubBranchIds: string[] = []
   if (Array.isArray((user as any).subBranchIds)) {
     rawSubBranchIds.push(...(user as any).subBranchIds)
@@ -148,12 +182,28 @@ export function getUserEntityScope(
     rawSubBranchIds.push(singleSub)
   }
 
-  if (rawSubBranchIds.length > 0) {
+  if (isSubBranchAdminRole || rawSubBranchIds.length > 0) {
+    if (isSubBranchAdminRole && rawSubBranchIds.length === 0 && singleSub) {
+      rawSubBranchIds.push(String(singleSub))
+    }
     const matchedSubs = allSubBranches.filter((sb) =>
       rawSubBranchIds.some((id) => String(id).toLowerCase().trim() === String(sb.id).toLowerCase().trim())
     )
     const allowedSubIds = matchedSubs.length > 0 ? matchedSubs.map((s) => String(s.id)) : rawSubBranchIds
-    const parentBranchIds = Array.from(new Set(matchedSubs.map((s) => String(s.parentBranchId)).filter(Boolean)))
+    const parentBranchIds = Array.from(
+      new Set(
+        matchedSubs
+          .map((s) =>
+            String(
+              s.parentBranchId ||
+                (s as any).branch_id ||
+                (s as any).branchId ||
+                "",
+            ),
+          )
+          .filter((id) => id && id !== "null"),
+      ),
+    )
     const parentBranches = allBranches.filter((b) => parentBranchIds.includes(String(b.id)))
     const parentCompanyIds = Array.from(
       new Set([
@@ -194,7 +244,15 @@ export function getUserEntityScope(
       ].filter(Boolean))
     )
     const allowedSubIds = allSubBranches
-      .filter((sb) => allowedBIds.includes(String(sb.parentBranchId)))
+      .filter((sb) => {
+        const parentId = String(
+          sb.parentBranchId ||
+            (sb as any).branch_id ||
+            (sb as any).branchId ||
+            "",
+        )
+        return allowedBIds.includes(parentId)
+      })
       .map((sb) => String(sb.id))
 
     return {
@@ -238,7 +296,15 @@ export function getUserEntityScope(
     .map((b) => String(b.id))
 
   const allowedSubIds = allSubBranches
-    .filter((sb) => allowedBIds.includes(String(sb.parentBranchId)))
+    .filter((sb) => {
+      const parentId = String(
+        sb.parentBranchId ||
+          (sb as any).branch_id ||
+          (sb as any).branchId ||
+          "",
+      )
+      return allowedBIds.includes(parentId)
+    })
     .map((sb) => String(sb.id))
 
   return {

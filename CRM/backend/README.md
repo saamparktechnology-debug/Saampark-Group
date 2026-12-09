@@ -45,7 +45,8 @@ SAAMPARK CRM is an enterprise-grade ERP/CRM system designed to manage multiple b
 | File | Purpose |
 |---|---|
 | [**DATABASE_SCHEMA.md**](./DATABASE_SCHEMA.md) | Full ERD, Table definitions, foreign keys, and Prisma/SQL schema. |
-| [**API_ENDPOINTS.md**](./API_ENDPOINTS.md) | Complete list of all REST API endpoints, request/response bodies, query parameters, and RBAC permissions. |
+| [**BACKEND_API_FULL_GUIDE.md**](../BACKEND_API_FULL_GUIDE.md) | **Live** API reference: folder structure, req/res format, examples, full route catalog (365+). |
+| [**API_ENDPOINTS.md**](./API_ENDPOINTS.md) | Older endpoint notes (some paths differ from live code). |
 | [**PROJECT_STRUCTURE.md**](./PROJECT_STRUCTURE.md) | Recommended backend directory structure explaining **"what goes where"**. |
 | [**FRONTEND_INTEGRATION.md**](./FRONTEND_INTEGRATION.md) | How the frontend sends headers, manages session state, and handles API requests. |
 

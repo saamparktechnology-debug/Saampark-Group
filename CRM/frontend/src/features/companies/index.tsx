@@ -1153,7 +1153,7 @@ export default function CompaniesMain() {
     },
     get openAddCompany() {
       try {
-        return openAddCompany;
+        return handleOpenAddCompany;
       } catch {
         return undefined;
       }
@@ -1360,7 +1360,14 @@ export default function CompaniesMain() {
     null,
   );
   const [companyTab, setCompanyTab] = React.useState<
-    "identity" | "tax" | "contact" | "branding" | "signatory" | "bank" | "terms"
+    | "identity"
+    | "tax"
+    | "contact"
+    | "branding"
+    | "signatory"
+    | "bank"
+    | "terms"
+    | "modules"
   >("identity");
   const [companyBankProfileTab, setCompanyBankProfileTab] = React.useState<
     "gst" | "nongst"
@@ -1484,7 +1491,9 @@ export default function CompaniesMain() {
     slug: "",
     trademark_symbol: "",
     industry: "Technology",
+    industry_custom: "",
     currency: "INR",
+    currency_symbol: "₹",
     logo_url: "",
     gstin: "",
     pan: "",
@@ -1493,6 +1502,7 @@ export default function CompaniesMain() {
     iso_certification: "An ISO 9001:2015 Certified Company",
     signatory_name: "",
     signatory_designation: "",
+    signatory_designation_custom: "",
     signature_image_url: "",
     stamp_image_url: "",
     address: "",
@@ -1529,6 +1539,7 @@ export default function CompaniesMain() {
     quotation_notes: "",
     bottom_footer_text: "",
     status: "active",
+    enabled_modules: [] as string[],
   });
 
   const [showBranchModal, setShowBranchModal] = React.useState(false);
@@ -1776,7 +1787,7 @@ export default function CompaniesMain() {
   ]);
 
   // ── COMPANY MODAL OPENERS ──────────────────────────────────────────────────
-  const openAddCompany = () => {
+  const handleOpenAddCompany = () => {
     setEditingCompany(null);
     setCompanyTab("identity");
     setCompanyBankSubTab("gst");
@@ -1791,13 +1802,15 @@ export default function CompaniesMain() {
     setPreviewInvoiceType("gst");
     setCompanyForm({
       name: "",
-      brand_name: "SAAMPARK",
+      brand_name: "",
       division_name: "",
       subtitle: "",
       slug: "",
       trademark_symbol: "",
       industry: "Technology",
+      industry_custom: "",
       currency: "INR",
+      currency_symbol: "₹",
       logo_url: "",
       gstin: "",
       pan: "",
@@ -1806,6 +1819,7 @@ export default function CompaniesMain() {
       iso_certification: "An ISO 9001:2015 Certified Company",
       signatory_name: "Authorized Signatory",
       signatory_designation: "Managing Director",
+      signatory_designation_custom: "",
       signature_image_url: "",
       stamp_image_url: "",
       address: "",
@@ -1845,8 +1859,24 @@ export default function CompaniesMain() {
         "This quotation is valid for 30 calendar days from the date of issuance.",
       bottom_footer_text: "",
       status: "active",
+      enabled_modules: [] as string[],
     });
     setShowCompanyModal(true);
+    // Default: enable all active modules for new company
+    void (async () => {
+      try {
+        const { PermissionService } = await import("@/services/permissionService")
+        const mods = await PermissionService.getModules()
+        const names = (mods || [])
+          .map((m: any) => String(m.name || "").trim())
+          .filter((n: string) => n && n.toLowerCase() !== "dashboard")
+        if (names.length) {
+          setCompanyForm((prev) => ({ ...prev, enabled_modules: names }))
+        }
+      } catch {
+        /* keep empty — user can still toggle after catalog loads in UI */
+      }
+    })()
   };
 
   const openEditCompany: any = React.useMemo(

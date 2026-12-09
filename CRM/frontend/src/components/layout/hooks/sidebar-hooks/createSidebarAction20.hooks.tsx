@@ -112,33 +112,44 @@ export function createSidebarAction20(getCtrl: () => any) {
         }
       }
 
-      // Super Admin has unrestricted access when viewing an operating company
-      if (u.role === "Super Admin") return true;
+      // Company / branch / sub-branch module enablement (SQL company_modules via store)
+      // Applies even for Super Admin when a specific company is selected — so disabled
+      // modules actually hide from the sidebar. Governance tools stay visible.
+      const GOVERNANCE = new Set([
+        "Dashboard",
+        "Companies",
+        "Company Modules",
+        "Branch Modules",
+        "Sub-Branch Modules",
+        "Branches",
+        "Departments",
+        "Teams",
+        "Settings",
+        "General Settings",
+        "Permissions",
+        "Users",
+        "Activity Logs",
+        "Approvals",
+        "Master Data",
+      ])
 
-      // Entity-level module visibility restriction (Company -> Branch -> Sub-Branch)
-      const isEntityAllowed = isEntityModuleAllowed(
-        activeCompanyId,
-        activeBranchId,
-        activeSubBranchId,
-        targetModule,
-      );
-      if (!isEntityAllowed) {
-        // If Super Admin, let them see system governance (Dashboard, Companies, Branches, Settings, Permissions, Users, Activity Logs)
-        if (
-          u.role === "Super Admin" &&
-          [
-            "Dashboard",
-            "Companies",
-            "Branches",
-            "Settings",
-            "Permissions",
-            "Users",
-            "Activity Logs",
-          ].includes(targetModule)
-        ) {
-          return true;
+      if (!isGroupLevel) {
+        const isEntityAllowed = isEntityModuleAllowed(
+          activeCompanyId,
+          activeBranchId,
+          activeSubBranchId,
+          targetModule,
+        )
+        if (!isEntityAllowed) {
+          if (
+            u.role === "Super Admin" &&
+            (GOVERNANCE.has(name) || GOVERNANCE.has(targetModule))
+          ) {
+            // keep governance visible
+          } else {
+            return false
+          }
         }
-        return false;
       }
 
       if (name === "Activity Logs") {

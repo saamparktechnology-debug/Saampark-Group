@@ -26,12 +26,7 @@ import {
 import { useAuthStore } from "@/store/useAuthStore"
 import { PermissionService } from "@/services/permissionService"
 import { 
-  CONFIGURABLE_MODULES, 
   CLEAN_MODULE_CATEGORIES,
-  ALL_ACTIONS,
-  usePermissionStore, 
-  ModuleActionFlags,
-  DEFAULT_ROLE_ACTION_PERMISSIONS
 } from "@/store/usePermissionStore"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 import { getUsers } from "@/features/users/services/userService"
@@ -39,7 +34,8 @@ import { UserItem } from "@/features/users/types"
 import { type Tab, type CustomRole, ACTIONS, DEFAULT_ROLES_CONFIG } from "@/features/permissions/components/permissions-sections/PermissionsHelpers"
 
 export function PermissionsSection2({ ctrl }: { ctrl: any }) {
-  const { activeTab, userPickerRef, setIsUserPickerOpen, isUserPickerOpen, setUserPickerSearch, selectedUserData, userPickerSearch, filteredPickerUsers, selectedUserId, setSelectedUserId, handleResetUserToRoleDefaults, handleSaveUserPermissions, isSaving, isLoadingMatrix, setSelectedCategory, selectedCategory, searchQuery, setSearchQuery, visibleCategories, userPermissionMatrix, handleToggleRow, handleUserPermissionToggle } = ctrl;
+  const { activeTab, userPickerRef, setIsUserPickerOpen, isUserPickerOpen, setUserPickerSearch, selectedUserData, userPickerSearch, filteredPickerUsers, selectedUserId, setSelectedUserId, handleResetUserToRoleDefaults, handleSaveUserPermissions, isSaving, isLoadingMatrix, setSelectedCategory, selectedCategory, searchQuery, setSearchQuery, visibleCategories, userPermissionMatrix, handleToggleRow, handleUserPermissionToggle, configurableModules } = ctrl;
+  const moduleCount = (configurableModules?.length ?? 0) as number;
   return (
     <>
       {activeTab === "user-permissions" && (
@@ -191,7 +187,7 @@ export function PermissionsSection2({ ctrl }: { ctrl: any }) {
                           : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50"
                       )}
                     >
-                      All Modules ({CONFIGURABLE_MODULES.length})
+                      All Modules ({moduleCount})
                     </button>
                     {Object.entries(CLEAN_MODULE_CATEGORIES).map(([key, cat]) => (
                       <button

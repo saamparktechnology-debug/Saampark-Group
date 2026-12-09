@@ -2,8 +2,39 @@ const express = require('express');
 const router = express.Router();
 const { authenticate } = require('../middlewares/authMiddleware');
 const { enquiryController, followUpController, callController, meetingController, noteController, activityController } = require('../controllers/crmCoreController');
+const crmLeadClient = require('../controllers/crmLeadClientController');
+const crmTask = require('../controllers/crmTaskController');
+const crmProject = require('../controllers/crmProjectController');
 
 router.use(authenticate);
+
+// Leads + Clients (SQL source of truth — company / branch / sub-branch scoped)
+router.get('/leads', crmLeadClient.listLeads);
+router.get('/leads/:id', crmLeadClient.getLead);
+router.post('/leads', crmLeadClient.upsertLead);
+router.put('/leads/:id', crmLeadClient.upsertLead);
+router.delete('/leads/:id', crmLeadClient.deleteLead);
+
+router.get('/clients', crmLeadClient.listClients);
+router.get('/clients/:id', crmLeadClient.getClient);
+router.post('/clients', crmLeadClient.upsertClient);
+router.put('/clients/:id', crmLeadClient.upsertClient);
+router.delete('/clients/:id', crmLeadClient.deleteClient);
+
+// Tasks (SQL source of truth — no app_data)
+router.get('/tasks', crmTask.listTasks);
+router.get('/tasks/:id', crmTask.getTask);
+router.post('/tasks', crmTask.upsertTask);
+router.put('/tasks/:id', crmTask.upsertTask);
+router.delete('/tasks/:id', crmTask.deleteTask);
+
+// Projects (SQL source of truth — no app_data)
+router.get('/projects', crmProject.listProjects);
+router.get('/projects/:id', crmProject.getProject);
+router.post('/projects', crmProject.upsertProject);
+router.put('/projects/:id', crmProject.upsertProject);
+router.delete('/projects/:id', crmProject.deleteProject);
+
 
 // Enquiries
 router.get('/enquiries', enquiryController.getAll);

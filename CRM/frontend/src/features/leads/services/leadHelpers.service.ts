@@ -231,10 +231,17 @@ export async function syncLeadReminderTask(lead: Lead): Promise<void> {
 export function normalizeCompanyId(comp?: string | null): string {
   if (!comp) return "tech"
   const s = String(comp).toLowerCase().trim()
+  if (s === "all") return "all"
   if (s === "consultancy" || s === "print" || s.includes("consult") || s === "2" || s.includes("print space")) {
     return "consultancy"
   }
-  return "tech"
+  if (s === "1" || s === "tech" || s === "saampark" || s.includes("research")) {
+    return "tech"
+  }
+  if (s === "4" || s.includes("sourav")) {
+    return "sourav-engineer-wala"
+  }
+  return s
 }
 
 export function isTeamMemberRole(userOrRole?: any): boolean {

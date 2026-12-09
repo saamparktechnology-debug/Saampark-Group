@@ -29,11 +29,7 @@ import {
   unmarkUserAsDeleted,
 } from "@/features/users/services/userService";
 import { UserItem } from "@/features/users/types";
-import {
-  fetchModuleDataFromDB,
-  isGlobalItemDeleted,
-  getLocalDeletedIds,
-} from "@/lib/storageSync";
+import { isGlobalItemDeleted, getLocalDeletedIds } from "@/lib/storageSync";
 import { normalizeRole } from "@/store/usePermissionStore";
 import { AuthService } from "@/services/apiServices";
 import {
@@ -80,21 +76,6 @@ export function createLoginHandler1(getCtrl: () => any) {
               acc.username.toLowerCase().replace(/^@/, "").trim() ===
                 normalizedInput),
         );
-
-        if (!dbAccount) {
-          const allDbUsers = await fetchModuleDataFromDB<UserItem[]>(
-            "users",
-            [],
-            "all",
-          ).catch(() => []);
-          dbAccount = allDbUsers.find(
-            (acc) =>
-              (acc.email || "").toLowerCase().trim() === normalizedInput ||
-              (acc.username &&
-                acc.username.toLowerCase().replace(/^@/, "").trim() ===
-                  normalizedInput),
-          );
-        }
 
         let backendUser: any = null;
         let backendRole: Role | null = null;

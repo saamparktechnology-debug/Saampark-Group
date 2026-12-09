@@ -505,7 +505,7 @@ const deleteCompany = async (req, res, next) => {
       await conn.execute('DELETE FROM employee_leaves WHERE company_id = ?', [compId]).catch(() => {});
       await conn.execute('DELETE FROM payroll WHERE company_id = ?', [compId]).catch(() => {});
       await conn.execute('DELETE FROM invoices WHERE company_id = ?', [compId]).catch(() => {});
-      await conn.execute('DELETE FROM projects WHERE company_id = ?', [compId]).catch(() => {});
+      await conn.execute('DELETE FROM projects_legacy_v1 WHERE company_id = ?', [compId]).catch(() => {});
       await conn.execute('DELETE FROM customers WHERE company_id = ?', [compId]).catch(() => {});
       await conn.execute('DELETE FROM leads WHERE company_id = ?', [compId]).catch(() => {});
       await conn.execute('DELETE FROM deals WHERE company_id = ?', [compId]).catch(() => {});

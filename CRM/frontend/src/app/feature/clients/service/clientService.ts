@@ -4,6 +4,7 @@ import { ClientItem, ContactItem, ClientLabelItem } from "../types"
 export type { ClientItem, ContactItem, ClientLabelItem }
 import { api } from "@/lib/api"
 import { filterGlobalDeletedItems, markGlobalItemDeleted, fetchModuleDataFromDB, saveModuleDataToDB } from "@/lib/storageSync"
+import { fetchClientsSql, upsertClientSql, deleteClientSql } from "@/lib/crmSqlApi"
 import { markUserAsDeleted, recordUserAccount } from "@/app/feature/users/service/userService"
 import { recordActivityLog } from "@/services/activityLogService"
 import { normalizeCompanyId } from "../../leads/service/leadService"
@@ -34,68 +35,73 @@ export function getClientTimestamp(c: ClientItem): number {
 
 export async function getClients(companyId?: string): Promise<ClientItem[]> {
   const scopeId = companyId || "all"
-  
-  if (scopeId !== "all") {
-    const canonical = normalizeCompanyId(scopeId)
-    const toFetch = [canonical]
-    if (canonical === "consultancy") {
-      toFetch.push("print")
-    }
-
-    const [allData, ...scopedResults] = await Promise.all([
-      fetchModuleDataFromDB<ClientItem[]>("clients", [], "all").catch(() => []),
-      ...toFetch.map(c => fetchModuleDataFromDB<ClientItem[]>("clients", [], c).catch(() => []))
-    ])
-
-    const map = new Map<string, ClientItem>()
-    for (const res of scopedResults) {
-      for (const c of (Array.isArray(res) ? res : [])) {
-        if (c && c.id) {
-          map.set(String(c.id).toLowerCase().trim(), {
-            ...c,
-            companyId: canonical,
-          })
-        }
-      }
-    }
-
-    for (const c of (Array.isArray(allData) ? allData : [])) {
-      if (c && c.id && normalizeCompanyId(c.companyId) === canonical) {
-        const cId = String(c.id).toLowerCase().trim()
-        if (!map.has(cId)) {
-          map.set(cId, { ...c, companyId: canonical })
-        }
-      }
-    }
-
-    const filtered = filterGlobalDeletedItems(Array.from(map.values()), undefined, "clients")
-    if (filtered.length === 0 && Array.isArray(allData) && allData.length > 0) {
-      const allFiltered = filterGlobalDeletedItems(allData, undefined, "clients")
-      if (allFiltered.length > 0) {
-        return allFiltered.sort((a, b) => getClientTimestamp(b) - getClientTimestamp(a))
-      }
-    }
-    return filtered.sort((a, b) => getClientTimestamp(b) - getClientTimestamp(a))
+  let activeBranchId: string | undefined
+  let activeSubBranchId: string | undefined
+  let userRole = ""
+  if (typeof window !== "undefined") {
+    try {
+      const { useAuthStore } = require("@/store/useAuthStore")
+      const st = useAuthStore.getState()
+      activeBranchId = st.activeBranchId || undefined
+      activeSubBranchId = st.activeSubBranchId || undefined
+      userRole = String(st.user?.role || "")
+    } catch {}
   }
 
-  // For "all" scope (Super Admin): merge across all company scopes
-  const known = ["all", "tech", "consultancy", "print"]
+  // Prefer SQL (company / branch / sub-branch)
+  try {
+    const scope: { companyId?: string; branchId?: string; subBranchId?: string } = {}
+    if (scopeId && scopeId !== "all") scope.companyId = normalizeCompanyId(scopeId)
+    if (userRole !== "Super Admin" && activeBranchId && activeBranchId !== "all") {
+      scope.branchId = activeBranchId
+    }
+    if (userRole !== "Super Admin" && activeSubBranchId && activeSubBranchId !== "all") {
+      scope.subBranchId = activeSubBranchId
+    }
+    const sqlList = await fetchClientsSql(scope)
+    const filtered = filterGlobalDeletedItems(
+      (Array.isArray(sqlList) ? sqlList : []) as ClientItem[],
+      undefined,
+      "clients",
+    )
+    return filtered.sort((a, b) => getClientTimestamp(b) - getClientTimestamp(a))
+  } catch (err) {
+    console.warn("[getClients] SQL fetch failed, falling back to app_data:", err)
+  }
+
+  if (scopeId !== "all") {
+    const canonical = normalizeCompanyId(scopeId)
+    const [allData, scoped] = await Promise.all([
+      fetchModuleDataFromDB<ClientItem[]>("clients", [], "all").catch(() => []),
+      fetchModuleDataFromDB<ClientItem[]>("clients", [], canonical).catch(() => []),
+    ])
+    const map = new Map<string, ClientItem>()
+    for (const c of [...(Array.isArray(scoped) ? scoped : []), ...(Array.isArray(allData) ? allData : [])]) {
+      if (!c?.id) continue
+      if (normalizeCompanyId(c.companyId || canonical) !== canonical) continue
+      map.set(String(c.id).toLowerCase().trim(), { ...c, companyId: canonical })
+    }
+    return filterGlobalDeletedItems(Array.from(map.values()), undefined, "clients").sort(
+      (a, b) => getClientTimestamp(b) - getClientTimestamp(a),
+    )
+  }
+
+  const known = ["all", "tech", "consultancy", "print", "sourav-engineer-wala"]
   const results = await Promise.all(
-    known.map(c => fetchModuleDataFromDB<ClientItem[]>("clients", [], c).catch(() => []))
+    known.map((c) => fetchModuleDataFromDB<ClientItem[]>("clients", [], c).catch(() => [])),
   )
   const map = new Map<string, ClientItem>()
   for (const list of results) {
-    for (const c of (Array.isArray(list) ? list : [])) {
-      if (c && c.id) {
+    for (const c of Array.isArray(list) ? list : []) {
+      if (c?.id) {
         const cId = String(c.id).toLowerCase().trim()
-        if (!map.has(cId)) {
-          map.set(cId, { ...c, companyId: normalizeCompanyId(c.companyId) })
-        }
+        if (!map.has(cId)) map.set(cId, { ...c, companyId: normalizeCompanyId(c.companyId) })
       }
     }
   }
-  const list = filterGlobalDeletedItems(Array.from(map.values()), undefined, "clients")
-  return list.sort((a, b) => getClientTimestamp(b) - getClientTimestamp(a))
+  return filterGlobalDeletedItems(Array.from(map.values()), undefined, "clients").sort(
+    (a, b) => getClientTimestamp(b) - getClientTimestamp(a),
+  )
 }
 
 /** @deprecated Use getClients() instead (async) */
@@ -150,48 +156,45 @@ export async function saveStoredClient(client: ClientItem, companyId?: string): 
     createdAt: client.createdAt || Date.now(),
   }
 
-  const allClients = await getClients("all")
-  const existingClient = allClients.find(
+  const priorClients = await getClients(effectiveCompanyId).catch(() => [] as ClientItem[])
+  const existingClient = priorClients.find(
     (c) =>
-      c.id === client.id ||
-      (client.email && c.email && c.email.toLowerCase().trim() === client.email.toLowerCase().trim())
+      c.id === enrichedClient.id ||
+      (enrichedClient.email &&
+        c.email &&
+        c.email.toLowerCase().trim() === enrichedClient.email.toLowerCase().trim()),
   )
-  const oldCompanyId = normalizeCompanyId(existingClient?.companyId)
-  const newCompanyId = effectiveCompanyId
 
-  // If transferred to a different company, remove from old company
-  if (oldCompanyId && oldCompanyId !== newCompanyId && oldCompanyId !== "all") {
-    const oldList = await getClients(oldCompanyId)
-    const filteredOld = oldList.filter(
-      (c) =>
-        c.id !== enrichedClient.id &&
-        c.email?.toLowerCase().trim() !== enrichedClient.email?.toLowerCase().trim()
-    )
-    saveModuleDataToDB("clients", filteredOld, oldCompanyId).catch(() => {})
+  // SQL source of truth (backend dual-writes app_data)
+  try {
+    await upsertClientSql(enrichedClient)
+  } catch (err) {
+    console.warn("[saveStoredClient] SQL save failed, falling back to app_data:", err)
+    const allClients = await getClients("all")
+    const current = priorClients
+    const updatedFallback = [
+      enrichedClient,
+      ...current.filter(
+        (c) =>
+          c.id !== enrichedClient.id &&
+          c.email?.toLowerCase().trim() !== enrichedClient.email?.toLowerCase().trim(),
+      ),
+    ]
+    const updatedAll = [
+      enrichedClient,
+      ...allClients.filter(
+        (c) =>
+          c.id !== enrichedClient.id &&
+          c.email?.toLowerCase().trim() !== enrichedClient.email?.toLowerCase().trim(),
+      ),
+    ]
+    await Promise.all([
+      saveModuleDataToDB("clients", updatedFallback, effectiveCompanyId),
+      saveModuleDataToDB("clients", updatedAll, "all"),
+    ]).catch(() => {})
   }
 
-  const current = await getClients(effectiveCompanyId)
-  const updated = [
-    enrichedClient,
-    ...current.filter(
-      (c) =>
-        c.id !== enrichedClient.id &&
-        c.email?.toLowerCase().trim() !== enrichedClient.email?.toLowerCase().trim()
-    ),
-  ]
-  const updatedAll = [
-    enrichedClient,
-    ...allClients.filter(
-      (c) =>
-        c.id !== enrichedClient.id &&
-        c.email?.toLowerCase().trim() !== enrichedClient.email?.toLowerCase().trim()
-    ),
-  ]
-
-  await Promise.all([
-    saveModuleDataToDB("clients", updated, effectiveCompanyId),
-    saveModuleDataToDB("clients", updatedAll, "all"),
-  ]).catch(() => {})
+  const updated = await getClients(effectiveCompanyId)
 
   const clientEmailNorm = (
     enrichedClient.email ||
@@ -303,8 +306,14 @@ export async function deleteStoredClient(id: string, email?: string, companyId?:
     await markGlobalItemDeleted(targetNameNorm, "clients")
   }
 
-  // 2. Remove client from all company keys in app_data
-  const knownCompanies = ["all", "tech", "digital", "infotech", "fashion", "consultancy", "jewellers"]
+  // 2. Soft-delete in SQL (+ dual-write), then clean app_data mirrors
+  try {
+    await deleteClientSql(String(target?.id || id))
+  } catch (err) {
+    console.warn("[deleteStoredClient] SQL delete failed:", err)
+  }
+
+  const knownCompanies = ["all", "tech", "consultancy", "print", "sourav-engineer-wala"]
   if (companyId && !knownCompanies.includes(companyId)) knownCompanies.push(companyId)
 
   await Promise.all(

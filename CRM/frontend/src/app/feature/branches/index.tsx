@@ -239,10 +239,63 @@ export default function BranchesMain() {
   })
 
   React.useEffect(() => {
-    fetchCompanies().catch(() => {})
-    fetchBranches().catch(() => {})
-    fetchSubBranches().catch(() => {})
+    // Companies first so branch companyId "4" can resolve to slug (sourav-engineer-wala)
+    ;(async () => {
+      try {
+        await fetchCompanies(true)
+      } catch {
+        /* ignore */
+      }
+      try {
+        await fetchBranches(true)
+      } catch {
+        /* ignore */
+      }
+      try {
+        await fetchSubBranches(true)
+      } catch {
+        /* ignore */
+      }
+    })()
   }, [])
+
+  // Resolve companyId "4" ↔ slug "sourav-engineer-wala" via companies list
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      const resolve = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).numeric_id ?? "") === key ||
+            String(c.slug || "") === key,
+        )
+      const matchedRaw = resolve(raw)
+      const matchedTarget = resolve(target)
+      if (matchedRaw && matchedTarget) {
+        return (
+          String(matchedRaw.id) === String(matchedTarget.id) ||
+          String(matchedRaw.slug || "") === String(matchedTarget.slug || "") ||
+          ((matchedRaw as any).numeric_id != null &&
+            (matchedTarget as any).numeric_id != null &&
+            String((matchedRaw as any).numeric_id) ===
+              String((matchedTarget as any).numeric_id))
+        )
+      }
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany(
+          { id: raw, slug: raw, numeric_id: raw } as any,
+          target,
+        ) || raw.toLowerCase() === target.toLowerCase()
+      )
+    },
+    [companies],
+  )
 
   // Filter branches
   const filteredBranches = React.useMemo(() => {
@@ -251,7 +304,7 @@ export default function BranchesMain() {
 
     return branches.filter(b => {
       const matchesSearch = 
-        b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (b.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (b.code || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (b.city || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (b.state || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -263,14 +316,17 @@ export default function BranchesMain() {
         ? selectedCompanyFilter 
         : (freshActiveCompanyId && freshActiveCompanyId !== "all" ? freshActiveCompanyId : "all")
 
-      const matchesCompany = compTarget === "all" || isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, compTarget)
+      const matchesCompany = branchBelongsToCompany(
+        b.companyId || (b as any).company_id,
+        compTarget,
+      )
 
       // Branch filter: if switched to a specific branch, isolate strictly to that branch!
       const matchesBranchScope = !freshActiveBranchId || freshActiveBranchId === "all" || String(b.id) === String(freshActiveBranchId) || (b.code && b.code.toLowerCase() === String(freshActiveBranchId).toLowerCase())
 
       return matchesSearch && matchesCompany && matchesBranchScope
     })
-  }, [branches, searchQuery, selectedCompanyFilter, activeCompanyId, activeBranchId, user])
+  }, [branches, searchQuery, selectedCompanyFilter, activeCompanyId, activeBranchId, user, branchBelongsToCompany])
 
   // Filter sub-branches
   const filteredSubBranches = React.useMemo(() => {
@@ -280,7 +336,7 @@ export default function BranchesMain() {
 
     return subBranches.filter(sb => {
       const matchesSearch = 
-        sb.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (sb.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (sb.code || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (sb.city || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
         (sb.partnerName || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -290,7 +346,10 @@ export default function BranchesMain() {
         ? selectedCompanyFilter 
         : (freshActiveCompanyId && freshActiveCompanyId !== "all" ? freshActiveCompanyId : "all")
 
-      const matchesCompany = compTarget === "all" || isMatchingCompany({ id: sb.companyId || (sb as any).company_id, slug: sb.companyId } as any, compTarget)
+      const matchesCompany = branchBelongsToCompany(
+        sb.companyId || (sb as any).company_id,
+        compTarget,
+      )
 
       const branchTarget = selectedParentBranchFilter !== "all"
         ? selectedParentBranchFilter
@@ -302,7 +361,7 @@ export default function BranchesMain() {
 
       return matchesSearch && matchesCompany && matchesParentBranch && matchesSubBranchScope
     })
-  }, [subBranches, searchQuery, selectedCompanyFilter, selectedParentBranchFilter, activeCompanyId, activeBranchId, activeSubBranchId, user])
+  }, [subBranches, searchQuery, selectedCompanyFilter, selectedParentBranchFilter, activeCompanyId, activeBranchId, activeSubBranchId, user, branchBelongsToCompany])
 
   // ── OPEN BRANCH MODALS ─────────────────────────────────────────────
   const openAddBranch = () => {
@@ -783,8 +842,22 @@ export default function BranchesMain() {
 
   const getCompanyName = (companyId?: string) => {
     if (!companyId) return "SAAMPARK Group"
-    const found = companies.find(c => String(c.id).toLowerCase() === String(companyId).toLowerCase())
-    return found?.brand_name || found?.name || (companyId === "print" ? "Print Space India" : companyId === "digital" ? "SAAMPARK Digital Marketing" : "SAAMPARK Technology")
+    const found = companies.find(
+      (c) =>
+        isMatchingCompany(c, companyId) ||
+        String(c.id).toLowerCase() === String(companyId).toLowerCase() ||
+        String((c as any).numeric_id ?? "") === String(companyId) ||
+        String(c.slug || "").toLowerCase() === String(companyId).toLowerCase(),
+    )
+    return (
+      found?.brand_name ||
+      found?.name ||
+      (companyId === "print"
+        ? "Print Space India"
+        : companyId === "digital"
+          ? "SAAMPARK Digital Marketing"
+          : "SAAMPARK Technology")
+    )
   }
 
   return (

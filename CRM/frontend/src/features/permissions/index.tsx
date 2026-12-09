@@ -26,9 +26,7 @@ import {
 import { useAuthStore } from "@/store/useAuthStore"
 import { PermissionService } from "@/services/permissionService"
 import { 
-  CONFIGURABLE_MODULES, 
   CLEAN_MODULE_CATEGORIES,
-  ALL_ACTIONS,
   usePermissionStore, 
   ModuleActionFlags,
   DEFAULT_ROLE_ACTION_PERMISSIONS
@@ -40,10 +38,9 @@ import { PermissionsSection1 } from "@/features/permissions/components/permissio
 import { PermissionsSection2 } from "@/features/permissions/components/permissions-sections/PermissionsSection2"
 import { PermissionsSection3 } from "@/features/permissions/components/permissions-sections/PermissionsSection3"
 import { createPermissionsHandler1 } from "@/features/permissions/hooks/permissions-hooks/createPermissionsHandler1.hooks"
-
+import { useAccessModules } from "@/features/permissions/hooks/useAccessModules"
 
 import { type Tab, type CustomRole, ACTIONS, DEFAULT_ROLES_CONFIG } from "@/features/permissions/components/permissions-sections/PermissionsHelpers"
-export * from "@/features/permissions/components/permissions-sections/PermissionsHelpers"
 
 export default function PermissionsMain() {
   const __ctrlRef = React.useRef<any>({});
@@ -58,6 +55,8 @@ export default function PermissionsMain() {
     fetchRolePermissions,
     fetchUserPermissions,
   } = usePermissionStore()
+
+  const { moduleNames: configurableModules, modulesKey, source: modulesSource } = useAccessModules(false)
 
   const [activeTab, setActiveTab] = React.useState<Tab>("permissions")
   const [customRoles, setCustomRoles] = React.useState<CustomRole[]>([])
@@ -133,8 +132,14 @@ export default function PermissionsMain() {
   const visibleUsersList = React.useMemo(() => {
     if (!usersList || usersList.length === 0) return []
     const isSuperAdmin = currentUser?.role === "Super Admin"
-    const targetComp = (activeCompanyId || currentUser?.companyId || "").toLowerCase().trim()
-    const targetBranch = activeBranchId || currentUser?.branchId
+    const targetComp = String(activeCompanyId || currentUser?.companyId || "")
+      .toLowerCase()
+      .trim()
+    const targetBranch = activeBranchId != null && activeBranchId !== ""
+      ? String(activeBranchId)
+      : currentUser?.branchId != null && currentUser?.branchId !== ""
+        ? String(currentUser.branchId)
+        : ""
 
     let filtered = usersList
 
@@ -226,7 +231,7 @@ export default function PermissionsMain() {
         const sourceMatrix = (dbMatrix && typeof dbMatrix === 'object') ? dbMatrix : fallbackMatrix
 
         const filled: Record<string, Record<string, boolean>> = {}
-        CONFIGURABLE_MODULES.forEach(m => {
+        configurableModules.forEach(m => {
           filled[m] = {}
           ACTIONS.forEach(a => { 
             filled[m][a.key] = sourceMatrix[m]?.[a.key] ?? (selectedRole === 'Super Admin')
@@ -239,7 +244,7 @@ export default function PermissionsMain() {
       } catch {
         const fallbackMatrix = (roleActionPermissions as any)[selectedRole] || (DEFAULT_ROLE_ACTION_PERMISSIONS as any)[selectedRole] || {}
         const filled: Record<string, Record<string, boolean>> = {}
-        CONFIGURABLE_MODULES.forEach(m => {
+        configurableModules.forEach(m => {
           filled[m] = {}
           ACTIONS.forEach(a => { 
             filled[m][a.key] = fallbackMatrix[m]?.[a.key] ?? (selectedRole === 'Super Admin')
@@ -255,7 +260,8 @@ export default function PermissionsMain() {
     }
     fetchMatrix()
     return () => { isMounted = false }
-  }, [selectedRole, roleActionPermissions])
+    // modulesKey (stable string) — not configurableModules array ref
+  }, [selectedRole, roleActionPermissions, modulesKey])
 
   // Load user matrix when selectedUserId changes
   React.useEffect(() => {
@@ -274,7 +280,7 @@ export default function PermissionsMain() {
         const sourceMatrix = (dbUserMatrix && typeof dbUserMatrix === 'object') ? dbUserMatrix : roleMatrix
 
         const filled: Record<string, Record<string, boolean>> = {}
-        CONFIGURABLE_MODULES.forEach(m => {
+        configurableModules.forEach(m => {
           filled[m] = {}
           ACTIONS.forEach(a => { 
             filled[m][a.key] = sourceMatrix[m]?.[a.key] ?? (userRole === 'Super Admin')
@@ -289,7 +295,7 @@ export default function PermissionsMain() {
         const userRole = selectedUser?.role || "Teams"
         const roleMatrix = (roleActionPermissions as any)[userRole] || (DEFAULT_ROLE_ACTION_PERMISSIONS as any)[userRole] || {}
         const filled: Record<string, Record<string, boolean>> = {}
-        CONFIGURABLE_MODULES.forEach(m => {
+        configurableModules.forEach(m => {
           filled[m] = {}
           ACTIONS.forEach(a => { 
             filled[m][a.key] = roleMatrix[m]?.[a.key] ?? (userRole === 'Super Admin')
@@ -305,7 +311,7 @@ export default function PermissionsMain() {
     }
     fetchUserMatrix()
     return () => { isMounted = false }
-  }, [selectedUserId, usersList, roleActionPermissions])
+  }, [selectedUserId, usersList, roleActionPermissions, modulesKey])
 
   const handlePermissionToggle = (module: string, action: string) => {
     setPermissionMatrix(prev => {
@@ -387,7 +393,7 @@ export default function PermissionsMain() {
 
   const handleSetTemplate = (template: "full" | "view" | "none", isUser = false) => {
     const updated: Record<string, Record<string, boolean>> = {}
-    CONFIGURABLE_MODULES.forEach(m => {
+    configurableModules.forEach(m => {
       updated[m] = {
         view: template === "full" || template === "view",
         add: template === "full",
@@ -415,7 +421,7 @@ export default function PermissionsMain() {
         }
       })
 
-      const activeModules = CONFIGURABLE_MODULES.filter((m) => {
+      const activeModules = configurableModules.filter((m) => {
         const flags = typed[m]
         return flags && (flags.view || flags.add || flags.edit || flags.delete)
       })
@@ -447,7 +453,7 @@ export default function PermissionsMain() {
     const userRole = selectedUser?.role || "Teams"
     const roleMatrix = (roleActionPermissions as any)[userRole] || (DEFAULT_ROLE_ACTION_PERMISSIONS as any)[userRole] || {}
     const filled: Record<string, Record<string, boolean>> = {}
-    CONFIGURABLE_MODULES.forEach(m => {
+    configurableModules.forEach(m => {
       filled[m] = {}
       ACTIONS.forEach(a => { 
         filled[m][a.key] = roleMatrix[m]?.[a.key] ?? false 
@@ -459,15 +465,19 @@ export default function PermissionsMain() {
     setUserPermissionMatrix(filled)
   }
 
-  // Filtered module list by category & search
+  // Filtered module list by category & search (SQL catalog ∩ CLEAN_MODULE_CATEGORIES)
   const visibleCategories = React.useMemo(() => {
     const searchLower = searchQuery.toLowerCase().trim()
+    const allowed = new Set(configurableModules)
     const result: Array<{ key: string; label: string; modules: { key: string; name: string; description: string }[] }> = []
+    const seen = new Set<string>()
 
     Object.entries(CLEAN_MODULE_CATEGORIES).forEach(([catKey, catData]) => {
       if (selectedCategory !== "all" && selectedCategory !== catKey) return
 
       const matchingModules = catData.modules.filter(m => {
+        if (!allowed.has(m.key)) return false
+        seen.add(m.key)
         if (!searchLower) return true
         return (
           m.name.toLowerCase().includes(searchLower) ||
@@ -485,8 +495,19 @@ export default function PermissionsMain() {
       }
     })
 
+    // Modules present in SQL but not yet in CLEAN_MODULE_CATEGORIES
+    if (selectedCategory === "all" || selectedCategory === "other") {
+      const extras = configurableModules
+        .filter((name) => !seen.has(name))
+        .filter((name) => !searchLower || name.toLowerCase().includes(searchLower))
+        .map((name) => ({ key: name, name, description: "Module from SQL catalog" }))
+      if (extras.length > 0) {
+        result.push({ key: "other", label: "Other Modules", modules: extras })
+      }
+    }
+
     return result
-  }, [selectedCategory, searchQuery])
+  }, [selectedCategory, searchQuery, configurableModules])
 
   // Count active permissions currently checked in matrix
   const currentTotalChecked = React.useMemo(() => {
@@ -513,7 +534,7 @@ export default function PermissionsMain() {
   }, [visibleUsersList, userPickerSearch])
 
   
-  __ctrl = { currentUser, activeCompanyId, activeBranchId, companies, branches, roleActionPermissions, userActionPermissions, setRoleAllModuleActions, setUserAllModuleActions, fetchRolePermissions, fetchUserPermissions, activeTab, setActiveTab, customRoles, setCustomRoles, usersList, setUsersList, selectedRole, setSelectedRole, selectedUserId, setSelectedUserId, permissionMatrix, setPermissionMatrix, userPermissionMatrix, setUserPermissionMatrix, isLoadingMatrix, setIsLoadingMatrix, isSaving, setIsSaving, selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, isUserPickerOpen, setIsUserPickerOpen, userPickerSearch, setUserPickerSearch, userPickerRef, isRoleModalOpen, setIsRoleModalOpen, editingRole, setEditingRole, deleteConfirm, setDeleteConfirm, formName, setFormName, formDescription, setFormDescription, loadRoles, loadUsersList, visibleUsersList, handlePermissionToggle, handleUserPermissionToggle, handleToggleRow, handleToggleCategory, handleSetTemplate, handleSaveRolePermissions, handleSaveUserPermissions, handleResetUserToRoleDefaults, visibleCategories, currentTotalChecked, selectedUserData, filteredPickerUsers };
+  __ctrl = { currentUser, activeCompanyId, activeBranchId, companies, branches, roleActionPermissions, userActionPermissions, setRoleAllModuleActions, setUserAllModuleActions, fetchRolePermissions, fetchUserPermissions, activeTab, setActiveTab, customRoles, setCustomRoles, usersList, setUsersList, selectedRole, setSelectedRole, selectedUserId, setSelectedUserId, permissionMatrix, setPermissionMatrix, userPermissionMatrix, setUserPermissionMatrix, isLoadingMatrix, setIsLoadingMatrix, isSaving, setIsSaving, selectedCategory, setSelectedCategory, searchQuery, setSearchQuery, isUserPickerOpen, setIsUserPickerOpen, userPickerSearch, setUserPickerSearch, userPickerRef, isRoleModalOpen, setIsRoleModalOpen, editingRole, setEditingRole, deleteConfirm, setDeleteConfirm, formName, setFormName, formDescription, setFormDescription, loadRoles, loadUsersList, visibleUsersList, handlePermissionToggle, handleUserPermissionToggle, handleToggleRow, handleToggleCategory, handleSetTemplate, handleSaveRolePermissions, handleSaveUserPermissions, handleResetUserToRoleDefaults, visibleCategories, currentTotalChecked, selectedUserData, filteredPickerUsers, configurableModules, modulesSource };
   __ctrlRef.current = __ctrl;
 return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="space-y-6 max-w-[1600px] mx-auto p-4 sm:p-6">

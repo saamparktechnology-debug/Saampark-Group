@@ -122,6 +122,17 @@ const subBranchModel = {
       placeholders.push('?');
       values.push(cleanBranchId);
     }
+    // Keep parentBranchId in sync with branch_id so navbar/scope lookups work
+    if (existingCols.includes('parentBranchId')) {
+      const parentIdx = fields.indexOf('parentBranchId');
+      if (parentIdx === -1) {
+        fields.push('parentBranchId');
+        placeholders.push('?');
+        values.push(cleanBranchId);
+      } else if (values[parentIdx] == null || values[parentIdx] === '') {
+        values[parentIdx] = cleanBranchId;
+      }
+    }
     if (!fields.includes('status') && existingCols.includes('status')) {
       fields.push('status');
       placeholders.push('?');

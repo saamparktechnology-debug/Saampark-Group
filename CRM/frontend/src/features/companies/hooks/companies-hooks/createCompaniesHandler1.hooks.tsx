@@ -29,22 +29,90 @@ export function createCompaniesHandler1(getCtrl: () => any) {
     if (!finalBrand.trim() && !finalName.trim()) return
     setSaving(true)
     try {
-      const targetId = (editingCompany as any)?.numeric_id || editingCompany?.id || editingCompany?.slug || "1"
-      const compKey = editingCompany ? (editingCompany.slug || String(editingCompany.id)) : "tech"
-      const isConsultancy = isMatchingCompany(editingCompany, "consultancy") || String(targetId) === "2" || compKey === "consultancy" || String(companyForm.division_name || "").toLowerCase().includes("consult") || String(companyForm.name || "").toLowerCase().includes("consult")
-      const isTech = isMatchingCompany(editingCompany, "tech") || String(targetId) === "1" || compKey === "tech" || String(companyForm.division_name || "").toLowerCase().includes("tech") || String(companyForm.name || "").toLowerCase().includes("tech")
-      const finalCanonicalSlug = isConsultancy ? "consultancy" : (isTech ? "tech" : ((companyForm.slug || "").trim() || generateSlug(finalBrand.trim() || finalName.trim())))
-      const resolvedCurrency = (CURRENCIES.find(c => c.code === companyForm.currency)?.symbol) || "₹"
+      const isNewCompany = !editingCompany
+      const slugFromForm =
+        (companyForm.slug || "").trim() ||
+        generateSlug(finalBrand.trim() || finalName.trim())
+
+      let finalCanonicalSlug: string
+      let isConsultancy: boolean
+      let isTech: boolean
+      let targetId: string | number | null
+      const compKey = editingCompany
+        ? String(editingCompany.slug || editingCompany.id || "")
+        : slugFromForm
+
+      if (isNewCompany) {
+        isConsultancy = slugFromForm === "consultancy"
+        isTech = slugFromForm === "tech"
+        finalCanonicalSlug = isConsultancy ? "consultancy" : isTech ? "tech" : slugFromForm
+        targetId = null
+      } else {
+        targetId =
+          (editingCompany as any)?.numeric_id ||
+          editingCompany?.id ||
+          editingCompany?.slug ||
+          "1"
+        isConsultancy =
+          isMatchingCompany(editingCompany, "consultancy") ||
+          String(targetId) === "2" ||
+          compKey === "consultancy" ||
+          String(companyForm.division_name || "").toLowerCase().includes("consult") ||
+          String(companyForm.name || "").toLowerCase().includes("consult")
+        isTech =
+          isMatchingCompany(editingCompany, "tech") ||
+          String(targetId) === "1" ||
+          compKey === "tech" ||
+          String(companyForm.division_name || "").toLowerCase().includes("tech") ||
+          String(companyForm.name || "").toLowerCase().includes("tech")
+        finalCanonicalSlug = isConsultancy
+          ? "consultancy"
+          : isTech
+            ? "tech"
+            : slugFromForm
+      }
+      const resolvedCurrency =
+        companyForm.currency_symbol ||
+        (CURRENCIES.find((c) => c.code === companyForm.currency)?.symbol) ||
+        "₹"
+      const resolvedIndustry =
+        companyForm.industry === "Other" && String(companyForm.industry_custom || "").trim()
+          ? String(companyForm.industry_custom).trim()
+          : companyForm.industry || "Technology"
+      const resolvedDesignation =
+        companyForm.signatory_designation === "Other" &&
+        String(companyForm.signatory_designation_custom || "").trim()
+          ? String(companyForm.signatory_designation_custom).trim()
+          : companyForm.signatory_designation || ""
+
+      const {
+        industry_custom: _industryCustom,
+        signatory_designation_custom: _designationCustom,
+        enabled_modules: enabledModulesRaw,
+        ...companyFormRest
+      } = companyForm as any
+      const enabledModules: string[] = Array.isArray(enabledModulesRaw)
+        ? enabledModulesRaw.map((n: any) => String(n).trim()).filter(Boolean)
+        : []
 
       const payload = {
-        ...companyForm,
+        ...companyFormRest,
         id: finalCanonicalSlug,
-        numeric_id: isConsultancy ? 2 : (isTech ? 1 : Number(targetId) || 1),
+        numeric_id: isNewCompany
+          ? undefined
+          : isConsultancy
+            ? 2
+            : isTech
+              ? 1
+              : Number(targetId) || 1,
         brand_name: finalBrand,
         name: finalName,
+        industry: resolvedIndustry,
+        signatory_designation: resolvedDesignation,
         short_code: isConsultancy ? "SCS" : "STR",
         slug: finalCanonicalSlug,
         trademark_symbol: companyForm.trademark_symbol || "",
+        currency: companyForm.currency || "INR",
         currency_symbol: resolvedCurrency,
         logo: companyForm.logo_url || "",
         logo_url: companyForm.logo_url || "",
@@ -83,9 +151,47 @@ export function createCompaniesHandler1(getCtrl: () => any) {
         slug: (backendSaved as any).slug || finalCanonicalSlug,
       }
 
+      // Persist company-wise module enablement (SQL company_modules)
+      try {
+        const { PermissionService } = await import("@/services/permissionService")
+        const moduleKeys = [
+          (backendSaved as any).id,
+          (backendSaved as any).numeric_id,
+          savedCompany.slug,
+          finalCanonicalSlug,
+          targetId,
+        ]
+          .map((k) => (k == null || k === "" ? "" : String(k).trim()))
+          .filter(Boolean)
+        const uniqueModuleKeys = Array.from(new Set(moduleKeys))
+        for (const key of uniqueModuleKeys) {
+          await PermissionService.saveCompanyModules(key, enabledModules)
+        }
+        try {
+          const { usePermissionStore } = await import("@/store/usePermissionStore")
+          for (const key of uniqueModuleKeys) {
+            usePermissionStore.getState().setCompanyEnabledModules(key, enabledModules)
+          }
+          window.dispatchEvent(
+            new CustomEvent("saampark_company_modules_updated", {
+              detail: { companyId: uniqueModuleKeys[0], enabled: enabledModules },
+            }),
+          )
+        } catch {}
+      } catch (modErr) {
+        console.warn("Company modules save warning:", modErr)
+      }
+
       // 2. Update React & auth store state strictly with backend-returned data
       setCompanies(prev => {
-        const idx = prev.findIndex(c => isMatchingCompany(c, savedCompany.slug || savedCompany.id) || isMatchingCompany(c, compKey))
+        const idx = prev.findIndex(
+          (c) =>
+            isMatchingCompany(c, savedCompany.slug || savedCompany.id) ||
+            (compKey ? isMatchingCompany(c, compKey) : false) ||
+            (editingCompany
+              ? isMatchingCompany(c, editingCompany.slug || editingCompany.id)
+              : false),
+        )
         if (idx >= 0) {
           const next = [...prev]
           next[idx] = savedCompany

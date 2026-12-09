@@ -1,5 +1,6 @@
 const { successResponse, errorResponse } = require('../utils/apiResponse');
 const permissionModel = require('../models/permissionModel');
+const accessPermissionService = require('../services/accessPermissionService');
 
 const permissionController = {
   async getAllPermissions(req, res) {
@@ -11,7 +12,24 @@ const permissionController = {
 
   async getModules(req, res) {
     try {
-      const modules = await permissionModel.getModules();
+      // Prefer SQL modules catalog; fallback to distinct permission.module names
+      let modules = [];
+      try {
+        modules = await accessPermissionService.listModules({
+          includeInactive: String(req.query.includeInactive || '') === '1',
+        });
+      } catch (_) {
+        modules = [];
+      }
+      if (!modules.length) {
+        const names = await permissionModel.getModules();
+        modules = names.map((name, i) => ({
+          id: i + 1,
+          code: String(name).toLowerCase().replace(/\s+/g, '_'),
+          name,
+          is_active: 1,
+        }));
+      }
       return successResponse(res, 200, 'Modules fetched', modules);
     } catch (err) { return errorResponse(res, 500, err.message); }
   },
@@ -48,8 +66,24 @@ const permissionController = {
 
   async checkPermission(req, res) {
     try {
-      const { module, action } = req.query;
-      const granted = await permissionModel.checkPermission(req.user.id, req.user.role_id, module, action);
+      const { module, action, company_id, branch_id, sub_branch_id } = req.query;
+      let granted = false;
+      try {
+        granted = await accessPermissionService.can({
+          userId: req.user.id,
+          roleId: req.user.role_id,
+          module,
+          action: action || 'view',
+          companyId: company_id || req.headers['x-company-id'] || req.user?.company_id,
+          branchId: branch_id || req.headers['x-branch-id'] || req.user?.branch_id,
+          subBranchId:
+            sub_branch_id ||
+            req.headers['x-sub-branch-id'] ||
+            req.user?.sub_branch_id,
+        });
+      } catch (_) {
+        granted = await permissionModel.checkPermission(req.user.id, req.user.role_id, module, action);
+      }
       return successResponse(res, 200, 'Permission check', { granted });
     } catch (err) { return errorResponse(res, 500, err.message); }
   },
@@ -86,17 +120,92 @@ const permissionController = {
 };
 
 
-// ─── Matrix-format Permission Endpoints ──────────────────────────────────────
+// ─── Matrix-format Permission Endpoints (SQL primary, app_data dual-write) ────
+const companyModulesController = {
+  async getCompanyModules(req, res) {
+    try {
+      const companyId = req.params.companyId || req.headers['x-company-id'];
+      if (!companyId) return errorResponse(res, 400, 'companyId required');
+      const rows = await accessPermissionService.getCompanyModules(companyId);
+      return successResponse(res, 200, 'Company modules fetched', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+
+  async saveCompanyModules(req, res) {
+    try {
+      const companyId = req.params.companyId;
+      const enabled = req.body?.enabledModules || req.body?.modules || [];
+      if (!companyId) return errorResponse(res, 400, 'companyId required');
+      const rows = await accessPermissionService.saveCompanyModules(companyId, enabled);
+      return successResponse(res, 200, 'Company modules saved', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+
+  async getBranchModules(req, res) {
+    try {
+      const branchId = req.params.branchId || req.headers['x-branch-id'];
+      if (!branchId) return errorResponse(res, 400, 'branchId required');
+      const rows = await accessPermissionService.getBranchModules(branchId);
+      return successResponse(res, 200, 'Branch modules fetched', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+
+  async saveBranchModules(req, res) {
+    try {
+      const branchId = req.params.branchId;
+      const enabled = req.body?.enabledModules || req.body?.modules || [];
+      if (!branchId) return errorResponse(res, 400, 'branchId required');
+      const rows = await accessPermissionService.saveBranchModules(branchId, enabled);
+      return successResponse(res, 200, 'Branch modules saved', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+
+  async getSubBranchModules(req, res) {
+    try {
+      const subBranchId = req.params.subBranchId || req.headers['x-sub-branch-id'];
+      if (!subBranchId) return errorResponse(res, 400, 'subBranchId required');
+      const rows = await accessPermissionService.getSubBranchModules(subBranchId);
+      return successResponse(res, 200, 'Sub-branch modules fetched', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+
+  async saveSubBranchModules(req, res) {
+    try {
+      const subBranchId = req.params.subBranchId;
+      const enabled = req.body?.enabledModules || req.body?.modules || [];
+      if (!subBranchId) return errorResponse(res, 400, 'subBranchId required');
+      const rows = await accessPermissionService.saveSubBranchModules(subBranchId, enabled);
+      return successResponse(res, 200, 'Sub-branch modules saved', rows);
+    } catch (err) {
+      return errorResponse(res, 500, err.message);
+    }
+  },
+};
+
 const matrixController = {
   async getRoleMatrix(req, res) {
     try {
-      const pool = require('../config/db');
       const roleId = req.params.roleId;
+      const fromSql = await accessPermissionService.getRoleMatrixFromSql(roleId);
+      if (fromSql && Object.keys(fromSql).length > 0) {
+        return res.json({ status: 'success', data: fromSql, source: 'sql' });
+      }
+      const pool = require('../config/db');
       const key = `role_permissions_matrix_${String(roleId).toLowerCase().replace(/\s+/g, '_')}`;
       const [rows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = ?', [key]);
       if (rows.length > 0) {
         const parsed = JSON.parse(rows[0].data_json);
-        return res.json({ status: 'success', data: parsed });
+        return res.json({ status: 'success', data: parsed, source: 'app_data' });
       }
       return res.json({ status: 'success', data: null });
     } catch (err) {
@@ -106,57 +215,21 @@ const matrixController = {
 
   async saveRoleMatrix(req, res) {
     try {
-      const pool = require('../config/db');
       const roleId = req.params.roleId;
       const { matrix } = req.body;
       if (!matrix || typeof matrix !== 'object') {
         return res.status(400).json({ status: 'error', message: 'matrix object required' });
       }
+
+      const saved = await accessPermissionService.saveRoleMatrixToSql(roleId, matrix);
       const key = `role_permissions_matrix_${String(roleId).toLowerCase().replace(/\s+/g, '_')}`;
-      const dataJson = JSON.stringify(matrix);
-      await pool.execute(
-        `INSERT INTO app_data (module_key, data_json) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-        [key, dataJson]
-      );
+      await accessPermissionService.dualWriteAppData(key, matrix);
 
-      // Map role to numeric role_id
-      let numRoleId = null;
-      const rLower = String(roleId).toLowerCase().trim();
-      if (rLower === '1' || rLower.includes('super')) numRoleId = 1;
-      else if (rLower === '2' || rLower.includes('admin')) numRoleId = 2;
-      else if (rLower === '3' || rLower.includes('team')) numRoleId = 3;
-      else if (rLower === '4' || rLower.includes('client')) numRoleId = 4;
-
-      if (numRoleId) {
-        // Sync into role_permissions table
-        const [allPerms] = await pool.execute('SELECT id, module, action FROM permissions');
-        const permMap = new Map();
-        for (const p of allPerms) {
-          permMap.set(`${p.module.toLowerCase()}::${p.action.toLowerCase()}`, p.id);
-        }
-
-        const grantedPermIds = [];
-        for (const [mod, actions] of Object.entries(matrix)) {
-          if (actions && typeof actions === 'object') {
-            for (const [act, val] of Object.entries(actions)) {
-              if (val) {
-                const pid = permMap.get(`${mod.toLowerCase()}::${act.toLowerCase()}`);
-                if (pid) grantedPermIds.push(pid);
-              }
-            }
-          }
-        }
-
-        if (grantedPermIds.length > 0) {
-          await pool.execute('DELETE FROM role_permissions WHERE role_id = ?', [numRoleId]);
-          // Batch insert
-          const values = grantedPermIds.map(id => `(${numRoleId}, ${id}, 1)`).join(',');
-          await pool.execute(`INSERT IGNORE INTO role_permissions (role_id, permission_id, granted) VALUES ${values}`);
-        }
-      }
-
-      return res.json({ status: 'success', message: 'Role matrix saved and synced to database' });
+      return res.json({
+        status: 'success',
+        message: 'Role matrix saved to SQL (and mirrored to app_data)',
+        data: saved,
+      });
     } catch (err) {
       return res.status(500).json({ status: 'error', message: err.message });
     }
@@ -164,16 +237,20 @@ const matrixController = {
 
   async getUserMatrix(req, res) {
     try {
-      const pool = require('../config/db');
       const userId = req.params.userId;
+      const fromSql = await accessPermissionService.getUserMatrixFromSql(userId);
+      if (fromSql && Object.keys(fromSql).length > 0) {
+        return res.json({ status: 'success', data: fromSql, source: 'sql' });
+      }
+
+      const pool = require('../config/db');
       const key = `user_permissions_matrix_${String(userId).toLowerCase().replace(/\s+|@/g, '_')}`;
       let [rows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = ?', [key]);
       if (rows.length > 0 && rows[0].data_json) {
         const parsed = JSON.parse(rows[0].data_json);
-        return res.json({ status: 'success', data: parsed });
+        return res.json({ status: 'success', data: parsed, source: 'app_data' });
       }
 
-      // Check if user has an email or alt id in `users` table
       try {
         const isNum = /^\d+$/.test(String(userId).trim());
         const [users] = isNum
@@ -181,12 +258,16 @@ const matrixController = {
           : await pool.execute('SELECT id, email FROM users WHERE email = ?', [String(userId)]);
         if (users.length > 0) {
           const u = users[0];
+          const sqlMatrix = await accessPermissionService.getUserMatrixFromSql(u.id);
+          if (sqlMatrix && Object.keys(sqlMatrix).length > 0) {
+            return res.json({ status: 'success', data: sqlMatrix, source: 'sql' });
+          }
           const kId = `user_permissions_matrix_${String(u.id).toLowerCase().replace(/\s+|@/g, '_')}`;
           const kEmail = `user_permissions_matrix_${String(u.email || '').toLowerCase().replace(/\s+|@/g, '_')}`;
           const [altRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key IN (?, ?)', [kId, kEmail]);
           if (altRows.length > 0 && altRows[0].data_json) {
             const parsed = JSON.parse(altRows[0].data_json);
-            return res.json({ status: 'success', data: parsed });
+            return res.json({ status: 'success', data: parsed, source: 'app_data' });
           }
         }
       } catch {}
@@ -199,76 +280,30 @@ const matrixController = {
 
   async saveUserMatrix(req, res) {
     try {
-      const pool = require('../config/db');
       const userId = req.params.userId;
       const { matrix } = req.body;
       if (!matrix || typeof matrix !== 'object') {
         return res.status(400).json({ status: 'error', message: 'matrix object required' });
       }
-      const key = `user_permissions_matrix_${String(userId).toLowerCase().replace(/\s+|@/g, '_')}`;
-      const dataJson = JSON.stringify(matrix);
-      await pool.execute(
-        `INSERT INTO app_data (module_key, data_json) VALUES (?, ?)
-         ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-        [key, dataJson]
-      );
 
-      // Find user to also save counterpart key (id and email)
+      const saved = await accessPermissionService.saveUserMatrixToSql(userId, matrix);
+      const key = `user_permissions_matrix_${String(saved.userId).toLowerCase().replace(/\s+|@/g, '_')}`;
+      await accessPermissionService.dualWriteAppData(key, matrix);
+
       try {
-        const isNum = /^\d+$/.test(String(userId).trim());
-        const [users] = isNum
-          ? await pool.execute('SELECT id, email FROM users WHERE id = ? OR email = ?', [Number(userId), String(userId)])
-          : await pool.execute('SELECT id, email FROM users WHERE email = ?', [String(userId)]);
-        if (users.length > 0) {
-          const u = users[0];
-          const kId = `user_permissions_matrix_${String(u.id).toLowerCase().replace(/\s+|@/g, '_')}`;
-          const kEmail = `user_permissions_matrix_${String(u.email || '').toLowerCase().replace(/\s+|@/g, '_')}`;
-          
-          if (kId !== key) {
-            await pool.execute(
-              `INSERT INTO app_data (module_key, data_json) VALUES (?, ?)
-               ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-              [kId, dataJson]
-            );
-          }
-          if (kEmail !== key && u.email) {
-            await pool.execute(
-              `INSERT INTO app_data (module_key, data_json) VALUES (?, ?)
-               ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-              [kEmail, dataJson]
-            );
-          }
-
-          const numericUserId = u.id;
-          const [allPerms] = await pool.execute('SELECT id, module, action FROM permissions');
-          const permMap = new Map();
-          for (const p of allPerms) {
-            permMap.set(`${p.module.toLowerCase()}::${p.action.toLowerCase()}`, p.id);
-          }
-
-          const grantedPermIds = [];
-          for (const [mod, actions] of Object.entries(matrix)) {
-            if (actions && typeof actions === 'object') {
-              for (const [act, val] of Object.entries(actions)) {
-                if (val) {
-                  const pid = permMap.get(`${mod.toLowerCase()}::${act.toLowerCase()}`);
-                  if (pid) grantedPermIds.push(pid);
-                }
-              }
-            }
-          }
-
-          if (grantedPermIds.length > 0) {
-            await pool.execute('DELETE FROM user_permissions WHERE user_id = ?', [numericUserId]);
-            const values = grantedPermIds.map(id => `(${numericUserId}, ${id}, 1)`).join(',');
-            await pool.execute(`INSERT IGNORE INTO user_permissions (user_id, permission_id, granted) VALUES ${values}`);
-          }
+        const pool = require('../config/db');
+        const [users] = await pool.execute('SELECT id, email FROM users WHERE id = ?', [saved.userId]);
+        if (users[0]?.email) {
+          const kEmail = `user_permissions_matrix_${String(users[0].email).toLowerCase().replace(/\s+|@/g, '_')}`;
+          await accessPermissionService.dualWriteAppData(kEmail, matrix);
         }
-      } catch (innerErr) {
-        console.warn('saveUserMatrix sync warning:', innerErr.message);
-      }
+      } catch {}
 
-      return res.json({ status: 'success', message: 'User matrix saved and synced to database' });
+      return res.json({
+        status: 'success',
+        message: 'User matrix saved to SQL (and mirrored to app_data)',
+        data: saved,
+      });
     } catch (err) {
       return res.status(500).json({ status: 'error', message: err.message });
     }
@@ -276,6 +311,10 @@ const matrixController = {
 
   async getAllRoleMatrices(req, res) {
     try {
+      const fromSql = await accessPermissionService.getAllRoleMatricesFromSql();
+      if (fromSql && Object.keys(fromSql).length > 0) {
+        return res.json({ status: 'success', data: fromSql, source: 'sql' });
+      }
       const pool = require('../config/db');
       const [rows] = await pool.execute(
         "SELECT module_key, data_json FROM app_data WHERE module_key LIKE 'role_permissions_matrix_%'"
@@ -284,14 +323,15 @@ const matrixController = {
       for (const row of rows) {
         const rolePart = row.module_key.replace('role_permissions_matrix_', '');
         const roleName = rolePart === 'super_admin' ? 'Super Admin'
+          : rolePart === 'sub_branch_admin' ? 'Sub-Branch Admin'
           : rolePart.charAt(0).toUpperCase() + rolePart.slice(1);
         try { result[roleName] = JSON.parse(row.data_json); } catch {}
       }
-      return res.json({ status: 'success', data: result });
+      return res.json({ status: 'success', data: result, source: 'app_data' });
     } catch (err) {
       return res.status(500).json({ status: 'error', message: err.message });
     }
   },
 };
 
-module.exports = { permissionController, matrixController };
+module.exports = { permissionController, matrixController, companyModulesController };

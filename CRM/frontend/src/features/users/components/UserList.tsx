@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useMasterBundle } from "@/features/masters/hooks/useMasters"
 import { motion } from "framer-motion"
 import { Search, Filter, Shield, ShieldCheck, Edit2, Trash2, CheckCircle2, XCircle, Clock, Building2, Mail, Phone, Lock, MapPin } from "lucide-react"
 import { UserItem, UserRole, UserStatus } from "../types"
@@ -20,8 +21,10 @@ interface UserListProps {
 const ROLE_COLORS: Record<UserRole, string> = {
   "Super Admin": "bg-purple-500/10 text-purple-400 border-purple-500/20",
   "Admin": "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
+  "Sub-Branch Admin": "bg-teal-500/10 text-teal-500 border-teal-500/20",
   "Teams": "bg-blue-500/10 text-blue-400 border-blue-500/20",
   "Clients": "bg-amber-500/10 text-amber-400 border-amber-500/20",
+  Referer: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
 }
 
 const STATUS_ICONS: Record<UserStatus, React.ReactNode> = {
@@ -31,7 +34,31 @@ const STATUS_ICONS: Record<UserStatus, React.ReactNode> = {
 }
 
 export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUserModules, onViewOverview }: UserListProps) {
-  const { user: currentUser, companies } = useAuthStore()
+  const { data: masterBundle } = useMasterBundle()
+  const { user: currentUser, companies, activeCompanyId, activeBranchId, branches, subBranches } = useAuthStore()
+
+  const hideCompanyColumn = Boolean(
+    (activeCompanyId && activeCompanyId !== "all") ||
+      (activeBranchId && activeBranchId !== "all"),
+  )
+
+  const resolveBranchLabel = (u: UserItem) => {
+    if (u.branchName) return u.branchName
+    const bid = String(u.branchId || "").trim()
+    if (!bid) return null
+    const found = branches.find(
+      (b) => String(b.id).toLowerCase() === bid.toLowerCase() || String(b.name).toLowerCase() === bid.toLowerCase(),
+    )
+    return found?.name || `Branch (${bid})`
+  }
+
+  const resolveSubBranchLabel = (u: UserItem) => {
+    if (u.subBranchName) return u.subBranchName
+    const sid = String(u.subBranchId || "").trim()
+    if (!sid) return null
+    const found = subBranches.find((sb) => String(sb.id).toLowerCase() === sid.toLowerCase())
+    return found?.name || `Sub-Branch (${sid})`
+  }
   const { getModulesForUser, canPerformAction } = usePermissionStore()
 
   const isSuperAdmin = currentUser?.role === "Super Admin"
@@ -122,10 +149,9 @@ export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUser
               className="px-3 py-2 rounded-xl liquid-glass-input text-xs font-semibold focus:outline-hidden cursor-pointer"
             >
               <option value="All">All KYC</option>
-              <option value="Processing">Pending Approval ({pendingKycCount})</option>
-              <option value="Verified">Verified</option>
-              <option value="Rejected">Rejected</option>
-              <option value="Pending">Unsubmitted</option>
+                {(masterBundle?.options?.["order_status"] || []).map((opt) => (
+                  <option key={opt.id} value={opt.value}>{opt.label}</option>
+                ))}
             </select>
           </div>
 
@@ -137,10 +163,9 @@ export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUser
               className="px-3 py-2 rounded-xl liquid-glass-input text-xs font-semibold focus:outline-hidden cursor-pointer"
             >
               <option value="All">All Roles</option>
-              {isSuperAdmin && <option value="Super Admin">Super Admin</option>}
-              <option value="Admin">Admin</option>
-              <option value="Teams">Teams</option>
-              <option value="Clients">Clients</option>
+                {(masterBundle?.options?.["user_role"] || []).map((opt) => (
+                  <option key={opt.id} value={opt.value}>{opt.label}</option>
+                ))}
             </select>
           </div>
 
@@ -152,9 +177,9 @@ export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUser
               className="px-3 py-2 rounded-xl liquid-glass-input text-xs font-semibold focus:outline-hidden cursor-pointer"
             >
               <option value="All">All Statuses</option>
-              <option value="Active">Active</option>
-              <option value="Inactive">Inactive</option>
-              <option value="Pending">Pending</option>
+                {(masterBundle?.options?.["followup_status"] || []).map((opt) => (
+                  <option key={opt.id} value={opt.value}>{opt.label}</option>
+                ))}
             </select>
           </div>
         </div>
@@ -169,7 +194,7 @@ export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUser
                 <th className="py-3.5 px-4">User Identity</th>
                 <th className="py-3.5 px-4">Role & Access</th>
                 <th className="py-3.5 px-4">Module Permissions</th>
-                <th className="py-3.5 px-4">Entity Allocation</th>
+                <th className="py-3.5 px-4">{hideCompanyColumn ? "Branch & Sub-Branch" : "Entity Allocation"}</th>
                 <th className="py-3.5 px-4">Status</th>
                 <th className="py-3.5 px-4 text-right">Actions</th>
               </tr>
@@ -276,60 +301,81 @@ export function UserList({ users, onEdit, onToggleStatus, onDelete, onManageUser
                         )}
                       </td>
 
-                      {/* Company & Branch Badges */}
+                      {/* Company (global view) / Branch & Sub-Branch (scoped navbar) */}
                       <td className="py-3.5 px-4">
                         <div className="flex flex-col gap-1">
-                          {(() => {
-                            const rawCompList = (u.companyIds && u.companyIds.length > 0)
-                              ? u.companyIds
-                              : (u.companyId ? [u.companyId] : ["tech"])
+                          {!hideCompanyColumn &&
+                            (() => {
+                              const rawCompList =
+                                u.companyIds && u.companyIds.length > 0
+                                  ? u.companyIds
+                                  : u.companyId
+                                    ? [u.companyId]
+                                    : ["tech"]
 
-                            // Cleanly resolve to unique canonical set (at most 1 tech, 1 consultancy)
-                            const uniqueCanonicals = Array.from(new Set(rawCompList.map(id => {
-                              const s = String(id).toLowerCase().trim()
-                              return (s === "consultancy" || s === "2" || s.includes("consult")) ? "consultancy" : "tech"
-                            })))
+                              const uniqueCanonicals = Array.from(
+                                new Set(
+                                  rawCompList.map((id) => {
+                                    const s = String(id).toLowerCase().trim()
+                                    return s === "consultancy" || s === "2" || s.includes("consult")
+                                      ? "consultancy"
+                                      : "tech"
+                                  }),
+                                ),
+                              )
 
-                            if (uniqueCanonicals.length > 1) {
+                              if (uniqueCanonicals.length > 1) {
+                                return (
+                                  <div className="flex flex-wrap gap-1 max-w-[240px]">
+                                    {uniqueCanonicals.map((canonId) => {
+                                      const isConsult = canonId === "consultancy"
+                                      const fullName = isConsult
+                                        ? "SAAMPARK CONSULTANCY SERVICE"
+                                        : "SAAMPARK TECHNOLOGY"
+                                      const icon = isConsult ? "🏢" : "💻"
+                                      return (
+                                        <span
+                                          key={canonId}
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
+                                        >
+                                          <span>{icon}</span>
+                                          <span className="truncate max-w-[140px]">{fullName}</span>
+                                        </span>
+                                      )
+                                    })}
+                                  </div>
+                                )
+                              }
+
+                              const isConsult = uniqueCanonicals[0] === "consultancy"
+                              const displayName = isConsult
+                                ? "SAAMPARK CONSULTANCY SERVICE"
+                                : "SAAMPARK TECHNOLOGY"
+                              const icon = isConsult ? "🏢" : "💻"
+
                               return (
-                                <div className="flex flex-wrap gap-1 max-w-[240px]">
-                                  {uniqueCanonicals.map((canonId) => {
-                                    const isConsult = canonId === "consultancy"
-                                    const fullName = isConsult ? "SAAMPARK CONSULTANCY SERVICE" : "SAAMPARK TECHNOLOGY"
-                                    const icon = isConsult ? "🏢" : "💻"
-                                    return (
-                                      <span
-                                        key={canonId}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60"
-                                      >
-                                        <span>{icon}</span>
-                                        <span className="truncate max-w-[140px]">{fullName}</span>
-                                      </span>
-                                    )
-                                  })}
+                                <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 w-fit">
+                                  <span>{icon}</span>
+                                  <span className="truncate max-w-[180px]">{displayName}</span>
                                 </div>
                               )
-                            }
+                            })()}
 
-                            const isConsult = uniqueCanonicals[0] === "consultancy"
-                            const displayName = isConsult ? "SAAMPARK CONSULTANCY SERVICE" : "SAAMPARK TECHNOLOGY"
-                            const icon = isConsult ? "🏢" : "💻"
-
-                            return (
-                              <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60 w-fit">
-                                <span>{icon}</span>
-                                <span className="truncate max-w-[180px]">{displayName}</span>
-                              </div>
-                            )
-                          })()}
-                          
-                          {/* Branch Badge (only shown when assigned to a specific branch) */}
-                          {(u.branchName || u.branchId) && (
+                          {resolveBranchLabel(u) && (
                             <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-700 w-fit">
                               <MapPin size={10} className="text-amber-500 shrink-0" />
-                              <span>{u.branchName || `Branch (${u.branchId})`}</span>
+                              <span>{resolveBranchLabel(u)}</span>
                             </div>
                           )}
+
+                          {resolveSubBranchLabel(u) ? (
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-medium bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800/60 w-fit">
+                              <Building2 size={10} className="shrink-0" />
+                              <span>{resolveSubBranchLabel(u)}</span>
+                            </div>
+                          ) : hideCompanyColumn ? (
+                            <span className="text-[10px] text-muted-foreground italic">Branch HQ (no sub-branch)</span>
+                          ) : null}
 
                           {u.department && (
                             <span className="text-[10px] text-muted-foreground ml-0.5">{u.department}</span>

@@ -7,7 +7,7 @@ import { addProject } from "../service/projectService"
 import { getUsers } from "@/app/feature/users/service/userService"
 import { getClients } from "@/app/feature/clients/service/clientService"
 import { UserService } from "@/services/apiServices"
-import { useAuthStore, getSelectableCompanies } from "@/store/useAuthStore"
+import { useAuthStore, getSelectableCompanies, isMatchingCompany, getCanonicalCompanyId } from "@/store/useAuthStore"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 
 interface AddProjectModalProps {
@@ -19,8 +19,11 @@ interface AddProjectModalProps {
 export function AddProjectModal({ isOpen, onClose, onProjectAdded }: AddProjectModalProps) {
   const { user, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches, companies } = useAuthStore()
   const selectableCompanies = React.useMemo(() => {
-    return getSelectableCompanies(companies, activeCompanyId, user, branches)
-  }, [companies, activeCompanyId, user, branches])
+    // Super Admin: every company so project can be created/shifted across entities
+    const isSuper = user?.role === "Super Admin" || !!(user as any)?.isMaster
+    if (isSuper) return companies || []
+    return getSelectableCompanies(companies, "all", user, branches, subBranches)
+  }, [companies, user, branches, subBranches])
 
   const [selectedCompanyId, setSelectedCompanyId] = React.useState<string>(() => {
     if (activeCompanyId && activeCompanyId !== "all") return activeCompanyId
@@ -28,7 +31,10 @@ export function AddProjectModal({ isOpen, onClose, onProjectAdded }: AddProjectM
   })
 
   React.useEffect(() => {
-    if (selectableCompanies.length > 0 && !selectableCompanies.some(c => c.id === selectedCompanyId || c.slug === selectedCompanyId)) {
+    if (
+      selectableCompanies.length > 0 &&
+      !selectableCompanies.some((c) => isMatchingCompany(c, selectedCompanyId))
+    ) {
       setSelectedCompanyId(selectableCompanies[0].id || selectableCompanies[0].slug || "tech")
     }
   }, [selectableCompanies, selectedCompanyId])
@@ -41,11 +47,20 @@ export function AddProjectModal({ isOpen, onClose, onProjectAdded }: AddProjectM
     return (branches || []).filter((b: any) => {
       if (!b) return false
       if (!selectedCompanyId || selectedCompanyId === "all") return true
-      const bComp = String(b.companyId || b.company_id || "").toLowerCase().trim()
-      const selComp = String(selectedCompanyId).toLowerCase().trim()
-      return bComp === selComp || (selComp === "tech" && (bComp === "1" || !bComp)) || (selComp === "consultancy" && bComp === "2")
+      const raw = b.companyId || b.company_id
+      if (isMatchingCompany({ id: String(raw || ""), slug: String(raw || "") } as any, selectedCompanyId)) return true
+      const matched = (companies || []).find(
+        (c) =>
+          isMatchingCompany(c, raw) ||
+          String(c.id) === String(raw) ||
+          String((c as any).slug || "") === String(raw)
+      )
+      if (matched) return isMatchingCompany(matched, selectedCompanyId)
+      const branchCanon = getCanonicalCompanyId(String(raw || ""))
+      const targetCanon = getCanonicalCompanyId(selectedCompanyId)
+      return !!(branchCanon && targetCanon && branchCanon === targetCanon)
     })
-  }, [branches, selectedCompanyId])
+  }, [branches, selectedCompanyId, companies])
 
   const availableSubBranchesForBranch = React.useMemo(() => {
     if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []

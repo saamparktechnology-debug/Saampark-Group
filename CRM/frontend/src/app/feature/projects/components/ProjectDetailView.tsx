@@ -48,7 +48,7 @@ import {
 } from "lucide-react"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts"
 import { Project, ProjectMilestone, isMarketingProject } from "../types"
-import { addOrUpdateProjectMilestone } from "../service/projectService"
+import { addOrUpdateProjectMilestone, updateProject } from "../service/projectService"
 import { useAuthStore } from "@/store/useAuthStore"
 import { getUserAvatar } from "@/app/feature/users/service/userService"
 import { getInvoices, addInvoice, generateInvoiceNumber, updateInvoiceStatus, InvoiceItem, InvoiceStatus } from "@/app/feature/sales/invoices/service/invoiceService"
@@ -351,17 +351,12 @@ export function ProjectDetailView({
     setIsSavingMarketingPkg(true)
     try {
       const comp = selectedProject.companyId || "tech"
-      const allProjects = await fetchModuleDataFromDB<Project[]>("projects", [], comp).catch(() => [])
-      const updatedProject = {
-        ...selectedProject,
-        marketingPackage: updatedPkg,
-      }
-      const updatedList = allProjects.map(p => p.id === selectedProject.id ? updatedProject : p)
-      await saveModuleDataToDB("projects", updatedList, comp)
+      const updatedProject = await updateProject(
+        selectedProject.id,
+        { ...selectedProject, marketingPackage: updatedPkg },
+        comp
+      )
       onSelectProject(updatedProject)
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("saampark_data_synced"))
-      }
     } catch (err) {
       console.error("Failed to save marketing package:", err)
     } finally {

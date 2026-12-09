@@ -1,5 +1,6 @@
 const pool = require('../config/db');
 const { successResponse, errorResponse } = require('../utils/apiResponse');
+const { ROLE, roleNameFromId, roleIdFromBody, ensureSubBranchAdminRole } = require('../utils/userRoles');
 
 // Ensure required columns exist in users table (auto-migrate if missing on any domain / environment)
 async function ensureUsersColumns() {
@@ -14,6 +15,7 @@ async function ensureUsersColumns() {
   } catch {}
 }
 ensureUsersColumns();
+ensureSubBranchAdminRole(pool).catch(() => {});
 
 const COMP_ALIASES = {
   '1': 'tech',
@@ -100,13 +102,19 @@ const getAllUsers = async (req, res, next) => {
         query += ` AND (u.sub_branch_id = ? OR sb.name = ?)`;
         params.push(subBranchId, subBranchId);
       }
+    } else if (requester.role_id === ROLE.SUB_BRANCH_ADMIN) {
+      if (!requester.sub_branch_id) {
+        return errorResponse(res, 403, 'Sub-Branch Admin account has no sub-branch assigned.');
+      }
+      query += ` AND (u.sub_branch_id = ? OR sb.name = ?)`;
+      params.push(requester.sub_branch_id, requester.sub_branch_id);
     } else if (requester.role_id === 2 && requester.branch_id) {
-      // Branch Admin: locked strictly to their assigned branch!
+      // Branch Admin: entire branch; optional navbar sub-branch narrows the list
       query += ` AND u.branch_id = ?`;
       params.push(requester.branch_id);
       if (subBranchId && subBranchId !== 'all') {
-        query += ` AND u.sub_branch_id = ?`;
-        params.push(subBranchId);
+        query += ` AND (u.sub_branch_id = ? OR sb.name = ?)`;
+        params.push(subBranchId, subBranchId);
       }
     } else if (requester.role_id === 2) {
       // Company Admin (no specific branch assigned):
@@ -261,11 +269,7 @@ const updateUser = async (req, res, next) => {
     
     let roleIdVal = role_id ? parseInt(role_id, 10) : null;
     if (!roleIdVal && req.body.role) {
-      const rLower = String(req.body.role).toLowerCase();
-      if (rLower.includes('super')) roleIdVal = 1;
-      else if (rLower.includes('admin')) roleIdVal = 2;
-      else if (rLower.includes('client')) roleIdVal = 4;
-      else roleIdVal = 3;
+      roleIdVal = roleIdFromBody(req.body.role, null);
     }
 
     const newEmailVal = email ? email.toLowerCase().trim() : null;
@@ -299,10 +303,18 @@ const updateUser = async (req, res, next) => {
 
     // RBAC Hierarchy Enforcement:
     // Only a Super Admin can promote/assign Super Admin (1) or Admin (2)
-    if (roleIdVal === 1 || roleIdVal === 2) {
-      if (requester.role_id !== 1 && !isRootSuperAccount) {
+    if (roleIdVal === ROLE.SUPER_ADMIN || roleIdVal === ROLE.ADMIN) {
+      if (requester.role_id !== ROLE.SUPER_ADMIN && !isRootSuperAccount) {
         return errorResponse(res, 403, 'Access denied: Only a Super Admin can create or change a user role to Super Admin or Admin.');
       }
+    }
+    if (roleIdVal === ROLE.SUB_BRANCH_ADMIN) {
+      if (requester.role_id !== ROLE.SUPER_ADMIN && !(requester.role_id === ROLE.ADMIN && requester.branch_id)) {
+        return errorResponse(res, 403, 'Access denied: Only Super Admin or Branch Admin can assign Sub-Branch Admin.');
+      }
+    }
+    if (requester.role_id === ROLE.SUB_BRANCH_ADMIN) {
+      return errorResponse(res, 403, 'Access denied: Sub-Branch Admins cannot modify other user accounts.');
     }
 
     // Company Scoping for Admin:
@@ -408,145 +420,6 @@ const updateUser = async (req, res, next) => {
       }
     }
 
-    // Also sync updated user record & permissions into app_data JSON store
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      let currentUsers = [];
-      if (appDataRows.length > 0) {
-        try { currentUsers = JSON.parse(appDataRows[0].data_json) } catch {}
-      }
-      if (!Array.isArray(currentUsers)) currentUsers = [];
-
-      const lookupEmail = newEmailVal || targetEmail;
-      const [updatedUserRows] = await pool.execute(
-        'SELECT u.*, r.name as role_name FROM users u JOIN roles r ON u.role_id = r.id WHERE u.id = ? OR u.email = ? OR u.email = ? OR u.email = ?',
-        [id, lookupEmail, targetEmail, oldEmailVal || targetEmail]
-      ).catch(() => [[]]);
-
-      let effBranchId = branchIdVal !== undefined ? branchIdVal : (req.body.branch_id || req.body.branchId || undefined);
-      let effBranchName = req.body.branch_name || req.body.branchName;
-      if (effBranchId && !effBranchName) {
-        try {
-          const [bRows] = await pool.execute('SELECT name FROM branches WHERE id = ? OR LOWER(name) = LOWER(?)', [effBranchId, effBranchId]);
-          if (bRows.length > 0) effBranchName = bRows[0].name;
-        } catch {}
-      }
-      let effSubBranchId = subBranchIdVal !== undefined ? subBranchIdVal : (req.body.sub_branch_id || req.body.subBranchId || undefined);
-      let effSubBranchName = req.body.sub_branch_name || req.body.subBranchName;
-      if (effSubBranchId && !effSubBranchName) {
-        try {
-          const [sbRows] = await pool.execute('SELECT name FROM sub_branches WHERE id = ? OR LOWER(name) = LOWER(?)', [effSubBranchId, effSubBranchId]);
-          if (sbRows.length > 0) effSubBranchName = sbRows[0].name;
-        } catch {}
-      }
-
-      let updatedItem = null;
-
-      if (updatedUserRows.length > 0) {
-        const u = updatedUserRows[0];
-        const emailNorm = (u.email || '').toLowerCase().trim();
-        let permObj = null;
-        if (typeof u.permissions === 'string') {
-          try { permObj = JSON.parse(u.permissions); } catch {}
-        } else if (u.permissions && typeof u.permissions === 'object') {
-          permObj = u.permissions;
-        }
-
-        let parsedCompanyIds = [];
-        if (u.company_ids) {
-          try { parsedCompanyIds = JSON.parse(u.company_ids); } catch { parsedCompanyIds = [u.company_ids]; }
-        }
-        if (!Array.isArray(parsedCompanyIds) || parsedCompanyIds.length === 0) {
-          parsedCompanyIds = [u.company_id || 'tech'];
-        }
-
-        const effectiveAvatar = avatarVal || u.avatar_url || undefined;
-        effBranchId = branchIdVal !== undefined ? branchIdVal : (u.branch_id || effBranchId);
-        effSubBranchId = subBranchIdVal !== undefined ? subBranchIdVal : (u.sub_branch_id || effSubBranchId);
-
-        updatedItem = {
-          id: String(u.id),
-          name: u.full_name || u.email,
-          email: emailNorm,
-          username: u.username || (usernameVal !== undefined ? usernameVal : undefined),
-          role: u.role_name || (u.role_id === 1 ? 'Super Admin' : u.role_id === 2 ? 'Admin' : u.role_id === 4 ? 'Clients' : 'Teams'),
-          companyId: u.company_id || 'tech',
-          companyIds: parsedCompanyIds,
-          companyName: u.company_name || 'SAAMPARK Technology',
-          branchId: effBranchId || undefined,
-          branchName: effBranchName || undefined,
-          subBranchId: effSubBranchId || undefined,
-          subBranchName: effSubBranchName || undefined,
-          avatarUrl: effectiveAvatar,
-          avatar: effectiveAvatar,
-          status: u.status === 'inactive' ? 'Inactive' : 'Active',
-          department: u.department || 'General',
-          phone: u.phone || '',
-          permissions: permObj,
-          allowedModules: permObj?.allowedModules,
-          kycStatus: u.kyc_status || (kycStatusVal !== undefined ? kycStatusVal : undefined),
-          kycData: (() => {
-            try {
-              if (u.kyc_data) return typeof u.kyc_data === 'string' ? JSON.parse(u.kyc_data) : u.kyc_data;
-              if (kycDataVal) return typeof kycDataVal === 'string' ? JSON.parse(kycDataVal) : kycDataVal;
-            } catch {}
-            return undefined;
-          })(),
-        };
-      } else {
-        // Fallback for accounts tracked directly via app_data (e.g. system accounts with string IDs)
-        const targetIdStr = String(id).toLowerCase().trim();
-        const existingIdx = currentUsers.findIndex(cu => 
-          String(cu.id || '').toLowerCase().trim() === targetIdStr ||
-          (cu.email && cu.email.toLowerCase().trim() === targetEmail) ||
-          (oldEmailVal && cu.email && cu.email.toLowerCase().trim() === oldEmailVal)
-        );
-        const existingCu = existingIdx >= 0 ? currentUsers[existingIdx] : {};
-        updatedItem = {
-          ...existingCu,
-          id: id,
-          name: displayName || existingCu.name || targetEmail,
-          email: newEmailVal || targetEmail,
-          phone: phoneVal !== null ? phoneVal : (existingCu.phone || ''),
-          department: department !== undefined ? department : (existingCu.department || 'General'),
-          status: statusVal ? (statusVal === 'inactive' ? 'Inactive' : 'Active') : (existingCu.status || 'Active'),
-          role: req.body.role || existingCu.role || (roleIdVal === 1 ? 'Super Admin' : roleIdVal === 2 ? 'Admin' : 'Teams'),
-          companyId: company_id || existingCu.companyId || 'tech',
-          companyIds: compList || existingCu.companyIds || ['tech'],
-          branchId: effBranchId || existingCu.branchId,
-          branchName: effBranchName || existingCu.branchName,
-          subBranchId: effSubBranchId || existingCu.subBranchId,
-          subBranchName: effSubBranchName || existingCu.subBranchName,
-          avatarUrl: avatarVal || existingCu.avatarUrl,
-          avatar: avatarVal || existingCu.avatar,
-          kycStatus: kycStatusVal !== undefined ? kycStatusVal : existingCu.kycStatus,
-          kycData: kycDataVal !== undefined ? (typeof kycDataVal === 'string' ? JSON.parse(kycDataVal) : kycDataVal) : existingCu.kycData,
-        };
-      }
-
-      if (updatedItem) {
-        const emailNorm = (updatedItem.email || '').toLowerCase().trim();
-        const filteredUsers = currentUsers.filter((cu) => {
-          const cuEmail = (cu.email || '').toLowerCase().trim();
-          const cuId = String(cu.id || '').toLowerCase().trim();
-          if (cuId && cuId === String(id).toLowerCase().trim()) return false;
-          if (cuEmail === emailNorm) return false;
-          if (oldEmailVal && cuEmail === oldEmailVal) return false;
-          return true;
-        });
-
-        const newUsersList = [updatedItem, ...filteredUsers];
-
-        await pool.execute(
-          `INSERT INTO app_data (module_key, data_json) VALUES ('users', ?)
-           ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-          [JSON.stringify(newUsersList)]
-        );
-      }
-    } catch (appErr) {
-      console.warn('App data sync on updateUser warning:', appErr.message);
-    }
-
     return successResponse(res, 200, 'User updated successfully');
   } catch (error) {
     next(error);
@@ -581,29 +454,6 @@ const toggleUserStatus = async (req, res, next) => {
 
     let newStatus = targetUser.status === 'active' ? 'inactive' : 'active';
     await pool.execute('UPDATE users SET status = ?, updated_at = NOW() WHERE id = ?', [newStatus, targetUser.id]);
-
-    // Synchronize to app_data JSON users store
-    try {
-      const [appRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      if (appRows.length > 0 && appRows[0].data_json) {
-        let appUsers = JSON.parse(appRows[0].data_json);
-        if (Array.isArray(appUsers)) {
-          let appChanged = false;
-          appUsers.forEach(u => {
-            const uId = String(u.id || '').toLowerCase().trim();
-            const uEmail = (u.email || '').toLowerCase().trim();
-            const tEmail = (targetUser.email || '').toLowerCase().trim();
-            if (uId === String(targetUser.id) || uEmail === tEmail || (isSuper && uId === 'usr_root_super_admin')) {
-              u.status = newStatus === 'active' ? 'Active' : 'Inactive';
-              appChanged = true;
-            }
-          });
-          if (appChanged) {
-            await pool.execute('UPDATE app_data SET data_json = ?, updated_at = NOW() WHERE module_key = "users"', [JSON.stringify(appUsers)]);
-          }
-        }
-      }
-    } catch (e) {}
 
     return successResponse(res, 200, `User ${newStatus === 'active' ? 'activated' : 'deactivated'} successfully`, { status: newStatus });
   } catch (error) {
@@ -648,34 +498,6 @@ const deleteUser = async (req, res, next) => {
       [dbId || 0, idLower, emailNorm || idLower]
     );
 
-    // Actively purge user from all app_data storage keys
-    try {
-      const [appRows] = await pool.execute(
-        'SELECT id, module_key, data_json FROM app_data WHERE module_key = "users" OR module_key LIKE "users_%"'
-      );
-      for (const row of appRows) {
-        try {
-          const parsed = JSON.parse(row.data_json);
-          if (Array.isArray(parsed)) {
-            const cleaned = parsed.filter(u => {
-              if (!u) return false;
-              const uId = u.id !== undefined && u.id !== null ? String(u.id).toLowerCase().trim() : '';
-              const uEmail = u.email ? String(u.email).toLowerCase().trim() : '';
-              if (uId === idLower || (dbIdStr && uId === dbIdStr)) return false;
-              if (emailNorm && uEmail === emailNorm) return false;
-              if (idLower && (uId === idLower || uEmail === idLower)) return false;
-              return true;
-            });
-            if (cleaned.length !== parsed.length) {
-              await pool.execute('UPDATE app_data SET data_json = ?, updated_at = NOW() WHERE id = ?', [JSON.stringify(cleaned), row.id]);
-            }
-          }
-        } catch {}
-      }
-    } catch (purgeErr) {
-      console.warn('app_data user purge warning:', purgeErr);
-    }
-
     return successResponse(res, 200, 'User removed successfully');
   } catch (error) {
     next(error);
@@ -704,25 +526,26 @@ const createUser = async (req, res, next) => {
     const [existing] = await pool.execute('SELECT id, deleted_at FROM users WHERE email = ?', [normEmail]);
 
     // Map role string to ID if needed
-    let targetRoleId = 3;
-    if (role_id) {
-      targetRoleId = parseInt(role_id, 10);
-    } else if (role) {
-      const rLower = role.toLowerCase();
-      if (rLower.includes('super')) targetRoleId = 1;
-      else if (rLower.includes('admin')) targetRoleId = 2;
-      else if (rLower.includes('client')) targetRoleId = 4;
-      else targetRoleId = 3;
-    }
+    let targetRoleId = roleIdFromBody(role, role_id);
 
     const requester = await resolveRequester(req);
 
     // RBAC Hierarchy Enforcement:
     // Only Super Admin (1) can create or assign Super Admin accounts (1).
     // Admin (2) can create Admins (for their branch/company), Teams (3), and Clients (4).
-    if (targetRoleId === 1) {
-      if (requester.role_id !== 1) {
+    if (targetRoleId === ROLE.SUPER_ADMIN) {
+      if (requester.role_id !== ROLE.SUPER_ADMIN) {
         return errorResponse(res, 403, 'Access denied: Only a Super Admin can create or assign Super Admin accounts.');
+      }
+    }
+    if (targetRoleId === ROLE.ADMIN) {
+      if (requester.role_id !== ROLE.SUPER_ADMIN) {
+        return errorResponse(res, 403, 'Access denied: Only a Super Admin can create or assign Branch/Company Admin accounts.');
+      }
+    }
+    if (targetRoleId === ROLE.SUB_BRANCH_ADMIN) {
+      if (requester.role_id !== ROLE.SUPER_ADMIN && !(requester.role_id === ROLE.ADMIN && requester.branch_id)) {
+        return errorResponse(res, 403, 'Access denied: Only Super Admin or Branch Admin can assign Sub-Branch Admin.');
       }
     }
 
@@ -751,11 +574,23 @@ const createUser = async (req, res, next) => {
       effectiveBranchId = requester.branch_id;
     }
 
+    if (requester.role_id === ROLE.SUB_BRANCH_ADMIN) {
+      if (targetRoleId !== ROLE.TEAMS && targetRoleId !== ROLE.CLIENTS) {
+        return errorResponse(res, 403, 'Access denied: Sub-Branch Admins can only add Team or Client users.');
+      }
+      effectiveBranchId = requester.branch_id || effectiveBranchId;
+      effectiveSubBranchId = requester.sub_branch_id;
+    }
+
+    if (targetRoleId === ROLE.SUB_BRANCH_ADMIN && !effectiveSubBranchId) {
+      return errorResponse(res, 400, 'Sub-Branch Admin must have a sub_branch_id assigned.');
+    }
+
     const { hashPassword } = require('../utils/passwordHash');
     const hashedPassword = await hashPassword(password);
     const safePhone = phone ? String(phone).slice(0, 50) : null;
 
-    const roleName = targetRoleId === 1 ? 'Super Admin' : targetRoleId === 2 ? 'Admin' : targetRoleId === 4 ? 'Clients' : 'Teams';
+    const roleName = roleNameFromId(targetRoleId);
     const permStr = permissions ? (typeof permissions === 'string' ? permissions : JSON.stringify(permissions)) : null;
 
     // Multi-company handling
@@ -861,31 +696,6 @@ const createUser = async (req, res, next) => {
       permissions: permissions || null,
       allowedModules: permissions?.allowedModules,
     };
-
-    // Sync newly created user to app_data JSON store for real-time cross-browser hydration
-    try {
-      const [appDataRows] = await pool.execute('SELECT data_json FROM app_data WHERE module_key = "users"');
-      let currentUsers = [];
-      if (appDataRows.length > 0) {
-        try { currentUsers = JSON.parse(appDataRows[0].data_json) } catch {}
-      }
-      if (!Array.isArray(currentUsers)) currentUsers = [];
-
-      const existingIdx = currentUsers.findIndex((u) => (u.email || '').toLowerCase().trim() === normEmail);
-      if (existingIdx >= 0) {
-        currentUsers[existingIdx] = { ...currentUsers[existingIdx], ...newUserItem };
-      } else {
-        currentUsers.unshift(newUserItem);
-      }
-
-      await pool.execute(
-        `INSERT INTO app_data (module_key, data_json) VALUES ('users', ?)
-         ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
-        [JSON.stringify(currentUsers)]
-      );
-    } catch (appDataErr) {
-      console.warn('App data sync warning:', appDataErr.message);
-    }
 
     // Send Welcome Email with credentials ONLY for newly registered accounts (never for existing users)
     const compName = companyName || (compVal === 'digital' ? 'SAAMPARK Digital Marketing' : 'SAAMPARK Technology');

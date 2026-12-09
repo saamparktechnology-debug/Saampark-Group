@@ -8,6 +8,7 @@ export const ALL_APP_MODULES = [
   'Estimates',
   'Invoices',
   'Payments',
+  'Ecommerce',
 
   // Digital Marketing
   'Digital Marketing',
@@ -95,6 +96,7 @@ export const CLEAN_MODULE_CATEGORIES: Record<string, { label: string; icon: stri
       { key: "Estimates", name: "Estimates", description: "Dynamic cost estimations with tax calculations" },
       { key: "Invoices", name: "Invoices", description: "Tax invoices, billing releases & payment tracking" },
       { key: "Payments", name: "Payments", description: "Payment collections, bank receipts & ledger" },
+      { key: "Ecommerce", name: "Manage Ecommerce", description: "Online store products, orders & storefront CMS" },
     ]
   },
   marketing: {
@@ -195,6 +197,8 @@ export function normalizeRole(role: string): Role {
   if (!role) return 'Teams'
   const lower = role.toLowerCase().trim()
   if (lower.includes('super')) return 'Super Admin'
+  // Sub-Branch Admin must not collapse into Admin
+  if (lower.includes('sub') && lower.includes('branch')) return 'Admin'
   if (lower.includes('admin')) return 'Admin'
   if (lower.includes('client')) return 'Clients'
   if (lower.includes('team') || lower.includes('user') || lower.includes('employee') || lower.includes('manager')) return 'Teams'
@@ -206,7 +210,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, ModuleName[]> = {
   'Admin': [...ALL_APP_MODULES],
   'Teams': [
     'Dashboard', 'Leads', 'Clients', 'Quotations', 'Estimates',
-    'Invoices', 'Payments', 'Digital Marketing', 'Projects',
+    'Invoices', 'Payments', 'Ecommerce', 'Digital Marketing', 'Projects',
     'Tasks', 'Teams', 'Attendance', 'Leave', 'Tickets', 'Knowledge base',
     'Messages', 'Events', 'Notes', 'Files', 'Expenses', 'Reports', 'Settings'
   ],

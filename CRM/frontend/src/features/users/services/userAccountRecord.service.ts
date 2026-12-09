@@ -2,28 +2,60 @@ import { UserItem, UserRole } from "@/features/users/types"
 import { api } from "@/lib/api"
 import { usePermissionStore } from "@/store/usePermissionStore"
 import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
-import {
-  filterGlobalDeletedItems,
-  markGlobalItemDeleted,
-  isGlobalItemDeleted,
-  unmarkGlobalItemDeleted,
-  fetchModuleDataFromDB,
-  saveModuleDataToDB,
-  syncGlobalDeletedIds,
-  getLocalDeletedIds,
-} from "@/lib/storageSync"
+import { markGlobalItemDeleted, unmarkGlobalItemDeleted } from "@/lib/storageSync"
 import { recordActivityLog } from "@/services/activityLogService"
 
 import {
   invalidateUsersCache,
   isRootSuperAdminEmail,
-  DEFAULT_SYSTEM_ACCOUNTS,
   markUserAsDeleted,
   unmarkUserAsDeleted,
   generateCompanyEmployeeId,
   cascadeUserNameChange,
 } from "./userCacheAndCascade.service"
-import { saveUserAccounts, getStoredUserAccountsAsync } from "./userQuery.service"
+import { getStoredUserAccountsAsync } from "./userQuery.service"
+import { userRoleToId } from "./userRole.utils"
+
+async function persistUserToSql(account: UserItem, isNew: boolean, previousEmail?: string): Promise<void> {
+  const role_id = userRoleToId(account.role);
+  const payload: Record<string, unknown> = {
+    full_name: account.name,
+    name: account.name,
+    email: account.email,
+    username: account.username,
+    role_id,
+    role: account.role,
+    company_id: account.companyId || account.companyIds?.[0] || "tech",
+    company_ids: account.companyIds || (account.companyId ? [account.companyId] : ["tech"]),
+    branch_id: account.branchId ?? null,
+    branch_name: account.branchName ?? null,
+    sub_branch_id: account.subBranchId ?? null,
+    sub_branch_name: account.subBranchName ?? null,
+    department: account.department,
+    phone: account.phone,
+    status: account.status?.toLowerCase(),
+    avatar_url: account.avatarUrl || (account as { avatar?: string }).avatar,
+    permissions: (account as { permissions?: unknown }).permissions,
+    kyc_status: account.kycStatus,
+    kyc_data: account.kycData,
+  };
+  if (account.password?.trim()) payload.password = account.password.trim();
+  if (previousEmail) {
+    payload.old_email = previousEmail;
+    payload.oldEmail = previousEmail;
+  }
+
+  const hasSqlId = /^\d+$/.test(String(account.id || ""));
+  if (isNew && !hasSqlId) {
+    await api.post("/users", {
+      ...payload,
+      password: payload.password || "Password123",
+    });
+    return;
+  }
+  const target = hasSqlId ? account.id : account.email;
+  await api.put(`/users/${encodeURIComponent(String(target))}`, payload);
+}
 
 export async function recordUserAccountAsync(user: Partial<UserItem>, isNewRegistration = false): Promise<UserItem | null> {
   const normalizedEmail = (user.email || "").toLowerCase().trim();
@@ -39,7 +71,7 @@ export async function recordUserAccountAsync(user: Partial<UserItem>, isNewRegis
   let existing: UserItem | undefined = undefined;
 
   try {
-    const currentAccounts = await fetchModuleDataFromDB<UserItem[]>("users", DEFAULT_SYSTEM_ACCOUNTS, "all");
+    const currentAccounts = await getStoredUserAccountsAsync();
     existing = currentAccounts.find(
       (acc) =>
         (user.id && String(acc.id) === String(user.id)) ||
@@ -147,44 +179,15 @@ export async function recordUserAccountAsync(user: Partial<UserItem>, isNewRegis
 
     savedAccount = mergedAccount;
 
-    // Strict 1:1 Email Uniqueness: Remove all other rows matching this ID or this email or previous email
-    const cleaned = currentAccounts.filter((acc) => {
-      const accId = String(acc.id || "").toLowerCase().trim();
-      const targetId = String(user.id || "").toLowerCase().trim();
-      const accEmail = (acc.email || "").toLowerCase().trim();
-      if (targetId && accId === targetId) return false;
-      if (accEmail === normalizedEmail) return false;
-      if (prevEmailsList.includes(accEmail)) return false;
-      return true;
-    });
-
     if (prevName && prevName.trim() !== mergedAccount.name.trim()) {
       cascadeUserNameChange(prevName, normalizedEmail, mergedAccount.name).catch(() => {});
     }
 
-    const updatedList = [mergedAccount, ...cleaned];
-    await saveUserAccounts(updatedList);
-
-    // ── CRITICAL FIX: also clean old/new email from company-specific scopes ──
-    // getUsers() reads from "tech" and "digital" too; ghost records there cause duplicates.
-    const scopesToClean = ["tech", "consultancy", "digital"];
-    for (const scope of scopesToClean) {
-      try {
-        const scopeAccounts = await fetchModuleDataFromDB<UserItem[]>("users", [], scope);
-        if (!Array.isArray(scopeAccounts) || scopeAccounts.length === 0) continue;
-        const targetId = String(user.id || "").toLowerCase().trim();
-        const scopeCleaned = scopeAccounts.filter((acc) => {
-          const accId = String(acc.id || "").toLowerCase().trim();
-          const accEmail = (acc.email || "").toLowerCase().trim();
-          if (targetId && accId === targetId) return false;
-          if (accEmail === normalizedEmail) return false;
-          if (prevEmail && accEmail === prevEmail) return false;
-          return true;
-        });
-        if (scopeCleaned.length !== scopeAccounts.length) {
-          await saveModuleDataToDB("users", scopeCleaned, scope);
-        }
-      } catch {}
+    const alreadyOnSql = /^\d+$/.test(String(user.id || ""));
+  if (!(isNewRegistration && alreadyOnSql)) {
+      await persistUserToSql(mergedAccount, isNewRegistration && !existing, prevEmail || undefined).catch(
+        (err) => console.warn("persistUserToSql warning:", err)
+      );
     }
   } catch (err) {
     console.warn("recordUserAccountAsync error:", err);
@@ -280,35 +283,6 @@ export async function deleteUser(id: string, email?: string): Promise<boolean> {
     await api.delete(`/users/${encodeURIComponent(id)}`);
   } catch (err) {
     console.warn("Backend user delete API call warning:", err);
-  }
-
-  // 3. Remove user from app_data master list under 'all' company scope
-  const currentAccounts = await getStoredUserAccountsAsync();
-  const filtered = currentAccounts.filter((acc) => {
-    const accEmail = (acc.email || "").toLowerCase().trim();
-    const accId = String(acc.id || "").toLowerCase().trim();
-    const targetId = String(id).toLowerCase().trim();
-    return accId !== targetId && (!normEmail || accEmail !== normEmail);
-  });
-
-  await saveModuleDataToDB("users", filtered, "all");
-
-  // ── CRITICAL FIX: also remove from all company-specific scopes ──
-  const scopesToClean = ["tech", "digital", "infotech", "fashion", "consultancy", "jewellers"];
-  for (const scope of scopesToClean) {
-    try {
-      const scopeAccounts = await fetchModuleDataFromDB<any[]>("users", [], scope);
-      if (!Array.isArray(scopeAccounts) || scopeAccounts.length === 0) continue;
-      const targetId = String(id).toLowerCase().trim();
-      const scopeFiltered = scopeAccounts.filter((acc) => {
-        const accEmail = (acc.email || "").toLowerCase().trim();
-        const accId = String(acc.id || "").toLowerCase().trim();
-        return accId !== targetId && (!normEmail || accEmail !== normEmail);
-      });
-      if (scopeFiltered.length !== scopeAccounts.length) {
-        await saveModuleDataToDB("users", scopeFiltered, scope);
-      }
-    } catch {}
   }
 
   // Bust users cache so next read immediately sees the deletion

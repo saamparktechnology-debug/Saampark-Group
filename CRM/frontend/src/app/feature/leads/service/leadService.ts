@@ -1,6 +1,7 @@
 import { Lead } from "../types"
 import { api } from "@/lib/api"
 import { fetchModuleDataFromDB, saveModuleDataToDB, markGlobalItemDeleted, filterGlobalDeletedItems } from "@/lib/storageSync"
+import { fetchLeadsSql, upsertLeadSql, deleteLeadSql } from "@/lib/crmSqlApi"
 import { taskService } from "../../tasks/service/taskService"
 import { saveStoredClient, getClients } from "../../clients/service/clientService"
 import { recordUserAccount } from "../../users/service/userService"
@@ -231,10 +232,18 @@ export async function syncLeadReminderTask(lead: Lead): Promise<void> {
 export function normalizeCompanyId(comp?: string | null): string {
   if (!comp) return "tech"
   const s = String(comp).toLowerCase().trim()
+  if (s === "all") return "all"
   if (s === "consultancy" || s === "print" || s.includes("consult") || s === "2" || s.includes("print space")) {
     return "consultancy"
   }
-  return "tech"
+  if (s === "1" || s === "tech" || s === "saampark" || s.includes("research")) {
+    return "tech"
+  }
+  if (s === "4" || s.includes("sourav")) {
+    return "sourav-engineer-wala"
+  }
+  // Keep dynamic company slugs as-is (do not force everything to tech)
+  return s
 }
 
 export function isTeamMemberRole(userOrRole?: any): boolean {
@@ -354,11 +363,16 @@ export function isLeadAssignedToUser(lead: Lead, user: any): boolean {
 export const getLeads = async (companyId?: string): Promise<Lead[]> => {
   let targetComp = companyId
   let currentUser: any = null
+  let activeBranchId: string | undefined
+  let activeSubBranchId: string | undefined
   if (typeof window !== "undefined") {
     try {
       const { useAuthStore } = require("@/store/useAuthStore")
-      targetComp = targetComp || useAuthStore.getState().activeCompanyId || undefined
-      currentUser = useAuthStore.getState().user
+      const st = useAuthStore.getState()
+      targetComp = targetComp || st.activeCompanyId || undefined
+      currentUser = st.user
+      activeBranchId = st.activeBranchId || undefined
+      activeSubBranchId = st.activeSubBranchId || undefined
     } catch {}
   }
 
@@ -366,83 +380,64 @@ export const getLeads = async (companyId?: string): Promise<Lead[]> => {
   const effectiveComp = isTeam ? "all" : (targetComp || "all")
   let list: Lead[] = []
 
-  const knownCompanies = ["tech", "consultancy", "print", "saampark"]
-
-  if (effectiveComp === "all") {
-    const allData = await fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => [])
-    const map = new Map<string, Lead>()
-    for (const l of (Array.isArray(allData) ? allData : [])) {
-      if (l && l.id) {
-        map.set(String(l.id).toLowerCase().trim(), l)
-      }
+  // Prefer SQL table (company / branch / sub-branch scoped)
+  let sqlOk = false
+  try {
+    const scope: { companyId?: string; branchId?: string; subBranchId?: string } = {}
+    if (effectiveComp && effectiveComp !== "all") {
+      scope.companyId = normalizeCompanyId(effectiveComp)
     }
-    const results = await Promise.all(
-      knownCompanies.map(c => fetchModuleDataFromDB<Lead[]>("leads", [], c).catch(() => []))
-    )
-    for (let i = 0; i < results.length; i++) {
-      const items = Array.isArray(results[i]) ? results[i] : []
-      for (const l of items) {
-        if (l && l.id) {
-          const lId = String(l.id).toLowerCase().trim()
-          if (!map.has(lId)) {
-            map.set(lId, { ...l, companyId: normalizeCompanyId(l.companyId || knownCompanies[i]) })
+    // Non–super-admin: enforce branch / sub-branch from navbar when set
+    const role = String(currentUser?.role || "")
+    const isSuper = role === "Super Admin"
+    if (!isSuper && activeBranchId && activeBranchId !== "all") {
+      scope.branchId = activeBranchId
+    }
+    if (!isSuper && activeSubBranchId && activeSubBranchId !== "all") {
+      scope.subBranchId = activeSubBranchId
+    }
+    const sqlList = await fetchLeadsSql(scope)
+    list = (Array.isArray(sqlList) ? sqlList : []) as Lead[]
+    sqlOk = true
+  } catch (err) {
+    console.warn("[getLeads] SQL fetch failed, falling back to app_data:", err)
+  }
+
+  // Fallback to app_data only if SQL unavailable
+  if (!sqlOk) {
+    const knownCompanies = ["tech", "consultancy", "print", "saampark", "sourav-engineer-wala"]
+    if (effectiveComp === "all") {
+      const allData = await fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => [])
+      const map = new Map<string, Lead>()
+      for (const l of (Array.isArray(allData) ? allData : [])) {
+        if (l && l.id) map.set(String(l.id).toLowerCase().trim(), l)
+      }
+      const results = await Promise.all(
+        knownCompanies.map((c) => fetchModuleDataFromDB<Lead[]>("leads", [], c).catch(() => []))
+      )
+      for (let i = 0; i < results.length; i++) {
+        for (const l of (Array.isArray(results[i]) ? results[i] : [])) {
+          if (l && l.id) {
+            const lId = String(l.id).toLowerCase().trim()
+            if (!map.has(lId)) {
+              map.set(lId, { ...l, companyId: normalizeCompanyId(l.companyId || knownCompanies[i]) })
+            }
           }
         }
       }
-    }
-    list = Array.from(map.values())
-  } else {
-    const canonicalTarget = normalizeCompanyId(effectiveComp)
-    const toFetch = [canonicalTarget]
-    if (canonicalTarget === "consultancy") {
-      toFetch.push("print")
-    }
-    if (canonicalTarget === "tech") {
-      toFetch.push("saampark")
-    }
-
-    const [allData, ...scopedResults] = await Promise.all([
-      fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => []),
-      ...toFetch.map(c => fetchModuleDataFromDB<Lead[]>("leads", [], c).catch(() => []))
-    ])
-
-    const map = new Map<string, Lead>()
-    for (const res of scopedResults) {
-      for (const l of (Array.isArray(res) ? res : [])) {
-        if (l && l.id) {
-          map.set(String(l.id).toLowerCase().trim(), { ...l, companyId: canonicalTarget })
-        }
+      list = Array.from(map.values())
+    } else {
+      const canonicalTarget = normalizeCompanyId(effectiveComp)
+      const allData = await fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => [])
+      const scoped = await fetchModuleDataFromDB<Lead[]>("leads", [], canonicalTarget).catch(() => [])
+      const map = new Map<string, Lead>()
+      for (const l of [...(Array.isArray(scoped) ? scoped : []), ...(Array.isArray(allData) ? allData : [])]) {
+        if (!l?.id) continue
+        if (normalizeCompanyId(l.companyId || canonicalTarget) !== canonicalTarget) continue
+        map.set(String(l.id).toLowerCase().trim(), { ...l, companyId: canonicalTarget })
       }
+      list = Array.from(map.values())
     }
-
-    for (const l of (Array.isArray(allData) ? allData : [])) {
-      if (l && l.id && normalizeCompanyId(l.companyId) === canonicalTarget) {
-        const lId = String(l.id).toLowerCase().trim()
-        const existing = map.get(lId)
-        if (!existing) {
-          map.set(lId, { ...l, companyId: canonicalTarget })
-        } else {
-          map.set(lId, {
-            ...existing,
-            ...l,
-            companyId: canonicalTarget,
-            branchId: l.branchId !== undefined ? l.branchId : existing.branchId,
-            branchName: l.branchName !== undefined ? l.branchName : existing.branchName,
-            assignedBranchId: l.assignedBranchId !== undefined ? l.assignedBranchId : existing.assignedBranchId,
-            assignedBranchName: l.assignedBranchName !== undefined ? l.assignedBranchName : existing.assignedBranchName,
-            isLocked: l.isLocked !== undefined ? l.isLocked : existing.isLocked,
-            lockedReason: l.lockedReason !== undefined ? l.lockedReason : existing.lockedReason,
-            isExplicitlyUnlocked: (l as any).isExplicitlyUnlocked !== undefined ? (l as any).isExplicitlyUnlocked : (existing as any).isExplicitlyUnlocked,
-            unlockedByAdmin: (l as any).unlockedByAdmin !== undefined ? (l as any).unlockedByAdmin : (existing as any).unlockedByAdmin,
-            unlockedByClient: (l as any).unlockedByClient !== undefined ? (l as any).unlockedByClient : (existing as any).unlockedByClient,
-            unlockedBy: (l as any).unlockedBy !== undefined ? (l as any).unlockedBy : (existing as any).unlockedBy,
-            unlockedByRole: (l as any).unlockedByRole !== undefined ? (l as any).unlockedByRole : (existing as any).unlockedByRole,
-            unlockedAt: (l as any).unlockedAt !== undefined ? (l as any).unlockedAt : (existing as any).unlockedAt,
-          })
-        }
-      }
-    }
-    list = Array.from(map.values())
   }
 
   // Auto-lock leads if reminder date is overdue (locks at the end of the reminder date)
@@ -661,22 +656,29 @@ export const addLead = async (leadData: Omit<Lead, "id">, companyId?: string): P
     createdByRole: creatorRole,
   }
 
-  // Fast concurrent write to DB
-  const saveOps: Promise<any>[] = []
-  if (targetComp !== "all") {
+  // SQL source of truth (backend also dual-writes app_data)
+  try {
+    await upsertLeadSql({
+      ...newLead,
+      subBranchId: (newLead as any).subBranchId || authState?.activeSubBranchId || undefined,
+    })
+  } catch (err) {
+    console.warn("[addLead] SQL save failed, falling back to app_data:", err)
+    const saveOps: Promise<any>[] = []
+    if (targetComp !== "all") {
+      saveOps.push(
+        fetchModuleDataFromDB<Lead[]>("leads", [], targetComp)
+          .catch(() => [])
+          .then((current) => saveModuleDataToDB("leads", [newLead, ...current.filter((l) => l.id !== newId)], targetComp))
+      )
+    }
     saveOps.push(
-      fetchModuleDataFromDB<Lead[]>("leads", [], targetComp)
+      fetchModuleDataFromDB<Lead[]>("leads", [], "all")
         .catch(() => [])
-        .then((current) => saveModuleDataToDB("leads", [newLead, ...current.filter((l) => l.id !== newId)], targetComp))
+        .then((allCurrent) => saveModuleDataToDB("leads", [newLead, ...allCurrent.filter((l) => l.id !== newId)], "all"))
     )
+    await Promise.all(saveOps).catch(() => {})
   }
-  saveOps.push(
-    fetchModuleDataFromDB<Lead[]>("leads", [], "all")
-      .catch(() => [])
-      .then((allCurrent) => saveModuleDataToDB("leads", [newLead, ...allCurrent.filter((l) => l.id !== newId)], "all"))
-  )
-
-  await Promise.all(saveOps).catch(() => {})
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("saampark_leads_updated"))
@@ -840,24 +842,23 @@ export const updateLead = async (id: string, updates: Partial<Lead>, userRole?: 
     isExplicitlyUnlocked: nextIsExplicitlyUnlocked,
   }
 
-  // Fast concurrent write to DB: save to newCompanyId and 'all' in parallel
-  const updatePromises: Promise<any>[] = []
-
-  const updatedNew = [updatedLead, ...scopedList.filter(l => l.id !== id)]
-  updatePromises.push(saveModuleDataToDB("leads", updatedNew, newCompanyId))
-
-  const updatedAll = [updatedLead, ...allLeads.filter(l => l.id !== id)]
-  updatePromises.push(saveModuleDataToDB("leads", updatedAll, "all"))
-
-  if (newCompanyId !== oldCompanyId) {
-    const oldList = scopedList.filter(l => l.id !== id)
-    updatePromises.push(saveModuleDataToDB("leads", oldList, oldCompanyId))
+  // SQL source of truth (backend dual-writes app_data mirrors)
+  try {
+    await upsertLeadSql(updatedLead)
+  } catch (err) {
+    console.warn("[updateLead] SQL save failed, falling back to app_data:", err)
+    const updatePromises: Promise<any>[] = []
+    const updatedNew = [updatedLead, ...scopedList.filter((l) => l.id !== id)]
+    updatePromises.push(saveModuleDataToDB("leads", updatedNew, newCompanyId))
+    const updatedAll = [updatedLead, ...allLeads.filter((l) => l.id !== id)]
+    updatePromises.push(saveModuleDataToDB("leads", updatedAll, "all"))
+    if (newCompanyId !== oldCompanyId) {
+      updatePromises.push(saveModuleDataToDB("leads", scopedList.filter((l) => l.id !== id), oldCompanyId))
+    }
+    await Promise.all(updatePromises).catch((e) => {
+      console.warn("DB leads write error:", e)
+    })
   }
-
-  // Execute all DB partition saves concurrently
-  await Promise.all(updatePromises).catch((err) => {
-    console.warn("DB leads write error:", err)
-  })
 
   // Fire UI notifications immediately
   if (typeof window !== "undefined") {
@@ -920,20 +921,20 @@ export const updateLead = async (id: string, updates: Partial<Lead>, userRole?: 
 export const deleteLead = async (id: string, companyId?: string): Promise<boolean> => {
   await markGlobalItemDeleted(id, "leads")
   const targetComp = normalizeCompanyId(companyId)
-  
-  const [currentScoped, allCurrent] = await Promise.all([
-    fetchModuleDataFromDB<Lead[]>("leads", [], targetComp).catch(() => []),
-    fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => []),
-  ])
 
-  const target = currentScoped.find(l => l.id === id) || allCurrent.find(l => l.id === id)
-  const filteredScoped = currentScoped.filter((l) => l.id !== id)
-  const filteredAll = allCurrent.filter((l) => l.id !== id)
-
-  await Promise.all([
-    saveModuleDataToDB("leads", filteredScoped, targetComp),
-    saveModuleDataToDB("leads", filteredAll, "all"),
-  ]).catch(() => {})
+  try {
+    await deleteLeadSql(id)
+  } catch (err) {
+    console.warn("[deleteLead] SQL delete failed, falling back to app_data:", err)
+    const [currentScoped, allCurrent] = await Promise.all([
+      fetchModuleDataFromDB<Lead[]>("leads", [], targetComp).catch(() => []),
+      fetchModuleDataFromDB<Lead[]>("leads", [], "all").catch(() => []),
+    ])
+    await Promise.all([
+      saveModuleDataToDB("leads", currentScoped.filter((l) => l.id !== id), targetComp),
+      saveModuleDataToDB("leads", allCurrent.filter((l) => l.id !== id), "all"),
+    ]).catch(() => {})
+  }
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("saampark_leads_updated"))
@@ -945,10 +946,8 @@ export const deleteLead = async (id: string, companyId?: string): Promise<boolea
     type: "lead",
     module: "Leads",
     action: "Lead Deleted",
-    description: `Lead "${target?.name || id}" removed from the system`,
-    companyId: target?.companyId || targetComp,
-    branchId: target?.branchId,
-    branchName: target?.branchName,
+    description: `Lead "${id}" removed from the system`,
+    companyId: targetComp,
   }).catch(() => {})
 
   return true

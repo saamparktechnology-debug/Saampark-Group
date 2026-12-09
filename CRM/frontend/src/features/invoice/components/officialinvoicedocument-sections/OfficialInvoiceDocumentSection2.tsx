@@ -116,7 +116,7 @@ export function OfficialInvoiceDocumentSection2({ ctrl }: { ctrl: any }) {
                     </div>
                   )}
                   {hasAccountHolder && (
-                    <div className="flex justify-between items-center gap-1">
+                    <div className="flex justify-between items-start gap-2">
                       <span className="text-zinc-500 font-medium shrink-0">A/C Name:</span>
                       <EditableText
                         value={resolvedAccountHolder}
@@ -124,7 +124,7 @@ export function OfficialInvoiceDocumentSection2({ ctrl }: { ctrl: any }) {
                         interactive={interactive}
                         fieldKey="account_holder"
                         placeholder="A/C holder..."
-                        className="text-zinc-900 dark:text-zinc-100 font-bold truncate text-right flex-1"
+                        className="text-zinc-900 dark:text-zinc-100 font-bold text-right flex-1 whitespace-normal break-words leading-snug"
                       />
                     </div>
                   )}
@@ -232,6 +232,19 @@ export function OfficialInvoiceDocumentSection2({ ctrl }: { ctrl: any }) {
                 <EditableText value="Received Amount" interactive={interactive} />
                 <span className="font-mono">₹{safeFormatCurrency(parsedReceived)}</span>
               </div>
+
+              {Array.isArray((invoice as any).splitPayments) && (invoice as any).splitPayments.length > 0 && (
+                <div className="pl-2 py-1 space-y-0.5 border-l-2 border-emerald-200 dark:border-emerald-800 text-[9px] text-zinc-600 dark:text-zinc-400">
+                  {(invoice as any).splitPayments.map((sp: any, idx: number) => (
+                    <div key={sp.id || idx} className="flex justify-between">
+                      <span>
+                        • {sp.method || "Payment"}{sp.reference ? ` (${sp.reference})` : ""}
+                      </span>
+                      <span className="font-mono font-semibold">₹{safeFormatCurrency(Number(sp.amount) || 0)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="flex justify-between py-0.5 border-t border-zinc-200 dark:border-zinc-700 font-black text-[9.5px] text-rose-600 dark:text-rose-400">
                 <EditableText value="Current Balance (Total Due)" interactive={interactive} />

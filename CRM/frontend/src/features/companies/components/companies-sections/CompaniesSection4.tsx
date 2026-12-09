@@ -51,6 +51,15 @@ import {
 } from "@/features/companies/services/companyService";
 import { Company, Branch, SubBranch } from "@/features/companies/types";
 import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore";
+
+function useIsSuperAdminFromStore() {
+  const user = useAuthStore((s) => s.user);
+  return (
+    user?.role === "Super Admin" ||
+    (user as { role_id?: number })?.role_id === 1 ||
+    user?.email?.toLowerCase() === "saampark.official@gmail.com"
+  );
+}
 import {
   markGlobalItemDeleted,
   unmarkGlobalItemDeleted,
@@ -80,8 +89,11 @@ import {
   isBranchDeleted,
   SafeModalBoundary,
 } from "@/features/companies/components/companies-sections/CompaniesHelpers";
+import { useMasterBundle } from "@/features/masters/hooks/useMasters";
 
 export function CompaniesSection4({ ctrl }: { ctrl: any }) {
+  const { data: masterBundle } = useMasterBundle();
+  const industryOptions = masterBundle?.options?.industry || [];
   const {
     searchQuery,
     setSearchQuery,
@@ -104,8 +116,11 @@ export function CompaniesSection4({ ctrl }: { ctrl: any }) {
     openEditSubBranch,
     setSubBranchModalViewMode,
     isSuperAdmin,
+    openAddCompany,
     confirmDelete,
   } = ctrl;
+  const isSuperAdminFromStore = useIsSuperAdminFromStore();
+  const canAddCompany = Boolean(isSuperAdmin || isSuperAdminFromStore);
   return (
     <>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-4">
@@ -121,6 +136,16 @@ export function CompaniesSection4({ ctrl }: { ctrl: any }) {
             stamps, and percentage-share franchise sub-branches
           </p>
         </div>
+        {canAddCompany && (
+          <Button
+            type="button"
+            onClick={() => openAddCompany?.()}
+            className="shrink-0 gap-2 shadow-sm"
+          >
+            <Plus className="h-4 w-4" />
+            Add Company
+          </Button>
+        )}
       </div>
 
       {/* Filter Toolbar */}
@@ -140,9 +165,9 @@ export function CompaniesSection4({ ctrl }: { ctrl: any }) {
           className="px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary"
         >
           <option value="">All Industries</option>
-          {INDUSTRIES.map((ind) => (
-            <option key={ind} value={ind}>
-              {ind}
+          {industryOptions.map((opt) => (
+            <option key={opt.id} value={opt.value}>
+              {opt.label}
             </option>
           ))}
         </select>

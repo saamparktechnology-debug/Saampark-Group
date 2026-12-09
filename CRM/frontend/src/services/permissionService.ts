@@ -1,9 +1,25 @@
 import { api } from '@/lib/api'
 import { recordActivityLog } from './activityLogService'
 
+export type AccessModule = {
+  id: number
+  code: string
+  name: string
+  category?: string | null
+  description?: string | null
+  route?: string | null
+  sort_order?: number
+  is_active?: number | boolean
+}
+
 export const PermissionService = {
   getAll: async () => api.get('/access/permissions'),
-  getModules: async () => api.get('/access/modules'),
+  /** SQL modules catalog (falls back server-side if empty) */
+  getModules: async (): Promise<AccessModule[]> => {
+    const res = await api.get('/access/modules')
+    const data = (res as any)?.data?.data ?? (res as any)?.data ?? res
+    return Array.isArray(data) ? data : []
+  },
   checkPermission: async (module: string, action: string) => api.get(`/access/check?module=${module}&action=${action}`),
   getRolePermissions: async (roleId: string) => api.get(`/access/roles/${roleId}`),
   setRolePermissions: async (roleId: string, data: any) => {
@@ -86,6 +102,66 @@ export const PermissionService = {
       action: "User Permission Matrix Overridden",
       description: `Custom permissions override saved for user "${userId}"`,
       details: `Custom modules configured: ${Object.keys(matrix || {}).length} module(s)`
+    }).catch(() => {})
+    return res
+  },
+
+  getCompanyModules: async (companyId: string | number) => {
+    const res = await api.get(`/access/companies/${encodeURIComponent(String(companyId))}/modules`)
+    const data = (res as any)?.data?.data ?? (res as any)?.data ?? res
+    return Array.isArray(data) ? data : []
+  },
+  saveCompanyModules: async (companyId: string | number, enabledModules: string[]) => {
+    const res = await api.put(`/access/companies/${encodeURIComponent(String(companyId))}/modules`, {
+      enabledModules,
+    })
+    recordActivityLog({
+      type: "permission",
+      module: "Permissions",
+      action: "Company Modules Updated",
+      description: `Module enablement updated for company "${companyId}"`,
+      details: `Enabled: ${(enabledModules || []).length} module(s)`,
+    }).catch(() => {})
+    return res
+  },
+
+  getBranchModules: async (branchId: string | number) => {
+    const res = await api.get(`/access/branches/${encodeURIComponent(String(branchId))}/modules`)
+    const data = (res as any)?.data?.data ?? (res as any)?.data ?? res
+    return Array.isArray(data) ? data : []
+  },
+  saveBranchModules: async (branchId: string | number, enabledModules: string[]) => {
+    const res = await api.put(`/access/branches/${encodeURIComponent(String(branchId))}/modules`, {
+      enabledModules,
+    })
+    recordActivityLog({
+      type: "permission",
+      module: "Permissions",
+      action: "Branch Modules Updated",
+      description: `Module enablement updated for branch "${branchId}"`,
+      details: `Enabled: ${(enabledModules || []).length} module(s)`,
+    }).catch(() => {})
+    return res
+  },
+
+  getSubBranchModules: async (subBranchId: string | number) => {
+    const res = await api.get(
+      `/access/sub-branches/${encodeURIComponent(String(subBranchId))}/modules`,
+    )
+    const data = (res as any)?.data?.data ?? (res as any)?.data ?? res
+    return Array.isArray(data) ? data : []
+  },
+  saveSubBranchModules: async (subBranchId: string | number, enabledModules: string[]) => {
+    const res = await api.put(
+      `/access/sub-branches/${encodeURIComponent(String(subBranchId))}/modules`,
+      { enabledModules },
+    )
+    recordActivityLog({
+      type: "permission",
+      module: "Permissions",
+      action: "Sub-Branch Modules Updated",
+      description: `Module enablement updated for sub-branch "${subBranchId}"`,
+      details: `Enabled: ${(enabledModules || []).length} module(s)`,
     }).catch(() => {})
     return res
   },

@@ -26,12 +26,8 @@ import {
 import { useAuthStore } from "@/store/useAuthStore"
 import { PermissionService } from "@/services/permissionService"
 import { 
-  CONFIGURABLE_MODULES, 
-  CLEAN_MODULE_CATEGORIES,
-  ALL_ACTIONS,
   usePermissionStore, 
   ModuleActionFlags,
-  DEFAULT_ROLE_ACTION_PERMISSIONS
 } from "@/store/usePermissionStore"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 import { getUsers } from "@/features/users/services/userService"
@@ -40,7 +36,7 @@ import { type Tab, type CustomRole, ACTIONS, DEFAULT_ROLES_CONFIG } from "@/feat
 
 export function createPermissionsHandler1(getCtrl: () => any) {
   return (...__args: any[]) => {
-    const { selectedUserId, setIsSaving, userPermissionMatrix, usersList, setUserAllModuleActions, fetchUserPermissions } = getCtrl();
+    const { selectedUserId, setIsSaving, userPermissionMatrix, usersList, setUserAllModuleActions, fetchUserPermissions, configurableModules } = getCtrl();
     const __fn: any = async () => {
     if (!selectedUserId) return
     setIsSaving(true)
@@ -56,7 +52,10 @@ export function createPermissionsHandler1(getCtrl: () => any) {
         }
       })
 
-      const allowedModules = CONFIGURABLE_MODULES.filter(m => {
+      const moduleList: string[] = Array.isArray(configurableModules) && configurableModules.length
+        ? configurableModules
+        : Object.keys(typed)
+      const allowedModules = moduleList.filter(m => {
         const flags = typed[m]
         return flags && (flags.view || flags.add || flags.edit || flags.delete)
       })

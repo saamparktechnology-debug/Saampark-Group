@@ -56,7 +56,7 @@ export function createSuperAdminDashboardAction20(getCtrl: () => any) {
     const __fn: any = async () => {
     try {
       const [uList, pList, invList, ordList, tList, expList, actList, tcList] = await Promise.all([
-        fetchModuleDataFromDB<any[]>("users", [], "all").catch(() => []),
+        import("@/features/users/services/userService").then((m) => m.getUsers("all")).catch(() => []),
         getProjects("all").catch(() => []),
         getInvoices("all").catch(() => []),
         getOrders("all").catch(() => []),

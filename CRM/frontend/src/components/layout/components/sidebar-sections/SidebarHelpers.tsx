@@ -18,6 +18,7 @@ import {
   Folder,
   Clock,
   Settings,
+  Database,
   LayoutDashboard,
   KanbanSquare,
   CheckSquare,
@@ -68,6 +69,7 @@ import {
   ShieldCheck,
   Zap,
   LogOut,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUIStore } from "@/store/useUIStore";
@@ -166,6 +168,12 @@ export const ALL_NAV_ITEMS: NavItem[] = [
     name: "Digital Marketing",
     href: "/feature/marketing",
     icon: BarChart3,
+    subItems: [
+      { name: "Client Marketing Report", href: "/feature/marketing", icon: BarChart3 },
+      { name: "Marketing Plans & Retainers", href: "/feature/marketing/plans", icon: Sparkles },
+      { name: "Posts & Deliverables", href: "/feature/marketing/posts", icon: FileText },
+      { name: "Marketing Leads & Ads", href: "/feature/marketing/leads", icon: Target },
+    ],
   },
   {
     name: "Sales",
@@ -176,6 +184,16 @@ export const ALL_NAV_ITEMS: NavItem[] = [
       { name: "Estimates", href: "/feature/estimates", icon: Calculator },
       { name: "Invoices", href: "/feature/sales/invoices", icon: FileText },
       { name: "Payments", href: "/feature/sales/payments", icon: CreditCard },
+    ],
+  },
+  {
+    name: "Manage Ecommerce",
+    href: "/feature/ecommerce/products",
+    icon: ShoppingBag,
+    subItems: [
+      { name: "Manage Products", href: "/feature/ecommerce/products", icon: Package },
+      { name: "Manage Orders", href: "/feature/ecommerce/orders", icon: Boxes },
+      { name: "Manage Storefront", href: "/feature/ecommerce/storefront", icon: Warehouse },
     ],
   },
   { name: "Approvals", href: "/feature/approvals", icon: ShieldCheck },
@@ -236,7 +254,11 @@ export const ALL_NAV_ITEMS: NavItem[] = [
     icon: Settings,
     subItems: [
       { name: "General Settings", href: "/feature/settings", icon: Settings },
+      { name: "Master Data", href: "/feature/masters", icon: Database },
       { name: "Companies", href: "/feature/companies", icon: Building2 },
+      { name: "Company Modules", href: "/feature/company-modules", icon: Layers },
+      { name: "Branch Modules", href: "/feature/branch-modules", icon: GitBranch },
+      { name: "Sub-Branch Modules", href: "/feature/sub-branch-modules", icon: MapPin },
       { name: "Branches", href: "/feature/branches", icon: GitBranch },
       { name: "Departments", href: "/feature/departments", icon: Briefcase },
       { name: "Teams", href: "/feature/teams", icon: UserCheck },

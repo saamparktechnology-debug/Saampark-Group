@@ -79,6 +79,7 @@ import {
   isMatchingCompany,
 } from "@/store/useAuthStore";
 import { usePermissionStore } from "@/store/usePermissionStore";
+import { useSyncCompanyModules } from "@/features/company-modules/hooks/useSyncCompanyModules";
 import { SidebarSection1 } from "@/components/layout/components/sidebar-sections/SidebarSection1";
 
 import {
@@ -580,6 +581,9 @@ export function Sidebar() {
     companyEnabledModules,
   } = usePermissionStore();
 
+  // Keep sidebar in sync with SQL company_modules for the active company
+  useSyncCompanyModules();
+
   const [rawCounts, setRawCounts] = React.useState<Record<string, number>>({});
   const [visitedCounts, setVisitedCounts] = React.useState<
     Record<string, number>
@@ -692,6 +696,11 @@ export function Sidebar() {
     "Posts & Deliverables": "Digital Marketing",
     "Marketing Leads & Ads": "Digital Marketing",
     Sales: "Invoices",
+    "Manage Ecommerce": "Ecommerce",
+    Ecommerce: "Ecommerce",
+    "Manage Products": "Ecommerce",
+    "Manage Orders": "Ecommerce",
+    "Manage Storefront": "Ecommerce",
     Quotations: "Quotations",
     Estimates: "Estimates",
     Invoices: "Invoices",
@@ -713,6 +722,9 @@ export function Sidebar() {
     Reports: "Reports",
     Settings: "Settings",
     "General Settings": "Settings",
+    "Company Modules": "Companies",
+    "Branch Modules": "Branches",
+    "Sub-Branch Modules": "Branches",
     Approvals: "Approvals",
     "Activity Logs": "Activity Logs",
   };
@@ -728,6 +740,9 @@ export function Sidebar() {
     "Settings",
     "General Settings",
     "Permissions",
+    "Company Modules",
+    "Branch Modules",
+    "Sub-Branch Modules",
     "Departments",
     "Teams",
     "Activity Logs",
@@ -761,6 +776,10 @@ export function Sidebar() {
     userPermissions,
     rolePermissions,
     roleActionPermissions,
+    companyEnabledModules,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
   ]);
 
   const [isMobile, setIsMobile] = React.useState(false);
@@ -786,6 +805,7 @@ export function Sidebar() {
     CRM: false,
     "Digital Marketing": true,
     Sales: true,
+    "Manage Ecommerce": false,
     Subscriptions: false,
     "HR & Employees": false,
     Support: false,
@@ -798,6 +818,9 @@ export function Sidebar() {
     if (
       pathname.startsWith("/feature/settings") ||
       pathname.startsWith("/feature/companies") ||
+      pathname.startsWith("/feature/company-modules") ||
+      pathname.startsWith("/feature/branch-modules") ||
+      pathname.startsWith("/feature/sub-branch-modules") ||
       pathname.startsWith("/feature/branches") ||
       pathname.startsWith("/feature/permissions") ||
       pathname === "/feature/teams" ||
@@ -819,6 +842,9 @@ export function Sidebar() {
       pathname.startsWith("/feature/debit-notes")
     ) {
       setOpenSubmenus((prev) => ({ ...prev, Sales: true }));
+    }
+    if (pathname.startsWith("/feature/ecommerce")) {
+      setOpenSubmenus((prev) => ({ ...prev, "Manage Ecommerce": true }));
     }
     if (
       pathname.startsWith("/feature/subscriptions") ||
@@ -850,27 +876,13 @@ export function Sidebar() {
   };
 
   // Scoped URL generator for company + branch hierarchical routing
+  // In Next.js app directory all feature routes are mounted at /feature/*
+  // Company & branch scoping is managed dynamically in application state & storageSync
   const getScopedHref = React.useCallback(
     (baseHref: string) => {
-      if (!baseHref || !baseHref.startsWith("/feature/")) return baseHref;
-      if (
-        !activeCompanyId ||
-        activeCompanyId === "all" ||
-        activeCompanyId === "group"
-      ) {
-        return baseHref;
-      }
-      const cSlug = String(activeCompanyId).toLowerCase().includes("consult")
-        ? "saampark-consultancy"
-        : "saampark-technology";
-      const currentBranchObj = branches?.find((b) => b.id === activeBranchId);
-      const bSlug = currentBranchObj
-        ? currentBranchObj.code?.toLowerCase() ||
-          currentBranchObj.name?.toLowerCase().replace(/\s+/g, "-")
-        : "main";
-      return `/${cSlug}/${bSlug}${baseHref}`;
+      return baseHref || "";
     },
-    [activeCompanyId, activeBranchId, branches],
+    [],
   );
 
   // Sidebar visibility on mobile

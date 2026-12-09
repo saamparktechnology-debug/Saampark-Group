@@ -144,7 +144,7 @@ export function createCompaniesAction20(getCtrl: () => any) {
           fetchModuleDataFromDB<SubBranch[]>("sub_branches", [], "all").catch(
             () => [],
           ),
-          fetchModuleDataFromDB<any[]>("users", [], "all").catch(() => []),
+          import("@/features/users/services/userService").then((m) => m.getUsers("all")).catch(() => []),
         ]);
 
         const cleanUsers = (dbUsersList || []).filter(

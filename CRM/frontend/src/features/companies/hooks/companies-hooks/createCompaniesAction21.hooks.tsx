@@ -44,12 +44,32 @@ export function createCompaniesAction21(getCtrl: () => any) {
     setCompanyCustomStamps(Array.isArray(c.custom_stamps) ? c.custom_stamps : [])
     setCompanyZoom(c.zoom || 100)
     setPreviewInvoiceType(c.preview_invoice_type || "gst")
+    const knownIndustries = new Set([
+      "Technology", "Healthcare", "Finance", "Education", "Manufacturing",
+      "Retail", "Real Estate", "Consulting", "Media", "Engineering", "Other",
+    ])
+    const knownDesignations = new Set([
+      "Proprietor", "Founder", "Managing Director", "CEO", "Director",
+      "Manager", "Partner", "Authorized Signatory", "Other",
+    ])
+    const rawIndustry = c.industry || "Technology"
+    const industryIsCustom = rawIndustry && !knownIndustries.has(rawIndustry)
+    const rawDesignation = c.signatory_designation || "Managing Director"
+    const designationIsCustom = rawDesignation && !knownDesignations.has(rawDesignation)
+
     setCompanyForm({
       name: c.name || "", brand_name: c.brand_name || "", division_name: c.division_name || "", subtitle: c.subtitle || "", slug: c.slug || "", trademark_symbol: c.trademark_symbol || "",
-      industry: c.industry || "Technology", currency: c.currency || "INR", logo_url: c.logo_url || "",
+      industry: industryIsCustom ? "Other" : rawIndustry,
+      industry_custom: industryIsCustom ? rawIndustry : "",
+      currency: c.currency || "INR",
+      currency_symbol: (c as any).currency_symbol || "₹",
+      logo_url: c.logo_url || "",
       gstin: c.gstin || "", pan: c.pan || "", cin: c.cin || "", msme_reg: c.msme_reg || "",
       iso_certification: c.iso_certification ?? "An ISO 9001:2015 Certified Company",
-      signatory_name: c.signatory_name || "Authorized Signatory", signatory_designation: c.signatory_designation || "Managing Director", signature_image_url: c.signature_image_url || "", stamp_image_url: c.stamp_image_url || "",
+      signatory_name: c.signatory_name || "Authorized Signatory",
+      signatory_designation: designationIsCustom ? "Other" : rawDesignation,
+      signatory_designation_custom: designationIsCustom ? rawDesignation : "",
+      signature_image_url: c.signature_image_url || "", stamp_image_url: c.stamp_image_url || "",
       address: c.address || "", city: c.city || "", state: c.state || "", zip: c.zip || "", country: c.country || "India", phone: c.phone || "", email: c.email || "", website: c.website || "",
       bottom_footer_text: c.bottom_footer_text || "",
       bank_name: c.bank_name || "",
@@ -76,9 +96,42 @@ export function createCompaniesAction21(getCtrl: () => any) {
       terms_conditions: c.terms_conditions || c.terms || "1. All disputes subject to local jurisdiction only.\n2. Goods/Services once delivered are non-refundable.\n3. Disputed items must be notified within 7 business days.",
       invoice_notes: c.invoice_notes || c.notes || "Thank you for partnering with us. Please remit payment according to the stated terms.",
       quotation_notes: c.quotation_notes || "This quotation is valid for 30 calendar days from the date of issuance.",
-      status: c.status || "active"
+      status: c.status || "active",
+      enabled_modules: [] as string[],
     })
     setShowCompanyModal(true)
+
+    // Load company_modules from SQL (try numeric id then slug)
+    void (async () => {
+      try {
+        const { PermissionService } = await import("@/services/permissionService")
+        const keys = [
+          (c as any).numeric_id,
+          c.id,
+          c.slug,
+        ]
+          .map((k) => (k == null ? "" : String(k).trim()))
+          .filter(Boolean)
+        const uniqueKeys = Array.from(new Set(keys))
+        let enabled: string[] = []
+        for (const key of uniqueKeys) {
+          const rows = await PermissionService.getCompanyModules(key)
+          if (Array.isArray(rows) && rows.length > 0) {
+            enabled = rows
+              .filter((r: any) => Number(r.enabled) === 1 || r.enabled === true)
+              .map((r: any) => String(r.name || "").trim())
+              .filter(Boolean)
+            break
+          }
+        }
+        setCompanyForm((prev: any) => ({
+          ...prev,
+          enabled_modules: enabled,
+        }))
+      } catch (e) {
+        console.warn("Failed to load company modules", e)
+      }
+    })()
   };
     return __fn(...__args);
   };

@@ -5,7 +5,7 @@ import {
   X, Check, Bold, Italic, Underline, List, ListOrdered, Table, Link2, Code, Sparkles, 
   Minus, Maximize2, Users, UserCheck, Search, Percent, ExternalLink, Globe, GitBranch, 
   Server, Layers, Megaphone, Video, Image as ImageIcon, Calendar, MapPin, Receipt, 
-  RefreshCw, FileText, CheckCircle2, DollarSign, Clock
+  RefreshCw, FileText, CheckCircle2, DollarSign, Clock, Building
 } from "lucide-react"
 import { Project, ProjectMember, ProjectStatus, ProjectType, isMarketingProject } from "../types"
 import { updateProject } from "../service/projectService"
@@ -13,6 +13,12 @@ import { getInvoices, updateInvoice } from "@/app/feature/sales/invoices/service
 import { getUsers } from "@/app/feature/users/service/userService"
 import { UserService } from "@/services/apiServices"
 import { ProjectCompletionModal } from "./ProjectCompletionModal"
+import {
+  useAuthStore,
+  isMatchingCompany,
+  getSelectableCompanies,
+  getCanonicalCompanyId,
+} from "@/store/useAuthStore"
 
 interface EditProjectModalProps {
   isOpen: boolean
@@ -44,6 +50,117 @@ export function EditProjectModal({
   onClose,
   onProjectUpdated,
 }: EditProjectModalProps) {
+  const { user, companies, activeCompanyId, activeBranchId, branches, subBranches } = useAuthStore()
+  const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
+  const isBranchLocked = Boolean(user?.branchId && user?.role !== "Super Admin" && user?.role !== "Admin")
+
+  const selectableCompanies = React.useMemo(() => {
+    const isSuper = user?.role === "Super Admin" || !!(user as any)?.isMaster
+    const list = isSuper
+      ? (companies || [])
+      : getSelectableCompanies(companies, "all", user, branches, subBranches)
+    if (project?.companyId && !list.some((c) => isMatchingCompany(c, project.companyId))) {
+      const projectComp = companies?.find((c) => isMatchingCompany(c, project.companyId))
+      if (projectComp) return [projectComp, ...list]
+    }
+    return list
+  }, [companies, user, branches, subBranches, project?.companyId])
+
+  const [selectedCompanyId, setSelectedCompanyId] = React.useState<string>(
+    project?.companyId || activeCompanyId || user?.companyId || "tech"
+  )
+  const [selectedBranchId, setSelectedBranchId] = React.useState<string>(
+    (project as any)?.branchId || activeBranchId || user?.branchId || ""
+  )
+  const [selectedSubBranchId, setSelectedSubBranchId] = React.useState<string>(
+    (project as any)?.subBranchId || ""
+  )
+
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      if (!raw) return false
+      const findComp = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).slug || "") === key ||
+            String((c as any).numeric_id || "") === key
+        )
+      const matchedRaw = findComp(raw)
+      const matchedTarget = findComp(target)
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
+        getCanonicalCompanyId(raw) === getCanonicalCompanyId(target)
+      )
+    },
+    [companies]
+  )
+
+  const availableBranches = React.useMemo(() => {
+    if (!branches || !Array.isArray(branches)) return []
+    let targetComp = selectedCompanyId || project?.companyId || activeCompanyId || user?.companyId || "tech"
+    if (!targetComp || targetComp === "all") {
+      targetComp = selectableCompanies[0]?.id || user?.companyId || "tech"
+    }
+    return branches.filter((b) => {
+      const raw = b.companyId || (b as any).company_id
+      if (branchBelongsToCompany(raw, targetComp)) return true
+      const matched = (companies || []).find(
+        (c) =>
+          isMatchingCompany(c, raw) ||
+          String(c.id) === String(raw) ||
+          String((c as any).slug || "") === String(raw)
+      )
+      const branchCanon = getCanonicalCompanyId(
+        matched ? String(matched.id || (matched as any).slug || raw) : String(raw || "")
+      )
+      const targetCanon = getCanonicalCompanyId(targetComp)
+      return !!(branchCanon && targetCanon && branchCanon === targetCanon)
+    })
+  }, [
+    branches,
+    selectedCompanyId,
+    project?.companyId,
+    activeCompanyId,
+    user?.companyId,
+    branchBelongsToCompany,
+    companies,
+    selectableCompanies,
+  ])
+
+  const availableSubBranchesForBranch = React.useMemo(() => {
+    if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
+    const bId = String(selectedBranchId).toLowerCase().trim()
+    const targetBranch = branches.find((b) => String(b.id).toLowerCase().trim() === bId)
+    const bCode = targetBranch?.code ? String(targetBranch.code).toLowerCase().trim() : ""
+    const bName = targetBranch?.name ? String(targetBranch.name).toLowerCase().trim() : ""
+
+    return subBranches.filter((sb) => {
+      const pId = String(sb.parentBranchId || (sb as any).branch_id || (sb as any).branchId || "").toLowerCase().trim()
+      const pName = String((sb as any).branchName || (sb as any).branch_name || "").toLowerCase().trim()
+      return pId === bId || (bCode && pId === bCode) || (bName && pName === bName)
+    })
+  }, [subBranches, selectedBranchId, branches])
+
+  const handleCompanyChange = (newCompId: string) => {
+    setSelectedCompanyId(newCompId)
+    if (!isBranchLocked) {
+      setSelectedBranchId("")
+      setSelectedSubBranchId("")
+    }
+  }
+
+  const handleBranchChange = (newBranchId: string) => {
+    setSelectedBranchId(newBranchId)
+    setSelectedSubBranchId("")
+  }
+
   const [title, setTitle] = React.useState("")
   const [projectType, setProjectType] = React.useState<ProjectType>("Client Project")
   const [projectCategory, setProjectCategory] = React.useState<"Technical Project" | "Digital Marketing Retainer">("Technical Project")
@@ -129,6 +246,12 @@ export function EditProjectModal({
       const isMkt = isMarketingProject(project)
       setProjectCategory(isMkt ? "Digital Marketing Retainer" : "Technical Project")
 
+      const rawComp = project.companyId || activeCompanyId || user?.companyId || "tech"
+      const matchedComp = (companies || []).find((c) => isMatchingCompany(c, rawComp))
+      setSelectedCompanyId(matchedComp?.id || rawComp)
+      setSelectedBranchId((project as any).branchId || activeBranchId || user?.branchId || "")
+      setSelectedSubBranchId((project as any).subBranchId || "")
+
       setTitle(project.title || "")
       setProjectType(project.projectType || "Client Project")
       setClient(project.client || "")
@@ -157,20 +280,24 @@ export function EditProjectModal({
       setMonthlyAdBudget(mkt.monthlyAdBudget || 0)
       setDriveUrl(mkt.driveUrl || "")
 
-      // Fetch attached invoice
+      // Fetch attached invoice (optional — never block edit/save if invoices API is down)
       setIsLoadingInvoice(true)
-      getInvoices(project.companyId).then((invList) => {
-        if (!Array.isArray(invList)) return
-        const inv = invList.find((i: any) => 
-          (project.invoiceId && (String(i.id) === String(project.invoiceId) || String(i.invoiceNumber) === String(project.invoiceId))) ||
-          (project.invoiceNumber && (String(i.invoiceNumber) === String(project.invoiceNumber) || String(i.id) === String(project.invoiceNumber))) ||
-          (String(i.project || "").trim().toLowerCase() === String(project.title || "").trim().toLowerCase() && 
-           String(i.client || "").trim().toLowerCase() === String(project.client || "").trim().toLowerCase())
-        )
-        if (inv) {
-          setAttachedInvoice(inv)
-        }
-      }).catch(console.error).finally(() => setIsLoadingInvoice(false))
+      setAttachedInvoice(null)
+      getInvoices(project.companyId)
+        .then((invList) => {
+          if (!Array.isArray(invList)) return
+          const inv = invList.find((i: any) =>
+            (project.invoiceId && (String(i.id) === String(project.invoiceId) || String(i.invoiceNumber) === String(project.invoiceId))) ||
+            (project.invoiceNumber && (String(i.invoiceNumber) === String(project.invoiceNumber) || String(i.id) === String(project.invoiceNumber))) ||
+            (String(i.project || "").trim().toLowerCase() === String(project.title || "").trim().toLowerCase() &&
+             String(i.client || "").trim().toLowerCase() === String(project.client || "").trim().toLowerCase())
+          )
+          if (inv) setAttachedInvoice(inv)
+        })
+        .catch(() => {
+          /* invoices module offline — project edit still works */
+        })
+        .finally(() => setIsLoadingInvoice(false))
       
       const numProjTotal = parseFloat(
         String(project.totalAmount ?? project.baseAmount ?? project.price ?? "0").replace(/[^0-9.]/g, "")
@@ -205,10 +332,23 @@ export function EditProjectModal({
     String(project.totalAmount ?? project.baseAmount ?? price ?? project.price ?? "0").replace(/[^0-9.]/g, "")
   ) || 0
 
-  // Effective client paid amount: derived from attached invoice or project payments
-  const clientPaidAmount = attachedInvoice && typeof attachedInvoice.paidAmount === "number"
-    ? attachedInvoice.paidAmount
-    : (typeof project.paidAmount === "number"
+  // Effective client paid amount: derived from attached invoice (paymentReceived or paidAmount) or project payments
+  const parseMoneyVal = (v: any): number => {
+    if (typeof v === "number") return Number.isFinite(v) ? v : 0
+    if (v === null || v === undefined) return 0
+    const n = Number(String(v).replace(/[^0-9.-]/g, ""))
+    return Number.isFinite(n) ? Math.max(0, Math.round(n)) : 0
+  }
+  const attachedInvoicePaid = attachedInvoice
+    ? (parseMoneyVal(attachedInvoice.paymentReceived) ||
+       parseMoneyVal((attachedInvoice as any).paidAmount) ||
+       (String(attachedInvoice.status || "").toLowerCase().includes("fully") || String(attachedInvoice.status || "").toLowerCase() === "paid"
+         ? (parseMoneyVal(attachedInvoice.totalInvoiced) || numericProjectTotal)
+         : 0))
+    : null
+  const clientPaidAmount = attachedInvoicePaid !== null
+    ? attachedInvoicePaid
+    : (typeof project.paidAmount === "number" && project.paidAmount > 0
       ? project.paidAmount
       : (project.paymentStatus === "Paid" || project.status === "Completed"
         ? numericProjectTotal
@@ -329,7 +469,7 @@ export function EditProjectModal({
           const invGstRate = attachedInvoice.gstRate || 18
           const invBase = attachedInvoice.invoiceType === "nongst" ? newPriceNum : Math.round(newPriceNum / (1 + invGstRate / 100))
           const invGst = newPriceNum - invBase
-          const invDue = Math.max(0, newPriceNum - (attachedInvoice.paidAmount || 0))
+          const invDue = Math.max(0, newPriceNum - clientPaidAmount)
           
           await updateInvoice({
             ...attachedInvoice,
@@ -352,6 +492,21 @@ export function EditProjectModal({
         finalLabels = finalLabels.filter((l) => l.toLowerCase() !== "digital marketing")
       }
 
+      const matchedBranch = (branches || []).find((b: any) => {
+        const bid = String(b.id || "").toLowerCase().trim()
+        const target = String(selectedBranchId || "").toLowerCase().trim()
+        return bid === target || String(b.name || "").toLowerCase().trim() === target
+      })
+      const targetSubBranch = selectedSubBranchId
+        ? (subBranches || []).find((sb) => sb.id === selectedSubBranchId)
+        : null
+      const finalCompanyId =
+        selectedCompanyId ||
+        project.companyId ||
+        (activeCompanyId && activeCompanyId !== "all" ? activeCompanyId : undefined) ||
+        user?.companyId ||
+        "tech"
+
       const updated = await updateProject(project.id, {
         title,
         projectType,
@@ -365,6 +520,13 @@ export function EditProjectModal({
         members: assignedMembers,
         progress: (status === "Completed" || status === "Finished") ? 100 : (status === "Open" ? 0 : (project.progress === 100 ? 50 : project.progress)),
         category: projectCategory === "Digital Marketing Retainer" ? "Digital Marketing" : (project.category || "Website"),
+        companyId: finalCompanyId,
+        // Explicit empty clears old branch when company is shifted
+        branchId: (selectedBranchId || "") as any,
+        branchName: (matchedBranch?.name || "") as any,
+        branchCode: (matchedBranch?.code ? String(matchedBranch.code).toUpperCase() : "") as any,
+        subBranchId: (selectedSubBranchId || "") as any,
+        subBranchName: (targetSubBranch?.name || "") as any,
         techStack: projectCategory === "Technical Project" ? techStack : undefined,
         gitUrl: projectCategory === "Technical Project" ? gitUrl : undefined,
         liveUrl: projectCategory === "Technical Project" ? liveUrl : undefined,
@@ -384,13 +546,14 @@ export function EditProjectModal({
         dueAmount: clientDueAmount,
         invoiceId: attachedInvoice?.id || project.invoiceId,
         invoiceNumber: attachedInvoice?.invoiceNumber || project.invoiceNumber,
-      })
+      }, finalCompanyId, project)
 
       onProjectUpdated(updated)
       onClose()
-    } catch (err) {
+    } catch (err: any) {
       console.error("Error saving updated project:", err)
-      alert("Failed to save project updates.")
+      const msg = String(err?.message || "Unknown error")
+      alert(`Failed to save project.\n${msg}`)
     } finally {
       setIsSubmitting(false)
     }
@@ -496,6 +659,78 @@ export function EditProjectModal({
               </div>
             </div>
           </div>
+
+          {/* Company, Branch & Sub-Branch — keep filled so project can be shifted across companies */}
+          {(isSuperOrAdmin || !isBranchLocked) && (
+            <div className={`p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/80 grid grid-cols-1 ${availableSubBranchesForBranch.length > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3`}>
+              <div className="space-y-1">
+                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <Building size={13} className="text-blue-500" />
+                  <span>Company *</span>
+                </label>
+                <select
+                  value={selectedCompanyId}
+                  onChange={(e) => handleCompanyChange(e.target.value)}
+                  disabled={!isSuperOrAdmin}
+                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-blue-200 dark:border-blue-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
+                >
+                  {selectableCompanies.map((c) => (
+                    <option key={c.id || (c as any).slug} value={c.id || (c as any).slug}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <MapPin size={13} className="text-amber-500" />
+                  <span>Branch (Optional)</span>
+                </label>
+                {isBranchLocked ? (
+                  <div className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-300 font-semibold flex items-center gap-2">
+                    <span className="truncate">
+                      📍 {branches.find((b) => b.id === user?.branchId)?.name || user?.branchId || "Assigned Branch"}
+                    </span>
+                  </div>
+                ) : (
+                  <select
+                    value={selectedBranchId}
+                    onChange={(e) => handleBranchChange(e.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer"
+                  >
+                    <option value="">-- No Branch (Company Wide) --</option>
+                    {availableBranches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name || (b as any).branch_name || b.code || "Branch"}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              {availableSubBranchesForBranch.length > 0 && (
+                <div className="space-y-1">
+                  <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                    <span className="text-purple-500">🤝</span>
+                    <span>Sub-Branch (Partner)</span>
+                  </label>
+                  <select
+                    value={selectedSubBranchId}
+                    onChange={(e) => setSelectedSubBranchId(e.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-purple-200 dark:border-purple-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer"
+                  >
+                    <option value="">-- No Sub-Branch (Branch HQ) --</option>
+                    {availableSubBranchesForBranch.map((sb) => (
+                      <option key={sb.id} value={sb.id}>
+                        {sb.name} {sb.partnerType ? `(${sb.partnerType})` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Title */}
           <div className="grid grid-cols-4 items-center gap-4">
@@ -1258,7 +1493,9 @@ export function EditProjectModal({
               }
             })
 
-            const updated = await updateProject(project.id, {
+            const updated = await updateProject(
+              project.id,
+              {
               title,
               projectType,
               client: projectType === "Client Project" ? client : "-",
@@ -1277,7 +1514,10 @@ export function EditProjectModal({
               planType: completedData.planType as any,
               firstPostDate: completedData.firstPostDate,
               clientEmail: completedData.clientEmail,
-            })
+              },
+              project.companyId || "tech",
+              project
+            )
 
             onProjectUpdated(updated)
             setIsCompletionModalOpen(false)

@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useMasterBundle } from "@/features/masters/hooks/useMasters"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Check, HelpCircle, User, Building, MapPin } from "lucide-react"
 import { ClientItem } from "../types"
@@ -22,10 +23,22 @@ export function AddClientModal({
   onSave,
   initialData,
 }: AddClientModalProps) {
+  const { data: masterBundle } = useMasterBundle()
   const __ctrlRef = React.useRef<any>({});
   let __ctrl: any = {};
 
-  const { user, companies, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
+  const {
+    user,
+    companies,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
+    branches,
+    subBranches,
+    fetchCompanies,
+    fetchBranches,
+    fetchSubBranches,
+  } = useAuthStore()
   const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
 
   const selectableCompanies = React.useMemo(() => {
@@ -45,16 +58,58 @@ export function AddClientModal({
     initialData?.subBranchId || user?.subBranchId || activeSubBranchId || ""
   )
 
+  React.useEffect(() => {
+    if (!isOpen) return
+    fetchCompanies().catch(() => {})
+    fetchBranches().catch(() => {})
+    fetchSubBranches().catch(() => {})
+  }, [isOpen, fetchCompanies, fetchBranches, fetchSubBranches])
+
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      const resolve = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).numeric_id ?? "") === key ||
+            String(c.slug || "") === key,
+        )
+      const matchedRaw = resolve(raw)
+      const matchedTarget = resolve(target)
+      if (matchedRaw && matchedTarget) {
+        return (
+          String(matchedRaw.id) === String(matchedTarget.id) ||
+          String(matchedRaw.slug || "") === String(matchedTarget.slug || "") ||
+          ((matchedRaw as any).numeric_id != null &&
+            (matchedTarget as any).numeric_id != null &&
+            String((matchedRaw as any).numeric_id) ===
+              String((matchedTarget as any).numeric_id))
+        )
+      }
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
+        raw.toLowerCase() === target.toLowerCase()
+      )
+    },
+    [companies],
+  )
+
   const availableBranches = React.useMemo(() => {
     if (!branches || !Array.isArray(branches)) return []
     const targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
     if (targetComp && targetComp !== "all") {
       return branches.filter((b) =>
-        isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, targetComp)
+        branchBelongsToCompany(b.companyId || (b as any).company_id, targetComp),
       )
     }
     return branches
-  }, [branches, selectedCompanyId, activeCompanyId, user?.companyId])
+  }, [branches, selectedCompanyId, activeCompanyId, user?.companyId, branchBelongsToCompany])
 
   const availableSubBranchesForBranch = React.useMemo(() => {
     if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
@@ -323,8 +378,9 @@ return (
                 className="md:col-span-3 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="INR">Keep it blank to use the default (INR - ₹)</option>
-                <option value="USD">USD ($)</option>
-                <option value="EUR">EUR (€)</option>
+                {(masterBundle?.options?.["currency"] || []).map((opt) => (
+                  <option key={opt.id} value={opt.value}>{opt.label}</option>
+                ))}
               </select>
             </div>
 
@@ -348,11 +404,9 @@ return (
                 onChange={(e) => setLabel(e.target.value)}
                 className="md:col-span-3 px-3 py-2 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="Corporate">Corporate</option>
-                <option value="Unsatisfied">Unsatisfied</option>
-                <option value="Referral">Referral</option>
-                <option value="Inactive">Inactive</option>
-                <option value="Potential">Potential</option>
+                {(masterBundle?.options?.["client_category"] || []).map((opt) => (
+                  <option key={opt.id} value={opt.value}>{opt.label}</option>
+                ))}
               </select>
             </div>
 

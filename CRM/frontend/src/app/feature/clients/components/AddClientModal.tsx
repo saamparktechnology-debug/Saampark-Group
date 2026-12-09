@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import { X, Check, HelpCircle, User, Building, MapPin } from "lucide-react"
 import { ClientItem } from "../types"
 import { getUsers } from "@/app/feature/users/service/userService"
-import { useAuthStore, isMatchingCompany, getSelectableCompanies } from "@/store/useAuthStore"
+import { useAuthStore, isMatchingCompany, getSelectableCompanies, getCanonicalCompanyId } from "@/store/useAuthStore"
 import { sendClientWelcomeEmailNotification } from "@/services/emailNotificationService"
 import { formatDisplayEmail, getClientCategories, saveClientCategory, DEFAULT_CLIENT_CATEGORIES } from "../service/clientService"
 import { lookupPincode } from "@/lib/pincodeService"
@@ -23,7 +23,18 @@ export function AddClientModal({
   onSave,
   initialData,
 }: AddClientModalProps) {
-  const { user, companies, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
+  const {
+    user,
+    companies,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
+    branches,
+    subBranches,
+    fetchCompanies,
+    fetchBranches,
+    fetchSubBranches,
+  } = useAuthStore()
   const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
 
   const selectableCompanies = React.useMemo(() => {
@@ -43,16 +54,86 @@ export function AddClientModal({
     initialData?.subBranchId || user?.subBranchId || activeSubBranchId || ""
   )
 
+  // Ensure company/branch lists are loaded when modal opens
+  React.useEffect(() => {
+    if (!isOpen) return
+    fetchCompanies().catch(() => {})
+    fetchBranches().catch(() => {})
+    fetchSubBranches().catch(() => {})
+  }, [isOpen, fetchCompanies, fetchBranches, fetchSubBranches])
+
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      const resolve = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).numeric_id ?? "") === key ||
+            String(c.slug || "") === key,
+        )
+      const matchedRaw = resolve(raw)
+      const matchedTarget = resolve(target)
+      if (matchedRaw && matchedTarget) {
+        return (
+          String(matchedRaw.id) === String(matchedTarget.id) ||
+          String(matchedRaw.slug || "") === String(matchedTarget.slug || "") ||
+          ((matchedRaw as any).numeric_id != null &&
+            (matchedTarget as any).numeric_id != null &&
+            String((matchedRaw as any).numeric_id) ===
+              String((matchedTarget as any).numeric_id))
+        )
+      }
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
+        raw.toLowerCase() === target.toLowerCase()
+      )
+    },
+    [companies],
+  )
+
   const availableBranches = React.useMemo(() => {
     if (!branches || !Array.isArray(branches)) return []
-    const targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
-    if (targetComp && targetComp !== "all") {
-      return branches.filter((b) =>
-        isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, targetComp)
-      )
+    let targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
+    if (!targetComp || targetComp === "all") {
+      targetComp = selectableCompanies[0]?.id || user?.companyId || "tech"
     }
-    return branches
-  }, [branches, selectedCompanyId, activeCompanyId, user?.companyId])
+    const targetCanon =
+      getCanonicalCompanyId(targetComp) || String(targetComp).toLowerCase().trim()
+
+    return branches.filter((b) => {
+      const raw = b.companyId || (b as any).company_id
+      if (branchBelongsToCompany(raw, targetComp)) return true
+      const matched = (companies || []).find(
+        (c) =>
+          isMatchingCompany(c, raw) ||
+          String(c.id) === String(raw) ||
+          String((c as any).numeric_id ?? "") === String(raw) ||
+          String(c.slug || "") === String(raw),
+      )
+      const branchCanon = getCanonicalCompanyId(
+        matched?.slug || matched?.id || raw,
+      )
+      return (
+        !!branchCanon &&
+        !!targetCanon &&
+        branchCanon === targetCanon
+      )
+    })
+  }, [
+    branches,
+    selectedCompanyId,
+    activeCompanyId,
+    user?.companyId,
+    branchBelongsToCompany,
+    selectableCompanies,
+    companies,
+  ])
 
   const availableSubBranchesForBranch = React.useMemo(() => {
     if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
@@ -157,6 +238,21 @@ export function AddClientModal({
         setCurrency(initialData.currency || "INR")
         setDisableOnlinePayment(!!initialData.disableOnlinePayment)
       } else {
+        const defaultComp =
+          activeCompanyId && activeCompanyId !== "all"
+            ? activeCompanyId
+            : selectableCompanies[0]?.id || user?.companyId || "tech"
+        setSelectedCompanyId(String(defaultComp))
+        if (!isBranchLocked) {
+          setSelectedBranchId(
+            activeBranchId && activeBranchId !== "all" ? activeBranchId : "",
+          )
+          setSelectedSubBranchId(
+            activeSubBranchId && activeSubBranchId !== "all"
+              ? activeSubBranchId
+              : "",
+          )
+        }
         setCompanyName("")
         setDesignation("Proprietor")
         setCustomDesignation("")

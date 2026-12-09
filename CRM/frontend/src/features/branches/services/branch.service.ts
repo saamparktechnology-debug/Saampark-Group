@@ -178,17 +178,32 @@ export const branchFeatureService = {
       }
     }).map((b) => {
       const rawComp = b.companyId || (b as any).company_id
-      const matchedComp = currentCompanies.find((c) => isMatchingCompany(c, rawComp))
-      const compSlug = matchedComp?.slug || matchedComp?.id || (b as any).company_slug || String(rawComp || 'tech')
+      const rawStr = rawComp == null ? '' : String(rawComp)
+      const matchedComp = currentCompanies.find(
+        (c) =>
+          isMatchingCompany(c, rawComp) ||
+          String(c.id) === rawStr ||
+          String((c as any).numeric_id ?? '') === rawStr ||
+          String(c.slug || '') === rawStr,
+      )
+      const compSlug = String(
+        matchedComp?.slug ||
+          matchedComp?.id ||
+          (b as any).company_slug ||
+          rawStr ||
+          'tech',
+      )
       const numericId =
-        matchedComp?.numeric_id || (compSlug === 'tech' ? 1 : compSlug === 'consultancy' ? 2 : Number((b as any).company_id) || 1)
+        (matchedComp as any)?.numeric_id ??
+        (compSlug === 'tech' ? 1 : compSlug === 'consultancy' ? 2 : Number(rawStr) || rawStr)
       const branchName = String(b.name || (b as any).branch_name || b.code || 'Branch').trim()
       return {
         ...b,
         name: branchName,
         branch_name: branchName,
-        companyId: b.companyId || compSlug,
-        company_id: (b as any).company_id || numericId,
+        // Always store slug-like company key when company list is available (4 → sourav-engineer-wala)
+        companyId: matchedComp ? String(matchedComp.slug || matchedComp.id) : rawStr || compSlug,
+        company_id: numericId,
         code: b.code ? b.code.toUpperCase() : b.code,
       }
     })
@@ -274,7 +289,9 @@ export const branchFeatureService = {
   /**
    * Fetches and merges sub-branches from `/branches/sub-branches/all` and module store.
    */
-  fetchAndMergeSubBranches: async (): Promise<SubBranch[]> => {
+  fetchAndMergeSubBranches: async (
+    currentCompanies: Company[] = [],
+  ): Promise<SubBranch[]> => {
     const deletedIds = getLocalDeletedIds('sub_branches')
     const isSubBranchDeleted = (id?: string | number, code?: string) => {
       if (id && isGlobalItemDeleted(id, deletedIds, 'sub_branches')) return true
@@ -306,7 +323,35 @@ export const branchFeatureService = {
       })
     }
 
-    return Array.from(subMap.values())
+    return Array.from(subMap.values()).map((sb) => {
+      const parentId =
+        (sb as any).parentBranchId ||
+        (sb as any).branch_id ||
+        (sb as any).branchId ||
+        ""
+      const rawComp = (sb as any).companyId || (sb as any).company_id
+      const rawStr = rawComp == null ? "" : String(rawComp)
+      const matchedComp = currentCompanies.find(
+        (c) =>
+          isMatchingCompany(c, rawComp) ||
+          String(c.id) === rawStr ||
+          String((c as any).numeric_id ?? "") === rawStr ||
+          String(c.slug || "") === rawStr,
+      )
+      return {
+        ...sb,
+        name: String(sb.name || (sb as any).sub_branch_name || "Sub-Branch").trim(),
+        parentBranchId: parentId ? String(parentId) : (sb as any).parentBranchId,
+        branch_id: (sb as any).branch_id || parentId || undefined,
+        companyId: matchedComp
+          ? String(matchedComp.slug || matchedComp.id)
+          : rawStr || (sb as any).companyId,
+        company_id:
+          (matchedComp as any)?.numeric_id ??
+          (sb as any).company_id ??
+          rawComp,
+      }
+    })
   },
 
   /**

@@ -32,24 +32,21 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
-// Allow CORS from known production domains and localhost for development
-const ALLOWED_ORIGINS = [
-  'https://crm.saampark.com',
-  'https://saampark.com',
-  'https://www.saampark.com',
-  'http://localhost:3000',
-  'http://127.0.0.1:3000',
-  process.env.CLIENT_URL,
-].filter(Boolean);
-
+// CORS: reflect any request origin (needed for localhost:3001, LAN IP, etc.)
 app.use(cors({
-  origin: (origin, callback) => {
-    // Allow requests with no origin (mobile apps, server-to-server)
-    if (!origin) return callback(null, true);
-    if (ALLOWED_ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return callback(null, true);
-    return callback(new Error('Not allowed by CORS'));
-  },
+  origin: true,
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'x-company-id',
+    'x-branch-id',
+    'x-sub-branch-id',
+    'x-user-role',
+    'x-user-id',
+    'x-user-email',
+  ],
 }));
 
 // Rate limiter for auth routes — prevent brute force
@@ -107,12 +104,15 @@ app.get(['/api/v1/pincode/:pincode', '/api/pincode/:pincode'], async (req, res) 
         const places = Array.from(new Set(postOffices.map(p => p.Name).filter(Boolean)));
         const districts = Array.from(new Set(postOffices.map(p => p.District).filter(Boolean)));
         const states = Array.from(new Set(postOffices.map(p => p.State).filter(Boolean)));
+        const blocks = Array.from(new Set(postOffices.map(p => p.Block || p.Taluk).filter(b => b && b !== "NA")));
         return res.json({
           success: true,
           status: 'Success',
           district: districts[0] || '',
           state: states[0] || '',
           country: postOffices[0]?.Country || 'India',
+          block: blocks[0] || "",
+          blocks,
           places,
           districts,
           states,

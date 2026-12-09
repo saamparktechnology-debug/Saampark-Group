@@ -2,18 +2,10 @@ import { UserItem, UserRole } from "@/features/users/types"
 import { api } from "@/lib/api"
 import { usePermissionStore } from "@/store/usePermissionStore"
 import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
-import {
-  filterGlobalDeletedItems,
-  markGlobalItemDeleted,
-  isGlobalItemDeleted,
-  unmarkGlobalItemDeleted,
-  fetchModuleDataFromDB,
-  saveModuleDataToDB,
-  syncGlobalDeletedIds,
-  getLocalDeletedIds,
-} from "@/lib/storageSync"
+import { isGlobalItemDeleted } from "@/lib/storageSync"
 import { recordActivityLog } from "@/services/activityLogService"
 
+import { mapSqlRoleToUserRole } from "./userRole.utils"
 import {
   USERS_CACHE_TTL_MS,
   getUsersCacheState,
@@ -35,19 +27,12 @@ export function getStoredUserAccounts(): UserItem[] {
   return DEFAULT_SYSTEM_ACCOUNTS;
 }
 
-// Helper: save user accounts to MySQL only (master 'all' company scope + sync company scopes)
-export async function saveUserAccounts(accounts: UserItem[]): Promise<void> {
-  await Promise.all([
-    saveModuleDataToDB("users", accounts, "all"),
-    saveModuleDataToDB("users", accounts, "tech"),
-    saveModuleDataToDB("users", accounts, "consultancy"),
-    saveModuleDataToDB("users", accounts, "digital")
-  ]);
-  // Bust users cache so next read always fetches fresh data after a write
+/** Users persist in SQL `users` table only — no app_data writes. */
+export async function saveUserAccounts(_accounts: UserItem[]): Promise<void> {
   invalidateUsersCache();
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("storage"));
-    window.dispatchEvent(new CustomEvent("saampark_data_synced"));
+    window.dispatchEvent(new CustomEvent("saampark_users_updated"));
   }
 }
 
@@ -62,93 +47,11 @@ export async function isEmailRegistered(email: string): Promise<boolean> {
 
 
 export async function getUsers(companyId?: string): Promise<UserItem[]> {
-  const mapRoleName = (r?: string, rId?: number): UserRole => {
-    if (rId === 1) return "Super Admin";
-    if (rId === 2) return "Admin";
-    if (rId === 3) return "Teams";
-    if (rId === 4) return "Clients";
-    if (!r) return "Teams";
-    const lower = r.toLowerCase();
-    if (lower.includes("super")) return "Super Admin";
-    if (lower.includes("admin")) return "Admin";
-    if (lower.includes("client")) return "Clients";
-    return "Teams";
-  };
-
-  // 1. Fetch master user records from MySQL app_data DB ('users', 'all')
-  const dbUsersBase = await fetchModuleDataFromDB<UserItem[]>("users", [], "all").catch(() => []);
-  
-  const isSuperAdminEmail = (email: string) => {
-    const e = email.toLowerCase().trim();
-    return e === "saampark.official@gmail.com";
-  };
+  const mapRoleName = mapSqlRoleToUserRole;
 
   const deletedEmails = (await getDeletedUserEmailsAsync()).map((e) => e.toLowerCase().trim());
 
-  const userMap = new Map<string, UserItem>();
-  
-  // Collect existing IDs and emails in dbUsersBase to prevent default accounts from overwriting user changes
-  const existingDbIds = (Array.isArray(dbUsersBase) ? dbUsersBase : []).map(u => String(u.id || '').toLowerCase().trim());
-  const existingDbEmails = (Array.isArray(dbUsersBase) ? dbUsersBase : []).map(u => (u.email || '').toLowerCase().trim());
-  const existingDbPrevEmails = (Array.isArray(dbUsersBase) ? dbUsersBase : []).flatMap(u => Array.isArray(u.previousEmails) ? u.previousEmails.map(pe => (pe || '').toLowerCase().trim()) : []);
-
-  // 1. Seed base default accounts ONLY IF they haven't been modified/registered in the database or deleted
-  for (const sysAcc of DEFAULT_SYSTEM_ACCOUNTS) {
-    const sysId = String(sysAcc.id || '').toLowerCase().trim();
-    const sysEmail = sysAcc.email.toLowerCase().trim();
-    if (!existingDbIds.includes(sysId) && !existingDbEmails.includes(sysEmail) && !existingDbPrevEmails.includes(sysEmail)) {
-      if (!deletedEmails.includes(sysEmail) && !isGlobalItemDeleted(sysId, undefined, "users") && !isGlobalItemDeleted(sysEmail, undefined, "users")) {
-        userMap.set(sysEmail, sysAcc);
-      }
-    }
-  }
-
-  // 2. Merge master database accounts
-  const mergeUserIntoMap = (u: UserItem) => {
-    if (!u || !u.email) return;
-    const eNorm = u.email.toLowerCase().trim();
-    // 🛡️ PRIMARY ROOT SUPER ADMIN IMMUTABILITY:
-    // saampark.official@gmail.com must ALWAYS be Super Admin, no one can demote it
-    if (isRootSuperAdminEmail(eNorm)) {
-      u.role = "Super Admin";
-    }
-
-    // Clean previousEmails on u so the active email is NEVER in its own history
-    let currentPrev = Array.isArray(u.previousEmails)
-      ? u.previousEmails.map((pe) => (pe || "").toLowerCase().trim())
-      : (u.previousEmail ? [(u.previousEmail || "").toLowerCase().trim()] : []);
-
-    currentPrev = currentPrev.filter((pe) => pe && pe !== eNorm);
-    u.previousEmails = currentPrev.length > 0 ? currentPrev : undefined;
-    u.previousEmail = currentPrev.length > 0 ? currentPrev[currentPrev.length - 1] : undefined;
-
-    // Remove obsolete previous emails from userMap
-    currentPrev.forEach((pe) => {
-      userMap.delete(pe);
-    });
-
-    // If this user was transferred from an old email (like hiisupriya@gmail.com -> new email)
-    // find if userMap has an entry with matching ID or matching previous email and remove it
-    for (const [key, existing] of Array.from(userMap.entries())) {
-      const existingId = String(existing.id || "").toLowerCase().trim();
-      const targetId = String(u.id || "").toLowerCase().trim();
-      const existingEmail = (existing.email || "").toLowerCase().trim();
-      if (
-        (targetId && existingId === targetId) ||
-        (existingEmail && currentPrev.includes(existingEmail))
-      ) {
-        userMap.delete(key);
-      }
-    }
-
-    userMap.set(eNorm, u);
-  };
-
-  for (const u of (Array.isArray(dbUsersBase) ? dbUsersBase : [])) {
-    mergeUserIntoMap(u);
-  }
-
-  let dbUsers = Array.from(userMap.values());
+  let dbUsers: UserItem[] = [];
 
   // Ensure currently logged-in user exists in dbUsers with their active current email
   try {
@@ -260,6 +163,8 @@ export async function getUsers(companyId?: string): Promise<UserItem[]> {
             branchId: u.branch_id || u.branchId || existingItem?.branchId || undefined,
             branchIds: u.branch_ids ? (() => { try { return JSON.parse(u.branch_ids) } catch { return [u.branch_ids] } })() : existingItem?.branchIds,
             branchName: u.branch_name || u.branchName || existingItem?.branchName || undefined,
+            subBranchId: u.sub_branch_id || u.subBranchId || existingItem?.subBranchId || undefined,
+            subBranchName: u.sub_branch_name || u.subBranchName || existingItem?.subBranchName || undefined,
             avatarUrl: u.avatar || u.avatarUrl || u.avatar_url || existingItem?.avatarUrl || undefined,
             status: u.status === "inactive" || u.is_active === false ? "Inactive" : "Active",
             department: u.department || existingItem?.department || "General",
@@ -309,6 +214,18 @@ export async function getUsers(companyId?: string): Promise<UserItem[]> {
     }
   } catch (err) {
     console.warn("Live API /users read warning:", err);
+  }
+
+  const sqlEmails = new Set(
+    dbUsers.map((u) => (u.email || "").toLowerCase().trim()).filter(Boolean)
+  );
+  for (const sysAcc of DEFAULT_SYSTEM_ACCOUNTS) {
+    const sysEmail = sysAcc.email.toLowerCase().trim();
+    const sysId = String(sysAcc.id || "").toLowerCase().trim();
+    if (sqlEmails.has(sysEmail)) continue;
+    if (deletedEmails.includes(sysEmail)) continue;
+    if (isGlobalItemDeleted(sysId, undefined, "users") || isGlobalItemDeleted(sysEmail, undefined, "users")) continue;
+    dbUsers.push({ ...sysAcc, role: isRootSuperAdminEmail(sysEmail) ? "Super Admin" : sysAcc.role });
   }
 
   // Keep usePermissionStore synchronized with all dbUsers permissions

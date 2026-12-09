@@ -3,7 +3,7 @@ const pool = require('../config/db');
 const projectModel = {
   async create(data) {
     const [result] = await pool.execute(
-      `INSERT INTO projects (title, client_id, company_id, project_type, status, progress, price, start_date, deadline, description, created_by)
+      `INSERT INTO projects_legacy_v1 (title, client_id, company_id, project_type, status, progress, price, start_date, deadline, description, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [data.title, data.client_id || null, data.company_id || null, data.project_type || null,
        data.status || 'Open', data.progress || 0, data.price || 0,
@@ -14,20 +14,20 @@ const projectModel = {
 
   async findById(id) {
     const [rows] = await pool.execute(
-      `SELECT p.*, c.name as client_name FROM projects p
+      `SELECT p.*, c.name as client_name FROM projects_legacy_v1 p
        LEFT JOIN customers c ON p.client_id = c.id WHERE p.id = ?`, [id]
     );
     return rows[0] || null;
   },
 
   async findByCompany(company_id, { status, page = 1, limit = 50 } = {}) {
-    let query = 'SELECT p.*, c.name as client_name FROM projects p LEFT JOIN customers c ON p.client_id = c.id WHERE p.company_id = ?';
+    let query = 'SELECT p.*, c.name as client_name FROM projects_legacy_v1 p LEFT JOIN customers c ON p.client_id = c.id WHERE p.company_id = ?';
     const params = [company_id];
     if (status) { query += ' AND p.status = ?'; params.push(status); }
     const offset = (page - 1) * limit;
     query += ` ORDER BY p.created_at DESC LIMIT ${parseInt(limit)} OFFSET ${parseInt(offset)}`;
     const [rows] = await pool.execute(query, params);
-    const [count] = await pool.execute('SELECT COUNT(*) as total FROM projects WHERE company_id = ?', [company_id]);
+    const [count] = await pool.execute('SELECT COUNT(*) as total FROM projects_legacy_v1 WHERE company_id = ?', [company_id]);
     return { data: rows, total: count[0].total, page, limit };
   },
 
@@ -43,12 +43,12 @@ const projectModel = {
     }
     if (fields.length === 0) return false;
     values.push(id);
-    await pool.execute(`UPDATE projects SET ${fields.join(', ')} WHERE id = ?`, values);
+    await pool.execute(`UPDATE projects_legacy_v1 SET ${fields.join(', ')} WHERE id = ?`, values);
     return true;
   },
 
   async delete(id) {
-    await pool.execute('DELETE FROM projects WHERE id = ?', [id]);
+    await pool.execute('DELETE FROM projects_legacy_v1 WHERE id = ?', [id]);
     return true;
   }
 };

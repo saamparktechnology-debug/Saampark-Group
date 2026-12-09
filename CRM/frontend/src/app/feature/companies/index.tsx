@@ -15,6 +15,7 @@ import { CompanyApiService, BranchApiService, SubBranchApiService } from "./serv
 import { Company, Branch, SubBranch } from "./types"
 import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
 import { markGlobalItemDeleted, unmarkGlobalItemDeleted, fetchModuleDataFromDB, saveModuleDataToDB, syncGlobalDeletedIds, isGlobalItemDeleted, getLocalDeletedIds } from "@/lib/storageSync"
+import { getUsers } from "@/features/users/services/userService"
 import { ImageUploadField } from "@/components/ui/ImageUploadField"
 import { OfficialInvoiceDocument, CustomTextStamp } from "@/app/feature/sales/invoices/components/OfficialInvoiceDocument"
 import { InvoiceItem, InvoiceLineItem } from "@/app/feature/sales/invoices/service/invoiceService"
@@ -319,7 +320,7 @@ export default function CompaniesMain() {
         fetchModuleDataFromDB<Company[]>("companies", [], "all").catch(() => []),
         fetchModuleDataFromDB<Branch[]>("branches", [], "all").catch(() => []),
         fetchModuleDataFromDB<SubBranch[]>("sub_branches", [], "all").catch(() => []),
-        fetchModuleDataFromDB<any[]>("users", [], "all").catch(() => []),
+        getUsers("all").catch(() => []),
       ])
 
       const cleanUsers = (dbUsersList || []).filter((u: any) => 

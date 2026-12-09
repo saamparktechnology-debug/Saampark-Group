@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticate, requireRole } = require('../middlewares/authMiddleware');
-const { permissionController, matrixController } = require('../controllers/permissionController');
+const { permissionController, matrixController, companyModulesController } = require('../controllers/permissionController');
 
 router.use(authenticate);
 
@@ -9,6 +9,12 @@ router.use(authenticate);
 router.get('/permissions', permissionController.getAllPermissions);
 router.get('/modules', permissionController.getModules);
 router.get('/check', permissionController.checkPermission);
+router.get('/companies/:companyId/modules', companyModulesController.getCompanyModules);
+router.put('/companies/:companyId/modules', requireRole(1, 2), companyModulesController.saveCompanyModules);
+router.get('/branches/:branchId/modules', companyModulesController.getBranchModules);
+router.put('/branches/:branchId/modules', requireRole(1, 2), companyModulesController.saveBranchModules);
+router.get('/sub-branches/:subBranchId/modules', companyModulesController.getSubBranchModules);
+router.put('/sub-branches/:subBranchId/modules', requireRole(1, 2), companyModulesController.saveSubBranchModules);
 router.get('/roles/:roleId', permissionController.getRolePermissions);
 router.put('/roles/:roleId', requireRole(1, 2), permissionController.setRolePermissions);
 router.get('/users/:userId', permissionController.getUserPermissions);

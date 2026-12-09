@@ -4,7 +4,7 @@ import * as React from "react"
 import { X, Plus, Check, Calendar, Clock, Wrench, FileText, User as UserIcon, Trash2, MapPin, Building, Info } from "lucide-react"
 import { Lead, LeadStatus, LeadType } from "../types"
 import { updateLead, unlockLead, parseLeadDate, formatLeadReminderDate, isReminderDateOverdue, MONTH_NAMES_SHORT, canUserUnlockLead, isLeadClientPrivate } from "../services/leadService"
-import { useAuthStore, isMatchingCompany, getSelectableCompanies } from "@/store/useAuthStore"
+import { useAuthStore, isMatchingCompany, getSelectableCompanies, getCanonicalCompanyId } from "@/store/useAuthStore"
 import { getUsers } from "@/features/users/services/userService"
 
 // Helper to convert date string to "YYYY-MM-DD" for input[type="date"] (Zero UTC Timezone Shift)
@@ -34,13 +34,18 @@ export function EditLeadModal({ isOpen, lead, onClose, onLeadUpdated, onDeleteLe
   const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
 
   const selectableCompanies = React.useMemo(() => {
-    const list = getSelectableCompanies(companies, activeCompanyId, user, branches)
-    if (lead?.companyId && !list.some(c => isMatchingCompany(c, lead.companyId))) {
-      const leadComp = companies?.find(c => isMatchingCompany(c, lead.companyId))
+    // Edit: Super Admin always sees every company so a lead can be moved across companies.
+    // Other roles: ignore topbar activeCompany filter ("all") so their full allowed list shows.
+    const isSuper = user?.role === "Super Admin" || !!(user as any)?.isMaster
+    const list = isSuper
+      ? (companies || [])
+      : getSelectableCompanies(companies, "all", user, branches, subBranches)
+    if (lead?.companyId && !list.some((c) => isMatchingCompany(c, lead.companyId))) {
+      const leadComp = companies?.find((c) => isMatchingCompany(c, lead.companyId))
       if (leadComp) return [leadComp, ...list]
     }
     return list
-  }, [companies, activeCompanyId, user, branches, lead?.companyId])
+  }, [companies, user, branches, subBranches, lead?.companyId])
 
   const [selectedCompanyId, setSelectedCompanyId] = React.useState<string>(
     lead?.companyId || activeCompanyId || user?.companyId || "tech"
@@ -52,16 +57,63 @@ export function EditLeadModal({ isOpen, lead, onClose, onLeadUpdated, onDeleteLe
     (lead as any)?.subBranchId || ""
   )
 
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      if (!raw) return false
+      const findComp = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).slug || "") === key ||
+            String((c as any).numeric_id || "") === key
+        )
+      const matchedRaw = findComp(raw)
+      const matchedTarget = findComp(target)
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
+        getCanonicalCompanyId(raw) === getCanonicalCompanyId(target)
+      )
+    },
+    [companies]
+  )
+
   const availableBranches = React.useMemo(() => {
     if (!branches || !Array.isArray(branches)) return []
-    const targetComp = selectedCompanyId || lead?.companyId || activeCompanyId || user?.companyId || "tech"
-    if (targetComp && targetComp !== "all") {
-      return branches.filter((b) =>
-        isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, targetComp)
-      )
+    let targetComp = selectedCompanyId || lead?.companyId || activeCompanyId || user?.companyId || "tech"
+    if (!targetComp || targetComp === "all") {
+      targetComp = selectableCompanies[0]?.id || user?.companyId || "tech"
     }
-    return branches
-  }, [branches, selectedCompanyId, lead?.companyId, activeCompanyId, user?.companyId])
+    return branches.filter((b) => {
+      const raw = b.companyId || (b as any).company_id
+      if (branchBelongsToCompany(raw, targetComp)) return true
+      const matched = (companies || []).find(
+        (c) =>
+          isMatchingCompany(c, raw) ||
+          String(c.id) === String(raw) ||
+          String((c as any).slug || "") === String(raw)
+      )
+      const branchCanon = getCanonicalCompanyId(
+        matched ? String(matched.id || (matched as any).slug || raw) : String(raw || "")
+      )
+      const targetCanon = getCanonicalCompanyId(targetComp)
+      return !!(branchCanon && targetCanon && branchCanon === targetCanon)
+    })
+  }, [
+    branches,
+    selectedCompanyId,
+    lead?.companyId,
+    activeCompanyId,
+    user?.companyId,
+    branchBelongsToCompany,
+    companies,
+    selectableCompanies,
+  ])
 
   const availableSubBranchesForBranch = React.useMemo(() => {
     if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
@@ -139,6 +191,7 @@ export function EditLeadModal({ isOpen, lead, onClose, onLeadUpdated, onDeleteLe
     if (isOpen) {
       useAuthStore.getState().fetchCompanies?.().catch(() => {})
       useAuthStore.getState().fetchBranches?.().catch(() => {})
+      useAuthStore.getState().fetchSubBranches?.().catch(() => {})
       if (user?.role === "Clients") {
         setTeamMembers([])
         return
@@ -181,7 +234,13 @@ export function EditLeadModal({ isOpen, lead, onClose, onLeadUpdated, onDeleteLe
       setEmail(lead.email || "")
       setStatus(lead.status || "New")
       setRelatedTo(lead.relatedTo || "")
-      setSelectedCompanyId(lead.companyId || activeCompanyId || user?.companyId || "tech")
+      {
+        const rawComp = lead.companyId || activeCompanyId || user?.companyId || "tech"
+        const matchedComp =
+          selectableCompanies.find((c) => isMatchingCompany(c, rawComp)) ||
+          (companies || []).find((c) => isMatchingCompany(c, rawComp))
+        setSelectedCompanyId(matchedComp ? String(matchedComp.id) : String(rawComp))
+      }
       setSelectedBranchId(lead.branchId || activeBranchId || user?.branchId || "")
 
       // Multi-service initialization (purely custom services)

@@ -19,9 +19,34 @@ import { ImageUploadField } from "@/components/ui/ImageUploadField"
 import { OfficialInvoiceDocument, CustomTextStamp } from "@/features/invoice/components/OfficialInvoiceDocument"
 import { InvoiceItem, InvoiceLineItem } from "@/features/invoice/services/invoiceService"
 import { INDUSTRIES, CURRENCIES, PARTNER_TYPES, CANONICAL_COMPANIES, CANONICAL_BRANCHES, cleanStr, cleanUpper, isBranchDeleted , SafeModalBoundary } from "@/features/companies/components/companies-sections/CompaniesHelpers"
+import { MasterSelect } from "@/components/ui/MasterSelect"
+import { useAccessModules } from "@/features/permissions/hooks/useAccessModules"
+
+const masterSelectClass =
+  "w-full px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary"
 
 export function CompaniesSection1({ ctrl }: { ctrl: any }) {
   const { showCompanyModal, companyModalViewMode, editingCompany, setCompanyModalViewMode, setShowCompanyModal, setCompanyTab, companyTab, companyForm, setCompanyForm, setCompanyBankProfileTab, companyBankProfileTab, saveCompany, saving, setPreviewInvoiceType, previewInvoiceType, setCompanyZoom, companyZoom, addCustomStampTo, setCompanyCustomStamps, setCompanySignaturePos, setCompanyStampPos, previewSaveSuccess, companySignaturePos, companyStampPos, companyLogoPos, setCompanyLogoPos, companyLogoScale, setCompanyLogoScale, companyStampScale, setCompanyStampScale, companySignatureScale, setCompanySignatureScale, companyCustomStamps } = ctrl;
+  const { moduleNames: accessModuleNames, isLoading: modulesCatalogLoading } = useAccessModules(false)
+  const enabledModules: string[] = Array.isArray((companyForm as any)?.enabled_modules)
+    ? (companyForm as any).enabled_modules
+    : []
+  const enabledSet = React.useMemo(
+    () => new Set(enabledModules.map((n) => String(n))),
+    [enabledModules],
+  )
+  const toggleCompanyModule = (name: string) => {
+    const next = enabledSet.has(name)
+      ? enabledModules.filter((n) => n !== name)
+      : [...enabledModules, name]
+    setCompanyForm({ ...companyForm, enabled_modules: next })
+  }
+  const setAllCompanyModules = (on: boolean) => {
+    setCompanyForm({
+      ...companyForm,
+      enabled_modules: on ? [...accessModuleNames] : [],
+    })
+  }
   return (
     <>
       {showCompanyModal && (
@@ -47,7 +72,7 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                   </div>
                   <div className="min-w-0">
                     <h2 className="text-base font-bold text-foreground truncate">
-                      {editingCompany ? `Edit Company: ${editingCompany.name}` : "Configure Company Details"}
+                      {editingCompany ? `Edit Company: ${editingCompany.name}` : "Add New Company"}
                     </h2>
                     <p className="text-[11px] text-muted-foreground truncate">
                       Split-screen live studio for corporate settings, bank accounts &amp; live document calibration
@@ -118,6 +143,7 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                       <button type="button" onClick={() => setCompanyTab("signatory")} className={`py-2.5 px-3 border-b-2 text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap flex-1 ${companyTab === "signatory" ? "border-primary text-primary bg-surface" : "border-transparent text-muted-foreground hover:text-foreground"}`}>5. Stamp &amp; Sig</button>
                       <button type="button" onClick={() => setCompanyTab("bank")} className={`py-2.5 px-3 border-b-2 text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap flex-1 ${companyTab === "bank" ? "border-primary text-primary bg-surface" : "border-transparent text-muted-foreground hover:text-foreground"}`}>6. Dual Bank &amp; QR</button>
                       <button type="button" onClick={() => setCompanyTab("terms")} className={`py-2.5 px-3 border-b-2 text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap flex-1 ${companyTab === "terms" ? "border-primary text-primary bg-surface" : "border-transparent text-muted-foreground hover:text-foreground"}`}>7. Terms &amp; Notes</button>
+                      <button type="button" onClick={() => setCompanyTab("modules")} className={`py-2.5 px-3 border-b-2 text-[10px] sm:text-[11px] font-bold transition-all whitespace-nowrap flex-1 ${companyTab === "modules" ? "border-primary text-primary bg-surface" : "border-transparent text-muted-foreground hover:text-foreground"}`}>8. Modules</button>
                     </div>
 
                     {/* Active Tab Form Inputs */}
@@ -202,15 +228,16 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                               <label className="block text-xs font-bold text-foreground mb-1.5 uppercase tracking-wider">
                                 Trademark / Registered Symbol
                               </label>
-                              <select 
-                                value={companyForm.trademark_symbol} 
-                                onChange={e => setCompanyForm({ ...companyForm, trademark_symbol: e.target.value })}
-                                className="w-full px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs font-bold focus:outline-none focus:ring-2 focus:ring-primary"
-                              >
-                                <option value="">None (No Symbol)</option>
-                                <option value="TM">TM (Trademark / Applied)</option>
-                                <option value="R">® (Registered Trademark)</option>
-                              </select>
+                              <MasterSelect
+                                typeCode="trademark_type"
+                                value={companyForm.trademark_symbol || ""}
+                                onChange={(val) =>
+                                  setCompanyForm({ ...companyForm, trademark_symbol: val })
+                                }
+                                placeholder="Select trademark"
+                                showEmptyOption={false}
+                                className={`${masterSelectClass} font-bold`}
+                              />
                               <span className="text-[10px] text-muted-foreground block mt-1">
                                 Displayed in a circular red badge at the top-right of your brand name.
                               </span>
@@ -220,13 +247,51 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                               <label className="block text-xs font-bold text-foreground mb-1.5 uppercase tracking-wider">
                                 Industry
                               </label>
-                              <select 
-                                value={companyForm.industry} 
-                                onChange={e => setCompanyForm({ ...companyForm, industry: e.target.value })} 
-                                className="w-full px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs font-medium focus:outline-none focus:ring-2 focus:ring-primary"
-                              >
-                                {INDUSTRIES.map(ind => <option key={ind} value={ind}>{ind}</option>)}
-                              </select>
+                              <MasterSelect
+                                typeCode="industry"
+                                value={companyForm.industry || ""}
+                                onChange={(val) =>
+                                  setCompanyForm({
+                                    ...companyForm,
+                                    industry: val,
+                                    industry_custom:
+                                      val === "Other" ? companyForm.industry_custom || "" : "",
+                                  })
+                                }
+                                placeholder="Select industry"
+                                customValue={companyForm.industry_custom || ""}
+                                onCustomChange={(custom) =>
+                                  setCompanyForm({
+                                    ...companyForm,
+                                    industry: "Other",
+                                    industry_custom: custom,
+                                  })
+                                }
+                                customPlaceholder="Enter custom industry..."
+                                className={masterSelectClass}
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-xs font-bold text-foreground mb-1.5 uppercase tracking-wider">
+                                Currency
+                              </label>
+                              <MasterSelect
+                                typeCode="currency"
+                                value={companyForm.currency || "INR"}
+                                onChange={(val, opt) =>
+                                  setCompanyForm({
+                                    ...companyForm,
+                                    currency: val,
+                                    currency_symbol:
+                                      opt?.metadata?.symbol ||
+                                      (val === "INR" ? "₹" : companyForm.currency_symbol || "₹"),
+                                  })
+                                }
+                                placeholder="Select currency"
+                                showEmptyOption={false}
+                                className={masterSelectClass}
+                              />
                             </div>
                           </div>
                         </div>
@@ -318,7 +383,32 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                         <div className="space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div><label className="block font-semibold mb-1">Signatory Name</label><Input placeholder="e.g. Atanu De" value={companyForm.signatory_name} onChange={e => setCompanyForm({ ...companyForm, signatory_name: e.target.value })} /></div>
-                            <div><label className="block font-semibold mb-1">Signatory Designation</label><Input placeholder="e.g. Managing Director" value={companyForm.signatory_designation} onChange={e => setCompanyForm({ ...companyForm, signatory_designation: e.target.value })} /></div>
+                            <div>
+                              <label className="block font-semibold mb-1">Signatory Designation</label>
+                              <MasterSelect
+                                typeCode="client_designation"
+                                value={companyForm.signatory_designation || ""}
+                                onChange={(val) =>
+                                  setCompanyForm({
+                                    ...companyForm,
+                                    signatory_designation: val,
+                                    signatory_designation_custom:
+                                      val === "Other" ? companyForm.signatory_designation_custom || "" : "",
+                                  })
+                                }
+                                placeholder="Select designation"
+                                customValue={companyForm.signatory_designation_custom || ""}
+                                onCustomChange={(custom) =>
+                                  setCompanyForm({
+                                    ...companyForm,
+                                    signatory_designation: "Other",
+                                    signatory_designation_custom: custom,
+                                  })
+                                }
+                                customPlaceholder="Enter custom designation..."
+                                className={masterSelectClass}
+                              />
+                            </div>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                             <div className="p-3.5 rounded-2xl border border-border bg-surface space-y-3">
@@ -470,6 +560,74 @@ export function CompaniesSection1({ ctrl }: { ctrl: any }) {
                               </div>
                             </div>
                           )}
+                        </div>
+                      )}
+
+                      {companyTab === "modules" && (
+                        <div className="space-y-4">
+                          <div className="p-3 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-xl flex items-start gap-2 text-xs text-indigo-800 dark:text-indigo-200">
+                            <Layers size={15} className="shrink-0 text-indigo-600 mt-0.5" />
+                            <span>
+                              <strong>Company modules:</strong> Only checked modules are available for users under this company (after role/user permissions). Saved to SQL <code className="font-mono">company_modules</code>.
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-xs text-muted-foreground">
+                              {enabledModules.length} / {accessModuleNames.length || 0} enabled
+                              {modulesCatalogLoading ? " · loading catalog…" : ""}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setAllCompanyModules(true)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white hover:bg-blue-700"
+                              >
+                                Enable All
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setAllCompanyModules(false)}
+                                className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-border text-muted-foreground hover:text-foreground"
+                              >
+                                Clear All
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[52vh] overflow-y-auto pr-1">
+                            {accessModuleNames.map((name) => {
+                              const on = enabledSet.has(name)
+                              return (
+                                <button
+                                  key={name}
+                                  type="button"
+                                  onClick={() => toggleCompanyModule(name)}
+                                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all ${
+                                    on
+                                      ? "border-blue-300 bg-blue-50/80 dark:bg-blue-950/40 dark:border-blue-800"
+                                      : "border-border bg-surface hover:bg-muted/40"
+                                  }`}
+                                >
+                                  <span
+                                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                                      on
+                                        ? "bg-blue-600 border-blue-600 text-white"
+                                        : "bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700"
+                                    }`}
+                                  >
+                                    {on && <Check size={12} strokeWidth={3} />}
+                                  </span>
+                                  <span className="text-xs font-bold text-foreground">{name}</span>
+                                </button>
+                              )
+                            })}
+                            {!modulesCatalogLoading && accessModuleNames.length === 0 && (
+                              <p className="text-xs text-muted-foreground col-span-full py-6 text-center">
+                                No modules found. Check /access/modules API.
+                              </p>
+                            )}
+                          </div>
                         </div>
                       )}
 

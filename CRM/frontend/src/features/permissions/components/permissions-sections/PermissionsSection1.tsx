@@ -26,12 +26,7 @@ import {
 import { useAuthStore } from "@/store/useAuthStore"
 import { PermissionService } from "@/services/permissionService"
 import { 
-  CONFIGURABLE_MODULES, 
   CLEAN_MODULE_CATEGORIES,
-  ALL_ACTIONS,
-  usePermissionStore, 
-  ModuleActionFlags,
-  DEFAULT_ROLE_ACTION_PERMISSIONS
 } from "@/store/usePermissionStore"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 import { getUsers } from "@/features/users/services/userService"
@@ -39,7 +34,8 @@ import { UserItem } from "@/features/users/types"
 import { type Tab, type CustomRole, ACTIONS, DEFAULT_ROLES_CONFIG } from "@/features/permissions/components/permissions-sections/PermissionsHelpers"
 
 export function PermissionsSection1({ ctrl }: { ctrl: any }) {
-  const { currentTotalChecked, setActiveTab, activeTab, selectedRole, setSelectedRole, customRoles, searchQuery, setSearchQuery, handleSetTemplate, handleSaveRolePermissions, isSaving, isLoadingMatrix, setSelectedCategory, selectedCategory, visibleCategories, handleToggleCategory, permissionMatrix, handleToggleRow, handlePermissionToggle } = ctrl;
+  const { currentTotalChecked, setActiveTab, activeTab, selectedRole, setSelectedRole, customRoles, searchQuery, setSearchQuery, handleSetTemplate, handleSaveRolePermissions, isSaving, isLoadingMatrix, setSelectedCategory, selectedCategory, visibleCategories, handleToggleCategory, permissionMatrix, handleToggleRow, handlePermissionToggle, configurableModules } = ctrl;
+  const moduleCount = (configurableModules?.length ?? 0) as number;
   return (
     <>
       {/* Top Header Banner */}
@@ -49,7 +45,7 @@ export function PermissionsSection1({ ctrl }: { ctrl: any }) {
             <Shield className="text-blue-600 dark:text-blue-400" size={24} />
             <span>Permissions & Access Control</span>
             <span className="text-xs px-2.5 py-0.5 rounded-full font-bold bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-              {CONFIGURABLE_MODULES.length} Modules • View, Add, Edit, Delete
+              {moduleCount} Modules • View, Add, Edit, Delete
             </span>
           </h1>
           <p className="text-xs text-zinc-500 mt-1">
@@ -168,7 +164,7 @@ export function PermissionsSection1({ ctrl }: { ctrl: any }) {
                   : "bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50"
               )}
             >
-              All Modules ({CONFIGURABLE_MODULES.length})
+              All Modules ({moduleCount})
             </button>
             {Object.entries(CLEAN_MODULE_CATEGORIES).map(([key, cat]) => (
               <button

@@ -4,15 +4,31 @@ import { ApiError, handleApiResponse } from './responseHandler'
 export const getBaseUrl = () => {
   if (typeof window !== 'undefined') {
     const envUrl = process.env.NEXT_PUBLIC_API_BASE_URL
+    const host = window.location.hostname
+  // Local dev: same-origin Next.js rewrite — stable when nodemon restarts port 5000
+    if (host === 'localhost' || host === '127.0.0.1') {
+      return '/api/v1'
+    }
     if (envUrl && !envUrl.includes('127.0.0.1') && !envUrl.includes('localhost')) {
       return envUrl
     }
-    if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
-      return '/api/v1'
-    }
-    return envUrl || 'http://127.0.0.1:5000/api/v1'
+    return '/api/v1'
   }
   return process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:5000/api/v1'
+}
+
+function isTransientApiError(error: any): boolean {
+  if (!error) return false
+  if (error instanceof ApiError) {
+    const s = error.status
+    if (s === 0 || s === 502 || s === 503 || s === 504) return true
+  }
+  const msg = String(error?.message || error || '')
+  return /failed to fetch|network error|unable to reach|econnrefused|abort/i.test(msg)
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
 export interface ApiResponse<T = any> {
@@ -138,8 +154,9 @@ async function request<T = any>(endpoint: string, options: ApiRequestOptions = {
   if (token && !headers['Authorization']) {
     headers['Authorization'] = `Bearer ${token}`
   }
-  if (scope.companyId && !headers['x-company-id']) {
-    headers['x-company-id'] = String(scope.companyId)
+  const scopeCompany = scope.companyId && String(scope.companyId).toLowerCase() !== 'all' ? scope.companyId : undefined
+  if (scopeCompany && !headers['x-company-id']) {
+    headers['x-company-id'] = String(scopeCompany)
   }
   if (scope.branchId && !headers['x-branch-id']) {
     headers['x-branch-id'] = String(scope.branchId)
@@ -183,11 +200,15 @@ async function request<T = any>(endpoint: string, options: ApiRequestOptions = {
     return handleApiResponse<T>(res.data, res.status)
   }
 
-  const controller = new AbortController()
-  const timeoutMs = isMultipart ? 30000 : 12000
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+  const method = String(options.method || 'GET').toUpperCase()
+  const timeoutMs = isMultipart ? 45000 : method === 'GET' ? 15000 : 30000
+  const maxAttempts = method === 'GET' ? 2 : 4
 
-  try {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+
+    try {
     const response = await fetch(url, {
       ...options,
       body,
@@ -239,17 +260,29 @@ async function request<T = any>(endpoint: string, options: ApiRequestOptions = {
 
     const parsed = await response.json()
     return handleApiResponse<T>(parsed, response.status)
-  } catch (error: any) {
-    clearTimeout(timeoutId)
-    if (error instanceof ApiError || error?.isApiError) {
-      throw error
+    } catch (error: any) {
+      clearTimeout(timeoutId)
+      if (error instanceof ApiError || error?.isApiError) {
+        if (isTransientApiError(error) && attempt < maxAttempts - 1) {
+          await sleep(450 * (attempt + 1))
+          continue
+        }
+        throw error
+      }
+      const msg =
+        error?.name === 'AbortError'
+          ? `Request timed out after ${timeoutMs / 1000}s`
+          : error?.message || 'Network error: unable to reach backend server'
+      const wrapped = new ApiError(msg, 0, undefined, error)
+      if (isTransientApiError(wrapped) && attempt < maxAttempts - 1) {
+        await sleep(450 * (attempt + 1))
+        continue
+      }
+      throw wrapped
     }
-    const msg =
-      error?.name === 'AbortError'
-        ? `Request timed out after ${timeoutMs / 1000}s`
-        : error?.message || 'Network error: unable to reach backend server'
-    throw new ApiError(msg, 0, undefined, error)
   }
+
+  throw new ApiError('Network error: unable to reach backend server', 0)
 }
 
 export function unwrapList<T = any>(res: any): T[] {

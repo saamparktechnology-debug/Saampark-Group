@@ -8,8 +8,8 @@ import {
   User, Mail, Phone, Award, Shield, QrCode, FileText, 
   ExternalLink, Sparkles, AlertCircle, ArrowLeft, Download, Check
 } from "lucide-react"
-import { fetchModuleDataFromDB } from "@/lib/storageSync"
 import { UserItem } from "@/features/users/types"
+import { getUsers } from "@/features/users/services/userService"
 
 export default function VerifyMemberPage() {
   return (
@@ -51,10 +51,7 @@ function VerifyMemberContent() {
       try {
         let allUsers: UserItem[] = []
         try {
-          const dbUsers = await fetchModuleDataFromDB<UserItem[]>("users", [], "all")
-          if (Array.isArray(dbUsers) && dbUsers.length > 0) {
-            allUsers = dbUsers
-          }
+          allUsers = await getUsers("all")
         } catch {
           // ignore
         }

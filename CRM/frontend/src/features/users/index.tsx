@@ -11,7 +11,6 @@ import { UserItem, UserStatus } from "./types"
 import { recordUserAccount } from "./services/userService"
 import { useDeleteUserMutation, useUsersQuery, USERS_QUERY_KEY } from "./hooks/useUsers"
 import { useQueryClient } from "@tanstack/react-query"
-import { saveModuleDataToDB } from "@/lib/storageSync"
 import { UserList } from "./components/UserList"
 import { UserModal } from "./components/UserModal"
 import { UserOverviewModal } from "./components/UserOverviewModal"
@@ -57,8 +56,9 @@ export default function UsersMain() {
   })
 
   const isSuperAdminLoggedIn = user?.role === "Super Admin"
-
-  
+  const isSubBranchAdminLoggedIn = user?.role === "Sub-Branch Admin"
+  const isBranchAdminLoggedIn =
+    user?.role === "Admin" && Boolean(user?.branchId) && !isSubBranchAdminLoggedIn
 
   // Strictly isolate visible users based on active company, branch, and sub-branch
   const isClientRole = user?.role === "Clients" || (user?.role as string) === "Client"
@@ -74,9 +74,30 @@ export default function UsersMain() {
       })
     }
 
-    const targetComp = (activeCompanyId || (isSuperAdminLoggedIn ? "all" : user?.companyId) || "all").toLowerCase().trim()
-    const targetBranch = activeBranchId || (isSuperAdminLoggedIn ? "all" : user?.branchId)
-    const targetSubBranch = activeSubBranchId || (isSuperAdminLoggedIn ? "all" : (user as any)?.subBranchId)
+    const targetComp = String(
+      activeCompanyId || (isSuperAdminLoggedIn ? "all" : user?.companyId) || "all",
+    )
+      .toLowerCase()
+      .trim()
+    let targetBranch = String(
+      activeBranchId || (isSuperAdminLoggedIn ? "all" : user?.branchId) || "all",
+    )
+    let targetSubBranch = String(
+      activeSubBranchId ||
+        (isSuperAdminLoggedIn ? "all" : (user as any)?.subBranchId) ||
+        "all",
+    )
+
+    if (isSubBranchAdminLoggedIn && user) {
+      targetBranch = String(user.branchId || targetBranch)
+      targetSubBranch = String(
+        (user as any).subBranchId ||
+          (user as any).sub_branch_id ||
+          targetSubBranch,
+      )
+    } else if (isBranchAdminLoggedIn && user?.branchId) {
+      targetBranch = String(user.branchId)
+    }
 
     let filtered = users
 
@@ -110,7 +131,8 @@ export default function UsersMain() {
       const targetBranchName = targetBranchObj?.name?.toLowerCase().trim() || ""
 
       filtered = filtered.filter((u) => {
-        if (u.role === "Super Admin" || u.role === "Admin") return true
+        if (u.role === "Super Admin") return true
+        if (u.role === "Admin" && (!targetSubBranch || targetSubBranch === "all")) return true
 
         const uBranchIds = (u.branchIds && u.branchIds.length > 0)
           ? u.branchIds.map(id => String(id).toLowerCase().trim())
@@ -140,7 +162,7 @@ export default function UsersMain() {
       const targetSubBranchName = targetSubBranchObj?.name?.toLowerCase().trim() || ""
 
       filtered = filtered.filter((u) => {
-        if (u.role === "Super Admin" || u.role === "Admin") return true
+        if (u.role === "Super Admin") return true
 
         const uSubIds = (u.subBranchIds && u.subBranchIds.length > 0)
           ? u.subBranchIds.map(id => String(id).toLowerCase().trim())
@@ -163,8 +185,19 @@ export default function UsersMain() {
       })
     }
 
+    if (isSubBranchAdminLoggedIn && user) {
+      const mySub = String((user as any).subBranchId || (user as any).sub_branch_id || "").toLowerCase().trim()
+      if (mySub) {
+        filtered = filtered.filter((u) => {
+          if (u.role === "Super Admin" || u.role === "Admin") return false
+          const uSub = String(u.subBranchId || u.subBranchName || "").toLowerCase().trim()
+          return uSub === mySub || String(u.subBranchName || "").toLowerCase().trim() === mySub
+        })
+      }
+    }
+
     return filtered
-  }, [users, isSuperAdminLoggedIn, isClientRole, user, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches, companies])
+  }, [users, isSuperAdminLoggedIn, isSubBranchAdminLoggedIn, isBranchAdminLoggedIn, isClientRole, user, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches, companies])
 
   // Metric counts based on visible users
   const totalUsers = visibleUsers.length
@@ -207,7 +240,6 @@ export default function UsersMain() {
         }
         return u
       })
-      saveModuleDataToDB("users", updatedList, "all")
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event("storage"))
       }

@@ -7,7 +7,7 @@ const createTask = async (req, res, next) => {
     const { assigned_to, lead_id, customer_id, deal_id, title, description, due_date, priority } = req.body;
 
     const [result] = await pool.execute(
-      `INSERT INTO tasks (assigned_to, lead_id, customer_id, deal_id, title, description, due_date, priority) 
+      `INSERT INTO tasks_legacy_v1 (assigned_to, lead_id, customer_id, deal_id, title, description, due_date, priority) 
        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [assigned_to || req.user.id, lead_id || null, customer_id || null, deal_id || null, title, description || null, due_date, priority || 'medium']
     );
@@ -27,7 +27,7 @@ const getAllTasks = async (req, res, next) => {
 
     let query = `
       SELECT t.*, u.full_name as assigned_to_name 
-      FROM tasks t 
+      FROM tasks_legacy_v1 t 
       LEFT JOIN users u ON t.assigned_to = u.id 
       WHERE 1=1
     `;
@@ -53,7 +53,7 @@ const updateTaskStatus = async (req, res, next) => {
     const { id } = req.params;
     const { status } = req.body;
 
-    await pool.execute('UPDATE tasks SET status = ? WHERE id = ?', [status, id]);
+    await pool.execute('UPDATE tasks_legacy_v1 SET status = ? WHERE id = ?', [status, id]);
     return successResponse(res, 200, 'Task status updated');
   } catch (error) {
     next(error);
@@ -64,7 +64,7 @@ const updateTaskStatus = async (req, res, next) => {
 const deleteTask = async (req, res, next) => {
   try {
     const { id } = req.params;
-    await pool.execute('DELETE FROM tasks WHERE id = ?', [id]);
+    await pool.execute('DELETE FROM tasks_legacy_v1 WHERE id = ?', [id]);
     return successResponse(res, 200, 'Task deleted successfully');
   } catch (error) {
     next(error);

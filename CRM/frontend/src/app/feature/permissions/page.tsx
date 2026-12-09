@@ -1,8 +1,7 @@
-import PermissionsMain from "./index"
+"use client"
 
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+import PermissionsFeature from "@/features/permissions"
 
 export default function PermissionsPage() {
-  return <PermissionsMain />
+  return <PermissionsFeature />
 }

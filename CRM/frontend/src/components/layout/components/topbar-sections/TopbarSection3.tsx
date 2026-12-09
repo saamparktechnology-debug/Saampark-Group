@@ -161,7 +161,9 @@ export function TopbarSection3({ ctrl }: { ctrl: any }) {
                         </div>
 
                         {availableSubBranches.map((sb) => {
-                          const isSubActive = activeSubBranch?.id === sb.id;
+                          const isSubActive =
+                            String(activeSubBranch?.id || "").toLowerCase().trim() ===
+                            String(sb.id).toLowerCase().trim();
                           return (
                             <div
                               key={sb.id}

@@ -245,11 +245,6 @@ export function Topbar() {
   const activeBranch = isGroupLevel || !activeBranchId
     ? null
     : branches.find((b) => String(b.id).toLowerCase().trim() === String(activeBranchId).toLowerCase().trim()) || null;
-  const activeSubBranch = isGroupLevel || !activeSubBranchId
-    ? null
-    : subBranches.find((sb) => String(sb.id).toLowerCase().trim() === String(activeSubBranchId).toLowerCase().trim()) || null;
-  const activeEntityLogo =
-    activeSubBranch?.logo_url || activeBranch?.logo_url || activeCompanyLogo;
 
   const canSwitchEntities =
     userScope.isSuperAdmin ||
@@ -294,6 +289,23 @@ export function Topbar() {
   // Sub-branches belonging strictly to currently active branch scope
   // If at SAAMPARK Group level or no specific branch is selected, sub-branches are strictly empty (hidden from Topbar)
   const availableSubBranches: any = React.useMemo(() => computeTopbarMemo55({ isGroupLevel, activeBranchId, allowedSubBranches, activeBranch }), [isGroupLevel, allowedSubBranches, activeBranchId, activeBranch]);
+
+  // Resolve after availableSubBranches so navbar label uses the same list as the dropdown
+  const activeSubBranch = isGroupLevel || !activeSubBranchId
+    ? null
+    : availableSubBranches.find(
+        (sb: any) =>
+          String(sb.id).toLowerCase().trim() ===
+          String(activeSubBranchId).toLowerCase().trim(),
+      ) ||
+      subBranches.find(
+        (sb) =>
+          String(sb.id).toLowerCase().trim() ===
+          String(activeSubBranchId).toLowerCase().trim(),
+      ) ||
+      null;
+  const activeEntityLogo =
+    activeSubBranch?.logo_url || activeBranch?.logo_url || activeCompanyLogo;
 
   // Automatic clean state synchronization across entity hierarchy
   React.useEffect(() => {

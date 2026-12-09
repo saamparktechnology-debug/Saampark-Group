@@ -209,8 +209,10 @@ export function createAxiosInstance(defaultConfig: AxiosRequestConfig = {}) {
     if (token && !headers['Authorization']) {
       headers['Authorization'] = `Bearer ${token}`
     }
-    if (scope.companyId && !headers['x-company-id']) {
-      headers['x-company-id'] = String(scope.companyId)
+    const scopeCompany =
+      scope.companyId && String(scope.companyId).toLowerCase() !== 'all' ? scope.companyId : undefined
+    if (scopeCompany && !headers['x-company-id']) {
+      headers['x-company-id'] = String(scopeCompany)
     }
     if (scope.branchId && !headers['x-branch-id']) {
       headers['x-branch-id'] = String(scope.branchId)

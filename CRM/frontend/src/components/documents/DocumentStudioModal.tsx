@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
@@ -97,12 +98,14 @@ import { createDocumentStudioModalFn52 } from "@/components/documents/hooks/docu
 export function DocumentStudioModal({
   isOpen,
   mode = "invoice",
-  initialData,
+  initialData: rawInitialData,
+  editDocument,
   prefilledClient,
   isMarketingMode = false,
   onClose,
   onSaveSuccess,
 }: DocumentStudioModalProps) {
+  const initialData = rawInitialData || editDocument;
   const __ctrl: any = {
     get isOpen() {
       try {
@@ -142,6 +145,27 @@ export function DocumentStudioModal({
     get onClose() {
       try {
         return onClose;
+      } catch {
+        return undefined;
+      }
+    },
+    get router() {
+      try {
+        return router;
+      } catch {
+        return undefined;
+      }
+    },
+    get selectedTargetModule() {
+      try {
+        return selectedTargetModule;
+      } catch {
+        return undefined;
+      }
+    },
+    get setSelectedTargetModule() {
+      try {
+        return setSelectedTargetModule;
       } catch {
         return undefined;
       }
@@ -790,6 +814,24 @@ export function DocumentStudioModal({
         return undefined;
       }
     },
+    get pincodeBlocks() { try { return pincodeBlocks; } catch { return []; } },
+    get setPincodeBlocks() { return setPincodeBlocks; },
+    get clientPoliceStation() { try { return clientPoliceStation; } catch { return ""; } },
+    get setClientPoliceStation() { return setClientPoliceStation; },
+    get clientDob() { try { return clientDob; } catch { return ""; } },
+    get setClientDob() { return setClientDob; },
+    get referByCategory() { try { return referByCategory; } catch { return ""; } },
+    get setReferByCategory() { return setReferByCategory; },
+    get referredByName() { try { return referredByName; } catch { return ""; } },
+    get setReferredByName() { return setReferredByName; },
+    get isSplitPayment() { try { return isSplitPayment; } catch { return false; } },
+    get setIsSplitPayment() { return setIsSplitPayment; },
+    get splitPayments() { try { return splitPayments; } catch { return []; } },
+    get setSplitPayments() { return setSplitPayments; },
+    get emiCustomSchedule() { try { return emiCustomSchedule; } catch { return []; } },
+    get setEmiCustomSchedule() { return setEmiCustomSchedule; },
+    get availableReferers() { try { return availableReferers; } catch { return []; } },
+    get setAvailableReferers() { return setAvailableReferers; },
     get pincodeDistricts() {
       try {
         return pincodeDistricts;
@@ -1561,6 +1603,22 @@ export function DocumentStudioModal({
     fetchBranches,
     fetchSubBranches,
   } = useAuthStore();
+  const router = useRouter();
+  const [selectedTargetModule, setSelectedTargetModule] = React.useState<
+    "project" | "subscription" | "digital_marketing"
+  >(() => {
+    if (
+      initialData?.targetModule === "project" ||
+      initialData?.targetModule === "subscription" ||
+      initialData?.targetModule === "digital_marketing"
+    ) {
+      return initialData.targetModule;
+    }
+    if (initialData?.primaryCategory === "Digital Marketing") {
+      return "digital_marketing";
+    }
+    return "project";
+  });
 
   // 1. Core Document Setup
   const [docScheme, setDocScheme] = React.useState<"gst" | "nongst">(() => {
@@ -1631,8 +1689,15 @@ export function DocumentStudioModal({
           }
         })
         .catch(() => {});
-      getInvoices()
-        .then((res: any) => setAvailableInvoices(res || []))
+      getInvoices("all")
+        .then((res: any) => {
+          const list = Array.isArray(res) ? res : [];
+          setAvailableInvoices(list);
+          if (!initialData?.id && mode === "invoice" && docScheme === "gst") {
+            const d = issueDate ? new Date(issueDate) : new Date();
+            setDocNumber(generateInvoiceNumber(list, isNaN(d.getTime()) ? new Date() : d, false));
+          }
+        })
         .catch(() => {});
     } catch (_) {}
   }, [isOpen]);
@@ -1745,6 +1810,7 @@ export function DocumentStudioModal({
   }, [subBranches, branchId]);
 
   // Team Member Attribution (For Invoices)
+  const [availableReferers, setAvailableReferers] = React.useState<any[]>([]);
   const [availableTeamMembers, setAvailableTeamMembers] = React.useState<any[]>(
     [],
   );
@@ -1862,6 +1928,18 @@ export function DocumentStudioModal({
   const [clientState, setClientState] = React.useState("");
   const [clientGst, setClientGst] = React.useState("");
   const [pincodePlaces, setPincodePlaces] = React.useState<string[]>([]);
+  const [pincodeBlocks, setPincodeBlocks] = React.useState<string[]>([]);
+  const [clientPoliceStation, setClientPoliceStation] = React.useState<string>(initialData?.clientPoliceStation || "");
+  const [clientDob, setClientDob] = React.useState<string>(initialData?.clientDob || "");
+  const [referByCategory, setReferByCategory] = React.useState<string>(initialData?.referByCategory || "");
+  const [referredByName, setReferredByName] = React.useState<string>(initialData?.referredByName || "");
+  const [isSplitPayment, setIsSplitPayment] = React.useState<boolean>(Boolean(initialData?.splitPayments?.length));
+  const [splitPayments, setSplitPayments] = React.useState<Array<{ id: string; method: string; amount: number | ""; reference: string }>>(
+    initialData?.splitPayments || [{ id: "sp-1", method: "UPI / Net Banking", amount: "", reference: "" }]
+  );
+  const [emiCustomSchedule, setEmiCustomSchedule] = React.useState<Array<{ id: string; dueDate: string; amount: number | "" }>>(
+    initialData?.emiCustomSchedule || []
+  );
   const [pincodeDistricts, setPincodeDistricts] = React.useState<string[]>([]);
   const [pincodeStates, setPincodeStates] = React.useState<string[]>([]);
   const [isPincodeLoading, setIsPincodeLoading] =
@@ -1923,7 +2001,7 @@ export function DocumentStudioModal({
     return (
       initialData?.primaryCategory ||
       initialData?.category ||
-      (initialData?.isMarketingRetainer ? "Digital Marketing" : "Website")
+      (initialData?.isMarketingRetainer ? "Digital Marketing" : "Website Development")
     );
   });
   const [customPrimaryCategory, setCustomPrimaryCategory] =
@@ -2082,10 +2160,35 @@ export function DocumentStudioModal({
   );
 
   // Generate document number helper
-  const generateDocNumber = (scheme: "gst" | "nongst", targetDate?: string) => {
+  const generateDocNumber = (
+    scheme: "gst" | "nongst",
+    targetDate?: string,
+    invoicesOverride?: any[],
+  ) => {
     const rawD = targetDate || issueDate;
     const d = rawD ? new Date(rawD) : new Date();
     const validD = isNaN(d.getTime()) ? new Date() : d;
+
+    // Tax Invoice sequence: INV-FINYEAR-0001 (e.g. INV-2026-27-0001)
+    if (mode === "invoice" && scheme === "gst") {
+      const list = Array.isArray(invoicesOverride)
+        ? invoicesOverride
+        : availableInvoices;
+      const gen = generateInvoiceNumber(list || [], validD, false);
+      setDocNumber(gen);
+      if (!invoicesOverride && (!availableInvoices || availableInvoices.length === 0)) {
+        getInvoices("all")
+          .then((fresh) => {
+            if (Array.isArray(fresh)) {
+              setAvailableInvoices(fresh);
+              setDocNumber(generateInvoiceNumber(fresh, validD, false));
+            }
+          })
+          .catch(() => {});
+      }
+      return gen;
+    }
+
     const datePart = `${String(validD.getDate()).padStart(2, "0")}${String(validD.getMonth() + 1).padStart(2, "0")}${validD.getFullYear()}`;
     const randPart = Math.floor(1000 + Math.random() * 9000);
 
@@ -2279,14 +2382,42 @@ export function DocumentStudioModal({
     calculatedSubtotal - calculatedDiscount + numSetupCharge,
   );
 
+  // Load Subscription Discount Master rules once for active company
+  const [subDiscountRules, setSubDiscountRules] = React.useState<any[]>([]);
+  React.useEffect(() => {
+    import("@/features/subscriptions/services/subscriptionDiscountMaster.service")
+      .then(({ getSubscriptionDiscountRules }) =>
+        getSubscriptionDiscountRules(companyId),
+      )
+      .then((rules) => setSubDiscountRules(rules))
+      .catch(() => {});
+  }, [companyId]);
+
+  // GST computed on post-discount taxableBase (proportional across items)
   const calculatedGst = React.useMemo(() => {
     if (docScheme === "nongst") return 0;
-    return items.reduce((sum, it) => {
-      const base = (it.rate || 0) * (it.qty || 1);
-      const rate = it.gstRate !== undefined ? it.gstRate : 18;
-      return sum + Math.round(base * (rate / 100));
+    if (calculatedSubtotal <= 0) {
+      return numSetupCharge > 0 ? Math.round(numSetupCharge * 0.18) : 0;
+    }
+    const discountRatio = Math.max(
+      0,
+      (calculatedSubtotal - calculatedDiscount) / calculatedSubtotal,
+    );
+    const itemsGst = items.reduce((sum, it) => {
+      const lineBase =
+        (Number(it.rate) || 0) * (Number(it.qty) || 1) * discountRatio;
+      const gstRate = it.gstRate !== undefined ? Number(it.gstRate) : 18;
+      return sum + Math.round(lineBase * (gstRate / 100));
     }, 0);
-  }, [items, docScheme]);
+    const setupGst = numSetupCharge > 0 ? Math.round(numSetupCharge * 0.18) : 0;
+    return itemsGst + setupGst;
+  }, [
+    items,
+    docScheme,
+    calculatedSubtotal,
+    calculatedDiscount,
+    numSetupCharge,
+  ]);
 
   const grandTotal = taxableBase + calculatedGst;
   const effectiveCreditDeduction =
@@ -2300,7 +2431,7 @@ export function DocumentStudioModal({
     () => __ctrlRef.current,
   );
 
-  // 1. Part Payment (EMI) Calculations (Total - Advance = Remaining / Months)
+  // 1. Part Payment (EMI) Calculations
   const numEmiAdvance =
     typeof emiAdvanceAmount === "number" ? Math.max(0, emiAdvanceAmount) : 0;
   const effectiveEmiAdvance = Math.min(netPayable, numEmiAdvance);
@@ -2310,13 +2441,43 @@ export function DocumentStudioModal({
       ? Math.round(emiRemainingBalance / emiTenureMonths)
       : emiRemainingBalance;
 
-  // 2. Subscription Calculations (Multi-month + Advance prepaid)
-  const defaultSubRate = items.length > 0 ? items[0]?.rate || 100 : 100;
+  // 2. Subscription Calculations (Strictly x * n with Master Discount — NEVER x * n * n)
+  const durationMonths = Math.max(1, Number(subscriptionDurationMonths) || 1);
+  const totalSubCycles =
+    subscriptionCycle === "Quarterly"
+      ? Math.max(1, Math.ceil(durationMonths / 3))
+      : subscriptionCycle === "Yearly"
+        ? Math.max(1, Math.ceil(durationMonths / 12))
+        : subscriptionCycle === "Weekly"
+          ? Math.max(1, Math.round(durationMonths * 4))
+          : durationMonths;
+
+  // Always use the per-cycle (monthly) base rate, NOT the already-multiplied packagePrice
+  const defaultSubRate = isMarketing
+    ? Number(marketingPackage?.baseMonthlyPrice || items[0]?.rate || 0)
+    : Number(items[0]?.rate || 0);
+
   const activeSubRate =
     typeof subscriptionRate === "number" && subscriptionRate > 0
       ? subscriptionRate
       : defaultSubRate;
-  const subContractTotal = activeSubRate * (subscriptionDurationMonths || 6);
+
+  const matchedMasterRule = subDiscountRules.find(
+    (r) => r.isActive !== false && Number(r.months) === durationMonths,
+  );
+  const subDiscountPct = matchedMasterRule
+    ? Number(matchedMasterRule.discountPct) || 0
+    : 0;
+  const subGrossTotal = activeSubRate * totalSubCycles;
+  const subDiscountAmount = Math.round(subGrossTotal * (subDiscountPct / 100));
+  const subTaxableTotal = Math.max(
+    0,
+    subGrossTotal - subDiscountAmount + numSetupCharge,
+  );
+  const subGstAmount =
+    docScheme === "gst" ? Math.round(subTaxableTotal * 0.18) : 0;
+  const subContractTotal = subTaxableTotal + subGstAmount;
+
   const numSubAdvance =
     typeof subscriptionAdvance === "number"
       ? Math.max(0, subscriptionAdvance)
@@ -2325,14 +2486,11 @@ export function DocumentStudioModal({
   const subPrepaidCycles =
     activeSubRate > 0
       ? Math.min(
-          subscriptionDurationMonths,
+          totalSubCycles,
           Math.floor(effectiveSubAdvance / activeSubRate),
         )
       : 0;
-  const subRemainingCycles = Math.max(
-    0,
-    subscriptionDurationMonths - subPrepaidCycles,
-  );
+  const subRemainingCycles = Math.max(0, totalSubCycles - subPrepaidCycles);
   const subBalanceDue = Math.max(0, subContractTotal - effectiveSubAdvance);
   const subNextBillingDate = calculateCycleFutureDate(
     issueDate,
@@ -2355,13 +2513,13 @@ export function DocumentStudioModal({
         : "Create Digital Marketing Retainer Estimate"
     : mode === "invoice"
       ? docScheme === "gst"
-        ? "Create Official GST Tax Invoice"
-        : "Create Commercial Non-GST Invoice"
+        ? "Create Tax Invoice"
+        : "Create Normal Invoice"
       : mode === "quotation"
         ? "Create Commercial Project Quotation & Tender"
         : "Create Project Cost Estimate";
 
-  const totalSteps = isMarketing ? 3 : mode === "estimate" ? 2 : 3;
+  const totalSteps = isMarketing ? 3 : (mode === "estimate" || mode === "invoice") ? 2 : 3;
 
   __ctrlRef.current = __ctrl;
   return (

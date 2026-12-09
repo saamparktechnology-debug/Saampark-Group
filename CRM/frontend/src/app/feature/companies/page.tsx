@@ -1,6 +1,7 @@
-import CompaniesMain from "./index"
-export const dynamic = 'force-dynamic'
-export const revalidate = 0
+"use client"
+
+import CompaniesFeature from "@/features/companies"
+
 export default function CompaniesPage() {
-  return <CompaniesMain />
+  return <CompaniesFeature />
 }

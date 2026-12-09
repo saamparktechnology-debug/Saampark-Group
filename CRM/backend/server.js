@@ -4,6 +4,9 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '.env') });
 const app = require('./src/app');
 const pool = require('./src/config/db');
+const { runSqlMigrations } = require('./src/db/runSqlMigrations');
+const { seedCrmFromAppData } = require('./src/db/seedCrmFromAppData');
+const { seedPermissionsOnBoot } = require('./src/db/seedPermissionsOnBoot');
 
 const PORT = parseInt(process.env.PORT || '5000', 10);
 
@@ -41,6 +44,24 @@ async function checkDbConnection() {
   try {
     const connection = await pool.getConnection();
     console.log('✅ Successfully connected to MySQL Database!');
+
+    try {
+      await runSqlMigrations(connection);
+    } catch (migrateErr) {
+      console.error('⚠️ SQL migration error:', migrateErr.message);
+    }
+
+    try {
+      await seedCrmFromAppData(connection);
+    } catch (seedErr) {
+      console.error('⚠️ CRM app_data seed error:', seedErr.message);
+    }
+
+    try {
+      await seedPermissionsOnBoot(connection);
+    } catch (permSeedErr) {
+      console.error('⚠️ Permissions boot migration error:', permSeedErr.message);
+    }
 
     // Helper to safely add or modify column
     const safeAddColumn = async (table, columnDef) => {

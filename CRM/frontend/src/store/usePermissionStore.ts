@@ -321,7 +321,21 @@ export const usePermissionStore = create<PermissionState>()(
 
       isEntityModuleAllowed: (companyId: string | null | undefined, branchId: string | null | undefined, subBranchId: string | null | undefined, moduleName: string): boolean => {
         const mKey = String(moduleName || '').toLowerCase().trim()
-        if (mKey === 'dashboard' || mKey === 'companies' || mKey === 'settings' || mKey === 'general settings') return true
+        if (
+          mKey === 'dashboard' ||
+          mKey === 'companies' ||
+          mKey === 'company modules' ||
+          mKey === 'branch modules' ||
+          mKey === 'sub-branch modules' ||
+          mKey === 'settings' ||
+          mKey === 'general settings' ||
+          mKey === 'permissions' ||
+          mKey === 'users' ||
+          mKey === 'activity logs' ||
+          mKey === 'approvals' ||
+          mKey === 'branches' ||
+          mKey === 'master data'
+        ) return true
 
         const state = get()
 

@@ -9,7 +9,7 @@ import { addLead, parseLeadDate, formatLeadReminderDate, MONTH_NAMES_SHORT } fro
 import { formatDateForInput, formatDateForDisplay, formatTimeForInput, formatTimeForDisplay, type AddLeadModalProps, STANDARD_SOURCES } from "@/features/leads/components/addleadmodal-sections/AddLeadModalHelpers"
 export * from "@/features/leads/components/addleadmodal-sections/AddLeadModalHelpers"
 
-import { useAuthStore, isMatchingCompany, getSelectableCompanies } from "@/store/useAuthStore"
+import { useAuthStore, isMatchingCompany, getSelectableCompanies, getCanonicalCompanyId } from "@/store/useAuthStore"
 import { getUsers } from "@/features/users/services/userService"
 import { getClients, ClientItem } from "@/features/clients/services/clientService"
 import {
@@ -32,7 +32,18 @@ export function AddLeadModal({ isOpen, onClose, onLeadAdded }: AddLeadModalProps
   const __ctrlRef = React.useRef<any>({});
   let __ctrl: any = {};
 
-  const { user, companies, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
+  const {
+    user,
+    companies,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
+    branches,
+    subBranches,
+    fetchCompanies,
+    fetchBranches,
+    fetchSubBranches,
+  } = useAuthStore()
   const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
 
   const selectableCompanies = React.useMemo(() => {
@@ -63,35 +74,100 @@ export function AddLeadModal({ isOpen, onClose, onLeadAdded }: AddLeadModalProps
     if (!hasInitializedRef.current) {
       hasInitializedRef.current = true
 
-      useAuthStore.getState().fetchCompanies?.().catch(() => {})
-      useAuthStore.getState().fetchBranches?.().catch(() => {})
-      useAuthStore.getState().fetchSubBranches?.().catch(() => {})
+      fetchCompanies().catch(() => {})
+      fetchBranches().catch(() => {})
+      fetchSubBranches().catch(() => {})
 
       const currentComp = activeCompanyId && activeCompanyId !== "all" 
         ? activeCompanyId 
         : (user?.companyId || selectableCompanies[0]?.id || "tech")
       const matchedCompObj = selectableCompanies.find(c => isMatchingCompany(c, currentComp)) || selectableCompanies[0]
       const finalCompId = matchedCompObj?.id || currentComp
-      setSelectedCompanyId(finalCompId)
+      setSelectedCompanyId(String(finalCompId))
 
       if (user?.branchId && user?.role !== "Super Admin") {
         setSelectedBranchId(user.branchId)
       } else {
-        setSelectedBranchId(activeBranchId || "")
+        setSelectedBranchId(
+          activeBranchId && activeBranchId !== "all" ? activeBranchId : "",
+        )
+        setSelectedSubBranchId(
+          activeSubBranchId && activeSubBranchId !== "all"
+            ? activeSubBranchId
+            : "",
+        )
       }
     }
-  }, [isOpen])
+  }, [isOpen, fetchCompanies, fetchBranches, fetchSubBranches, activeCompanyId, activeBranchId, activeSubBranchId, user, selectableCompanies])
+
+  const branchBelongsToCompany = React.useCallback(
+    (rawCompanyKey: any, compTarget: string) => {
+      if (!compTarget || compTarget === "all") return true
+      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
+      const target = String(compTarget)
+      const resolve = (key: string) =>
+        (companies || []).find(
+          (c) =>
+            isMatchingCompany(c, key) ||
+            String(c.id) === key ||
+            String((c as any).numeric_id ?? "") === key ||
+            String(c.slug || "") === key,
+        )
+      const matchedRaw = resolve(raw)
+      const matchedTarget = resolve(target)
+      if (matchedRaw && matchedTarget) {
+        return (
+          String(matchedRaw.id) === String(matchedTarget.id) ||
+          String(matchedRaw.slug || "") === String(matchedTarget.slug || "") ||
+          ((matchedRaw as any).numeric_id != null &&
+            (matchedTarget as any).numeric_id != null &&
+            String((matchedRaw as any).numeric_id) ===
+              String((matchedTarget as any).numeric_id))
+        )
+      }
+      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
+      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
+      return (
+        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
+        raw.toLowerCase() === target.toLowerCase()
+      )
+    },
+    [companies],
+  )
 
   const availableBranches = React.useMemo(() => {
     if (!branches || !Array.isArray(branches)) return []
-    const targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
-    if (targetComp && targetComp !== "all") {
-      return branches.filter((b) =>
-        isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, targetComp)
-      )
+    let targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
+    if (!targetComp || targetComp === "all") {
+      targetComp = selectableCompanies[0]?.id || user?.companyId || "tech"
     }
-    return branches
-  }, [branches, selectedCompanyId, activeCompanyId, user?.companyId])
+    const targetCanon =
+      getCanonicalCompanyId(targetComp) || String(targetComp).toLowerCase().trim()
+
+    return branches.filter((b) => {
+      const raw = b.companyId || (b as any).company_id
+      if (branchBelongsToCompany(raw, targetComp)) return true
+      const matched = (companies || []).find(
+        (c) =>
+          isMatchingCompany(c, raw) ||
+          String(c.id) === String(raw) ||
+          String((c as any).numeric_id ?? "") === String(raw) ||
+          String(c.slug || "") === String(raw),
+      )
+      const branchCanon = getCanonicalCompanyId(
+        matched?.slug || matched?.id || raw,
+      )
+      return !!branchCanon && !!targetCanon && branchCanon === targetCanon
+    })
+  }, [
+    branches,
+    selectedCompanyId,
+    activeCompanyId,
+    user?.companyId,
+    branchBelongsToCompany,
+    selectableCompanies,
+    companies,
+  ])
 
   const availableSubBranchesForBranch = React.useMemo(() => {
     if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []

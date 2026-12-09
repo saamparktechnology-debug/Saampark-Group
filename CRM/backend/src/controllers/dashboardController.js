@@ -15,7 +15,7 @@ const getSuperAdminStats = async (req, res) => {
     const totalCompanies = await getTotal('SELECT COUNT(*) as total FROM companies');
     const totalBranches = await getTotal('SELECT COUNT(*) as total FROM branches');
     const totalUsers = await getTotal('SELECT COUNT(*) as total FROM users WHERE deleted_at IS NULL');
-    const totalProjects = await getTotal('SELECT COUNT(*) as total FROM projects');
+    const totalProjects = await getTotal('SELECT COUNT(*) as total FROM projects_legacy_v1');
     const totalRevenue = await getTotal('SELECT COALESCE(SUM(total_amount), 0) as total FROM invoices');
     const activeCompanies = await getTotal('SELECT COUNT(*) as total FROM companies WHERE status = "active"');
     const activeUsers = await getTotal('SELECT COUNT(*) as total FROM users WHERE status = "active" AND deleted_at IS NULL');
@@ -26,7 +26,7 @@ const getSuperAdminStats = async (req, res) => {
       for (const company of companies) {
         const branchCount = await getTotal('SELECT COUNT(*) as total FROM branches WHERE company_id = ?', [company.id]);
         const userCount = await getTotal('SELECT COUNT(*) as total FROM users WHERE company_id = ? AND deleted_at IS NULL', [company.id]);
-        const projectCount = await getTotal('SELECT COUNT(*) as total FROM projects WHERE company_id = ?', [company.id]);
+        const projectCount = await getTotal('SELECT COUNT(*) as total FROM projects_legacy_v1 WHERE company_id = ?', [company.id]);
         const revenue = await getTotal('SELECT COALESCE(SUM(total_amount), 0) as total FROM invoices WHERE company_id = ?', [company.id]);
 
         companyWiseBreakdown.push({
@@ -93,13 +93,13 @@ const getRecentActivity = async (req, res) => {
 
     const taskActivities = await safeQuery(
       `SELECT id, title, created_at, 'task' as entity_type
-       FROM tasks ORDER BY created_at DESC LIMIT 5`,
+       FROM tasks_legacy_v1 ORDER BY created_at DESC LIMIT 5`,
       'new_task'
     );
 
     const projectActivities = await safeQuery(
       `SELECT id, name, created_at, 'project' as entity_type
-       FROM projects ORDER BY created_at DESC LIMIT 5`,
+       FROM projects_legacy_v1 ORDER BY created_at DESC LIMIT 5`,
       'new_project'
     );
 

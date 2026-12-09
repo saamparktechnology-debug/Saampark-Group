@@ -25,14 +25,6 @@ import {
 } from "lucide-react"
 import { useAuthStore } from "@/store/useAuthStore"
 import { PermissionService } from "@/services/permissionService"
-import { 
-  CONFIGURABLE_MODULES, 
-  CLEAN_MODULE_CATEGORIES,
-  ALL_ACTIONS,
-  usePermissionStore, 
-  ModuleActionFlags,
-  DEFAULT_ROLE_ACTION_PERMISSIONS
-} from "@/store/usePermissionStore"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 import { getUsers } from "@/features/users/services/userService"
 import { UserItem } from "@/features/users/types"

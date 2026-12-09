@@ -1,9 +1,57 @@
 import { Task } from "../types"
-import { api } from "@/lib/api"
-import { filterGlobalDeletedItems, markGlobalItemDeleted, fetchModuleDataFromDB, saveModuleDataToDB } from "@/lib/storageSync"
+import { filterGlobalDeletedItems, markGlobalItemDeleted } from "@/lib/storageSync"
 import { recordActivityLog } from "@/services/activityLogService"
+import { fetchTasksSql, upsertTaskSql, deleteTaskSql } from "@/lib/crmSqlApi"
 
 export const initialTasks: Task[] = []
+
+function notifyTasksUpdated() {
+  if (typeof window === "undefined") return
+  window.dispatchEvent(new Event("storage"))
+  window.dispatchEvent(new CustomEvent("saampark_data_synced"))
+  window.dispatchEvent(new CustomEvent("saampark_tasks_updated"))
+}
+
+function resolveActiveScope(companyId?: string) {
+  let activeBranch: string | undefined
+  let activeCompany: string | undefined
+  let activeSubBranch: string | undefined
+  let activeBranchName: string | undefined
+  let activeSubBranchName: string | undefined
+
+  if (typeof window !== "undefined") {
+    try {
+      const { useAuthStore } = require("@/store/useAuthStore")
+      const state = useAuthStore.getState()
+      activeBranch = state.activeBranchId || state.user?.branchId || undefined
+      activeCompany = state.activeCompanyId || state.user?.companyId || "tech"
+      activeSubBranch = state.activeSubBranchId || (state.user as any)?.subBranchId || undefined
+
+      if (activeBranch) {
+        const ab = activeBranch
+        const bObj = state.branches.find(
+          (b: any) => b.id === ab || (b.name && b.name.toLowerCase() === ab.toLowerCase())
+        )
+        if (bObj) activeBranchName = bObj.name
+      }
+      if (activeSubBranch) {
+        const asb = activeSubBranch
+        const sbObj = state.subBranches.find(
+          (sb: any) => sb.id === asb || (sb.name && sb.name.toLowerCase() === asb.toLowerCase())
+        )
+        if (sbObj) activeSubBranchName = sbObj.name
+      }
+    } catch {}
+  }
+
+  return {
+    activeBranch,
+    activeCompany: companyId || activeCompany || "tech",
+    activeSubBranch,
+    activeBranchName,
+    activeSubBranchName,
+  }
+}
 
 export const taskService = {
   getTasks: async (companyId?: string): Promise<Task[]> => {
@@ -15,49 +63,30 @@ export const taskService = {
       } catch {}
     }
 
-    if (!targetComp || targetComp === "all") {
-      const allData = await fetchModuleDataFromDB<Task[]>("tasks", [], "all").catch(() => [])
-      return filterGlobalDeletedItems(Array.isArray(allData) ? allData : [])
-    }
+    const scope =
+      !targetComp || targetComp === "all"
+        ? {}
+        : { companyId: targetComp }
 
-    // Strictly fetch tasks only for the specified company
-    const scopedData = await fetchModuleDataFromDB<Task[]>("tasks", [], targetComp).catch(() => [])
-    const filtered = (Array.isArray(scopedData) ? scopedData : []).filter(t => {
+    const list = await fetchTasksSql(scope).catch(() => [])
+    const filtered = (Array.isArray(list) ? list : []).filter((t) => {
       if (!t || !t.id) return false
-      const tComp = (t.companyId || targetComp).toLowerCase().trim()
-      return tComp === targetComp.toLowerCase().trim()
+      if (!targetComp || targetComp === "all") return true
+      const tComp = String(t.companyId || targetComp).toLowerCase().trim()
+      return tComp === String(targetComp).toLowerCase().trim()
     })
 
-    return filterGlobalDeletedItems(filtered)
+    return filterGlobalDeletedItems(filtered as Task[])
   },
 
   addTask: async (taskData: Omit<Task, "id"> & { id?: string }, companyId?: string): Promise<Task> => {
-    let activeBranch: string | undefined = undefined
-    let activeCompany: string | undefined = undefined
-    let activeSubBranch: string | undefined = undefined
-    let activeBranchName: string | undefined = undefined
-    let activeSubBranchName: string | undefined = undefined
-
-    if (typeof window !== "undefined") {
-      try {
-        const { useAuthStore } = require("@/store/useAuthStore")
-        const state = useAuthStore.getState()
-        activeBranch = state.activeBranchId || state.user?.branchId || undefined
-        activeCompany = state.activeCompanyId || state.user?.companyId || "tech"
-        activeSubBranch = state.activeSubBranchId || (state.user as any)?.subBranchId || undefined
-        
-        if (activeBranch) {
-          const ab = activeBranch
-          const bObj = state.branches.find((b: any) => b.id === ab || (b.name && b.name.toLowerCase() === ab.toLowerCase()))
-          if (bObj) activeBranchName = bObj.name
-        }
-        if (activeSubBranch) {
-          const asb = activeSubBranch
-          const sbObj = state.subBranches.find((sb: any) => sb.id === asb || (sb.name && sb.name.toLowerCase() === asb.toLowerCase()))
-          if (sbObj) activeSubBranchName = sbObj.name
-        }
-      } catch {}
-    }
+    const {
+      activeBranch,
+      activeCompany,
+      activeSubBranch,
+      activeBranchName,
+      activeSubBranchName,
+    } = resolveActiveScope(companyId)
 
     const effectiveComp = companyId || taskData.companyId || activeCompany || "tech"
     const effectiveBranch = (taskData as any).branchId || activeBranch || undefined
@@ -65,20 +94,13 @@ export const taskService = {
     const effectiveSubBranch = (taskData as any).subBranchId || activeSubBranch || undefined
     const effectiveSubBranchName = (taskData as any).subBranchName || activeSubBranchName || undefined
 
-    const currentScoped = await taskService.getTasks(effectiveComp)
-    const currentAll = await fetchModuleDataFromDB<Task[]>("tasks", [], "all").catch(() => [])
-
     let nextId = taskData.id
     if (!nextId) {
-      const maxIdNum = [...currentScoped, ...currentAll].reduce((max, t) => {
-        const n = parseInt(String(t.id).replace(/[^0-9]/g, "")) || 0
-        return Math.max(max, n)
-      }, 3650)
-      nextId = (maxIdNum + 1).toString()
+      nextId = `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
     }
 
-    const newTask: Task = { 
-      ...taskData, 
+    const newTask: Task = {
+      ...taskData,
       id: nextId,
       companyId: effectiveComp,
       branchId: effectiveBranch,
@@ -87,78 +109,50 @@ export const taskService = {
       subBranchName: effectiveSubBranchName,
     }
 
-    const updatedScoped = [newTask, ...currentScoped.filter(t => String(t.id).toLowerCase().trim() !== String(nextId).toLowerCase().trim())]
-    const updatedAll = [newTask, ...currentAll.filter(t => String(t.id).toLowerCase().trim() !== String(nextId).toLowerCase().trim())]
-
-    await Promise.all([
-      saveModuleDataToDB("tasks", updatedScoped, effectiveComp),
-      saveModuleDataToDB("tasks", updatedAll, "all"),
-    ])
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("storage"))
-      window.dispatchEvent(new CustomEvent("saampark_data_synced"))
-      window.dispatchEvent(new CustomEvent("saampark_tasks_updated"))
-    }
+    const saved = (await upsertTaskSql(newTask)) as Task
+    notifyTasksUpdated()
 
     recordActivityLog({
       type: "task",
       module: "Tasks",
       action: "Task Created",
-      description: `Task "${newTask.title}" assigned to ${newTask.assignedTo || "Team Member"}`,
-      companyId: newTask.companyId,
-      branchId: newTask.branchId,
-      branchName: newTask.branchName,
-      details: `Priority: ${newTask.priority || "Normal"} | Deadline: ${newTask.deadline || "None"}`
+      description: `Task "${saved.title}" assigned to ${saved.assignedTo || "Team Member"}`,
+      companyId: saved.companyId,
+      branchId: saved.branchId,
+      branchName: saved.branchName,
+      details: `Priority: ${saved.priority || "Normal"} | Deadline: ${saved.deadline || "None"}`,
     }).catch(() => {})
 
-    return newTask
+    return saved
   },
 
-
-  addTasks: async (taskDataList: (Omit<Task, "id"> & { id?: string })[], companyId?: string): Promise<Task[]> => {
+  addTasks: async (
+    taskDataList: (Omit<Task, "id"> & { id?: string })[],
+    companyId?: string
+  ): Promise<Task[]> => {
     if (!taskDataList || taskDataList.length === 0) return []
     const effectiveComp = companyId || "tech"
-    const currentScoped = await taskService.getTasks(effectiveComp)
-    const currentAll = await fetchModuleDataFromDB<Task[]>("tasks", [], "all").catch(() => [])
+    const created: Task[] = []
 
-    let maxIdNum = [...currentScoped, ...currentAll].reduce((max, t) => {
-      const n = parseInt(String(t.id).replace(/[^0-9]/g, "")) || 0
-      return Math.max(max, n)
-    }, 3650)
-
-    const newTasks: Task[] = taskDataList.map((t) => {
-      maxIdNum += 1
-      const id = t.id || maxIdNum.toString()
-      return {
-        ...t,
+    for (const t of taskDataList) {
+      const id = t.id || `task_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`
+      const payload: Task = {
+        ...(t as Task),
         id,
         companyId: t.companyId || effectiveComp,
       }
-    })
-
-    const newIds = new Set(newTasks.map(t => String(t.id).toLowerCase().trim()))
-    const updatedScoped = [...newTasks, ...currentScoped.filter(t => !newIds.has(String(t.id).toLowerCase().trim()))]
-    const updatedAll = [...newTasks, ...currentAll.filter(t => !newIds.has(String(t.id).toLowerCase().trim()))]
-
-    await Promise.all([
-      saveModuleDataToDB("tasks", updatedScoped, effectiveComp),
-      saveModuleDataToDB("tasks", updatedAll, "all"),
-    ])
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("storage"))
-      window.dispatchEvent(new CustomEvent("saampark_data_synced"))
-      window.dispatchEvent(new CustomEvent("saampark_tasks_updated"))
+      const saved = (await upsertTaskSql(payload)) as Task
+      created.push(saved)
     }
 
-    return newTasks
+    notifyTasksUpdated()
+    return created
   },
 
   updateTask: async (id: string, updates: Partial<Task>, companyId?: string): Promise<Task> => {
-    const strId = String(id).toLowerCase().trim()
-    const currentAll = await fetchModuleDataFromDB<Task[]>("tasks", [], "all").catch(() => [])
-    const foundInAll = currentAll.find(t => String(t.id).toLowerCase().trim() === strId)
+    const strId = String(id)
+    const currentAll = await taskService.getTasks("all").catch(() => [] as Task[])
+    const foundInAll = currentAll.find((t) => String(t.id).toLowerCase().trim() === strId.toLowerCase().trim())
 
     const oldCompanyId = (foundInAll?.companyId || companyId || "tech").toLowerCase().trim()
     const newCompanyId = (updates.companyId || companyId || oldCompanyId).toLowerCase().trim()
@@ -170,76 +164,41 @@ export const taskService = {
       deadline: updates.deadline || foundInAll?.deadline || "-",
       status: updates.status || foundInAll?.status || "To do",
       priority: updates.priority || foundInAll?.priority || "Normal",
+      assignedTo: updates.assignedTo || foundInAll?.assignedTo || "Team",
       ...foundInAll,
       ...updates,
       companyId: newCompanyId,
     } as Task
 
-    // Cross-Company Transfer
-    if (newCompanyId !== oldCompanyId) {
-      const oldList = await fetchModuleDataFromDB<Task[]>("tasks", [], oldCompanyId).catch(() => [])
-      const filteredOld = oldList.filter(t => String(t.id).toLowerCase().trim() !== strId)
-      await saveModuleDataToDB("tasks", filteredOld, oldCompanyId)
-
-      const newList = await fetchModuleDataFromDB<Task[]>("tasks", [], newCompanyId).catch(() => [])
-      const updatedNew = [updatedTask, ...newList.filter(t => String(t.id).toLowerCase().trim() !== strId)]
-      await saveModuleDataToDB("tasks", updatedNew, newCompanyId)
-    } else {
-      const targetComp = companyId || newCompanyId
-      const currentList = await fetchModuleDataFromDB<Task[]>("tasks", [], targetComp).catch(() => [])
-      const updatedList = [updatedTask, ...currentList.filter(t => String(t.id).toLowerCase().trim() !== strId)]
-      await saveModuleDataToDB("tasks", updatedList, targetComp)
-    }
-
-    // Update in "all"
-    const allList = Array.isArray(currentAll) ? currentAll : []
-    const updatedAll = [updatedTask, ...allList.filter(t => String(t.id).toLowerCase().trim() !== strId)]
-    await saveModuleDataToDB("tasks", updatedAll, "all")
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("storage"))
-      window.dispatchEvent(new CustomEvent("saampark_data_synced"))
-      window.dispatchEvent(new CustomEvent("saampark_tasks_updated"))
-    }
+    const saved = (await upsertTaskSql(updatedTask)) as Task
+    notifyTasksUpdated()
 
     const prevStatus = foundInAll?.status
     if (updates.status && updates.status !== prevStatus) {
       recordActivityLog({
         type: "task",
         module: "Tasks",
-        action: `Task ${updatedTask.status}`,
-        description: `Task "${updatedTask.title}" status changed to ${updatedTask.status}`,
-        companyId: updatedTask.companyId,
-        branchId: updatedTask.branchId,
-        branchName: updatedTask.branchName,
-        details: `Assigned To: ${updatedTask.assignedTo || "Team"} | Priority: ${updatedTask.priority || "Normal"}`
+        action: `Task ${saved.status}`,
+        description: `Task "${saved.title}" status changed to ${saved.status}`,
+        companyId: saved.companyId,
+        branchId: saved.branchId,
+        branchName: saved.branchName,
+        details: `Assigned To: ${saved.assignedTo || "Team"} | Priority: ${saved.priority || "Normal"}`,
       }).catch(() => {})
     }
 
-    return updatedTask
+    return saved
   },
 
   deleteTask: async (id: string, companyId?: string): Promise<void> => {
-    const strId = String(id).toLowerCase().trim()
+    const strId = String(id)
     markGlobalItemDeleted(strId, "tasks")
 
-    const targetComp = companyId || "all"
-    const current = await fetchModuleDataFromDB<Task[]>("tasks", [], targetComp)
-    const target = current.find(t => String(t.id).toLowerCase().trim() === strId)
-    const filtered = current.filter((t) => String(t.id).toLowerCase().trim() !== strId)
-    await saveModuleDataToDB("tasks", filtered, targetComp)
+    const current = await taskService.getTasks(companyId || "all").catch(() => [] as Task[])
+    const target = current.find((t) => String(t.id).toLowerCase().trim() === strId.toLowerCase().trim())
 
-    if (targetComp !== "all") {
-      const currentAll = await fetchModuleDataFromDB<Task[]>("tasks", [], "all").catch(() => [])
-      const filteredAll = currentAll.filter((t) => String(t.id).toLowerCase().trim() !== strId)
-      await saveModuleDataToDB("tasks", filteredAll, "all")
-    }
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new Event("storage"))
-      window.dispatchEvent(new CustomEvent("saampark_data_synced"))
-      window.dispatchEvent(new CustomEvent("saampark_tasks_updated"))
-    }
+    await deleteTaskSql(strId)
+    notifyTasksUpdated()
 
     recordActivityLog({
       type: "task",
@@ -252,4 +211,3 @@ export const taskService = {
     }).catch(() => {})
   },
 }
-

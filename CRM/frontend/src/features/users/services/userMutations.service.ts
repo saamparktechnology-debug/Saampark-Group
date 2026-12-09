@@ -2,16 +2,7 @@ import { UserItem, UserRole } from "@/features/users/types"
 import { api } from "@/lib/api"
 import { usePermissionStore } from "@/store/usePermissionStore"
 import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
-import {
-  filterGlobalDeletedItems,
-  markGlobalItemDeleted,
-  isGlobalItemDeleted,
-  unmarkGlobalItemDeleted,
-  fetchModuleDataFromDB,
-  saveModuleDataToDB,
-  syncGlobalDeletedIds,
-  getLocalDeletedIds,
-} from "@/lib/storageSync"
+import { markGlobalItemDeleted, unmarkGlobalItemDeleted } from "@/lib/storageSync"
 import { recordActivityLog } from "@/services/activityLogService"
 
 import {
@@ -21,6 +12,7 @@ import {
 } from "./userCacheAndCascade.service"
 import { getUsers } from "./userQuery.service"
 import { recordUserAccountAsync } from "./userAccountRecord.service"
+import { userRoleToId } from "./userRole.utils"
 
 export async function checkUsernameAvailabilityAsync(
   username: string,
@@ -159,7 +151,7 @@ export async function updateUser(idOrEmail: string, updates: Partial<UserItem>, 
       sub_branch_id: updated.subBranchId || null,
       sub_branch_name: updated.subBranchName || null,
       role: updated.role,
-      role_id: updated.role === "Super Admin" ? 1 : updated.role === "Admin" ? 2 : updated.role === "Clients" ? 4 : 3,
+      role_id: userRoleToId(updated.role),
       status: updated.status,
       permissions: updated.permissions || (updated.allowedModules ? { allowedModules: updated.allowedModules } : undefined),
       company_id: updated.companyId,
@@ -192,10 +184,8 @@ export async function updateUser(idOrEmail: string, updates: Partial<UserItem>, 
 
   allUsers[idx] = updated;
 
-  await saveModuleDataToDB("users", allUsers, "all");
-  if (companyId && companyId !== "all") {
-    await saveModuleDataToDB("users", allUsers, companyId);
-  }
+  const { invalidateUsersCache } = await import("./userCacheAndCascade.service");
+  invalidateUsersCache();
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("saampark_data_synced"));
@@ -250,13 +240,8 @@ export async function createTeamMember(memberData: Partial<UserItem>, companyId?
     }).catch((err) => console.warn("Backend user create warning for team member:", err));
   }
 
-  const allUsers = await getUsers("all");
-  const nextList = [newMember, ...allUsers];
-
-  await saveModuleDataToDB("users", nextList, "all");
-  if (comp !== "all") {
-    await saveModuleDataToDB("users", nextList, comp);
-  }
+  const { invalidateUsersCache } = await import("./userCacheAndCascade.service");
+  invalidateUsersCache();
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event("saampark_data_synced"));

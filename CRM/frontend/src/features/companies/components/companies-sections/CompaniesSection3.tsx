@@ -19,6 +19,7 @@ import { ImageUploadField } from "@/components/ui/ImageUploadField"
 import { OfficialInvoiceDocument, CustomTextStamp } from "@/features/invoice/components/OfficialInvoiceDocument"
 import { InvoiceItem, InvoiceLineItem } from "@/features/invoice/services/invoiceService"
 import { INDUSTRIES, CURRENCIES, PARTNER_TYPES, CANONICAL_COMPANIES, CANONICAL_BRANCHES, cleanStr, cleanUpper, isBranchDeleted , SafeModalBoundary } from "@/features/companies/components/companies-sections/CompaniesHelpers"
+import { MasterSelect } from "@/components/ui/MasterSelect"
 
 export function CompaniesSection3({ ctrl }: { ctrl: any }) {
   const { showSubBranchModal, subBranchModalViewMode, editingSubBranch, setSubBranchModalViewMode, handleCopyCompanyDetailsToSubBranch, subBranchCopiedNotice, setShowSubBranchModal, setSubBranchTab, subBranchTab, subBranchForm, setSubBranchForm, setSubBranchBankProfileTab, subBranchBankProfileTab, handleCopySubBranchGstToNongst, saveSubBranch, saving, setPreviewInvoiceType, previewInvoiceType, setSubBranchZoom, subBranchZoom, addCustomStampTo, setSubBranchCustomStamps, setSubBranchSignaturePos, setSubBranchStampPos, subBranchPreviewSaveSuccess, subBranchSignaturePos, subBranchStampPos, branches, subBranchBranchId, companies, subBranchCompanyId, subBranchLogoScale, setSubBranchLogoScale, subBranchStampScale, setSubBranchStampScale, subBranchSignatureScale, setSubBranchSignatureScale, subBranchCustomStamps } = ctrl;
@@ -152,9 +153,15 @@ export function CompaniesSection3({ ctrl }: { ctrl: any }) {
                             <div><label className="block font-semibold mb-1">Partner / Associate Full Name *</label><Input placeholder="Partner person/entity name" value={subBranchForm.partner_name} onChange={e => setSubBranchForm({ ...subBranchForm, partner_name: e.target.value })} /></div>
                             <div>
                               <label className="block font-semibold mb-1">Partner Network Type</label>
-                              <select value={subBranchForm.partner_type} onChange={e => setSubBranchForm({ ...subBranchForm, partner_type: e.target.value })} className="w-full px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs">
-                                {PARTNER_TYPES.map(pt => <option key={pt} value={pt}>{pt}</option>)}
-                              </select>
+                              <MasterSelect
+                                typeCode="partner_type"
+                                value={subBranchForm.partner_type || ""}
+                                onChange={(val) =>
+                                  setSubBranchForm({ ...subBranchForm, partner_type: val })
+                                }
+                                placeholder="Select partner type"
+                                className="w-full px-3 py-2 rounded-md border border-border bg-surface text-foreground text-xs focus:outline-none focus:ring-2 focus:ring-primary"
+                              />
                             </div>
                           </div>
 
