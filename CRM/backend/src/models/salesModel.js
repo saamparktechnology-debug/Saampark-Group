@@ -1,8 +1,10 @@
 const pool = require('../config/db');
+const invoiceModel = require('./invoiceModel');
 
-// Auto-migrate tables for Quotations and Estimates
+// Auto-migrate tables for Quotations, Estimates, and Invoices
 async function ensureSalesTables() {
   try {
+    await invoiceModel.ensureInvoicesTables().catch(() => {});
     await pool.execute(`
       CREATE TABLE IF NOT EXISTS quotations (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -267,26 +269,50 @@ const quotationModel = {
       const [count] = await conn.execute('SELECT COUNT(*) as cnt FROM invoices WHERE company_id = ?', [companyId]);
       const invoiceNumber = `INV-${new Date().getFullYear()}-${String(count[0].cnt + 1).padStart(3, '0')}`;
 
-      const [invResult] = await conn.execute(
-        `INSERT INTO invoices (company_id, client_id, invoice_number, total_amount, status, due_date, created_by)
-         VALUES (?, ?, ?, ?, 'Not_paid', DATE_ADD(NOW(), INTERVAL 30 DAY), ?)`,
-        [companyId, q.customer_id, invoiceNumber, q.total, q.created_by]
-      );
+      await invoiceModel.ensureInvoicesTables();
+      const [qItems] = await conn.execute('SELECT * FROM quotation_items WHERE quotation_id = ?', [id]);
+      const doc = {
+        id: invoiceNumber,
+        invoiceNumber,
+        companyId: companyId || q.company_id || 'tech',
+        client: q.customer || q.customer_name || 'Client',
+        clientEmail: q.customer_email || null,
+        clientPhone: q.customer_phone || null,
+        client_id: q.customer_id || null,
+        project: q.title || 'Converted Quotation',
+        status: 'Not paid',
+        paymentPlan: 'full_due',
+        paymentStructure: 'Full Due',
+        subtotal: q.subtotal || q.total || 0,
+        total: q.total || 0,
+        totalInvoiced: `₹${Number(q.total || 0).toLocaleString('en-IN')}`,
+        paymentReceived: '₹0',
+        due: `₹${Number(q.total || 0).toLocaleString('en-IN')}`,
+        notes: q.notes || null,
+        terms: q.terms || null,
+        items: (qItems || []).map((item, idx) => ({
+          id: `qi-${idx + 1}`,
+          serviceName: item.name || item.description || 'Item',
+          description: item.description || '',
+          sacCode: item.sac || '',
+          qty: Number(item.quantity) || 1,
+          rate: Number(item.unit_price) || 0,
+          gstRate: Number(item.tax_percent) || 0,
+          totalAmount: Number(item.total) || 0,
+        })),
+        created_by: q.created_by || null,
+      };
+      const invResultId = await invoiceModel.upsertDocument(doc);
 
-      const [items] = await conn.execute('SELECT * FROM quotation_items WHERE quotation_id = ?', [id]);
-      for (const item of items) {
-        await conn.execute(
-          `INSERT INTO invoice_items (invoice_id, product_id, description, quantity, unit_price, discount_percent, tax_percent, total)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-          [invResult.insertId, item.product_id, item.description, item.quantity, item.unit_price, item.discount_percent, item.tax_percent, item.total]
-        );
+      try {
+        await conn.execute('UPDATE quotations SET status = ?, converted_to_invoice = 1, invoice_id = ? WHERE id = ?',
+          ['accepted', invResultId, id]);
+      } catch (_) {
+        await conn.execute('UPDATE quotations SET status = ? WHERE id = ?', ['accepted', id]).catch(() => {});
       }
 
-      await conn.execute('UPDATE quotations SET status = ?, converted_to_invoice = 1, invoice_id = ? WHERE id = ?',
-        ['accepted', invResult.insertId, id]);
-
       await conn.commit();
-      return invResult.insertId;
+      return invResultId;
     } catch (err) {
       await conn.rollback();
       throw err;
@@ -437,7 +463,61 @@ const estimateModel = {
       const [rows] = await pool.execute(query, params);
       const [count] = await pool.execute('SELECT COUNT(*) as total FROM estimates');
       if (rows.length > 0) {
-        return { data: rows, total: count[0]?.total || rows.length, page, limit };
+        const data = [];
+        for (const row of rows) {
+          let parsed = {};
+          if (row.data_json) {
+            try {
+              parsed = typeof row.data_json === 'string' ? JSON.parse(row.data_json) : (row.data_json || {});
+            } catch (_) { parsed = {}; }
+          }
+          let items = [];
+          try {
+            const [itemRows] = await pool.execute('SELECT * FROM estimate_items WHERE estimate_id = ?', [row.id]);
+            items = (itemRows || []).map((it) => ({
+              id: String(it.id),
+              name: it.name,
+              description: it.description || '',
+              sac: it.sac || '',
+              sacCode: it.sac || '',
+              quantity: Number(it.quantity) || 1,
+              unitPrice: Number(it.unit_price) || 0,
+              gstRate: Number(it.tax_percent) || 0,
+              total: Number(it.total) || 0,
+            }));
+          } catch (_) {}
+          if (!items.length) {
+            items = parsed.services || parsed.items || [];
+          }
+          data.push({
+            ...parsed,
+            ...row,
+            id: String(row.id),
+            estimateNumber: row.estimate_number || parsed.estimateNumber || parsed.number,
+            estimate_number: row.estimate_number || parsed.estimate_number,
+            client: row.customer || row.customer_name || parsed.client,
+            customer: row.customer || row.customer_name || parsed.customer,
+            clientEmail: row.customer_email || parsed.clientEmail || parsed.customerEmail,
+            customerEmail: row.customer_email || parsed.customerEmail || parsed.clientEmail,
+            clientPhone: row.customer_phone || parsed.clientPhone || parsed.customerPhone,
+            customerPhone: row.customer_phone || parsed.customerPhone || parsed.clientPhone,
+            title: row.title || parsed.title || parsed.project,
+            subtotal: Number(row.subtotal ?? parsed.subtotal) || 0,
+            gstRate: Number(row.tax_percent ?? parsed.gstRate ?? parsed.tax_percent) || 0,
+            gstAmount: Number(row.tax_amount ?? parsed.gstAmount ?? parsed.tax) || 0,
+            total: Number(row.total ?? parsed.total ?? parsed.totalAmount) || 0,
+            totalAmount: Number(row.total ?? parsed.totalAmount ?? parsed.total) || 0,
+            status: row.status || parsed.status || 'Draft',
+            notes: row.notes || parsed.notes || '',
+            terms: row.terms || parsed.terms || '',
+            services: items,
+            items,
+            marketingPackage: parsed.marketingPackage || null,
+            companyId: row.company_id || parsed.companyId || parsed.company_id,
+            company_id: row.company_id || parsed.company_id || parsed.companyId,
+          });
+        }
+        return { data, total: count[0]?.total || data.length, page, limit };
       }
     } catch (err) {
       console.warn('estimates SQL query fallback:', err.message);
@@ -664,4 +744,13 @@ const debitNoteModel = {
   }
 };
 
-module.exports = { quotationModel, estimateModel, salesOrderModel, paymentModel, creditNoteModel, debitNoteModel };
+module.exports = {
+  quotationModel,
+  estimateModel,
+  salesOrderModel,
+  paymentModel,
+  creditNoteModel,
+  debitNoteModel,
+  invoiceModel,
+  ensureSalesTables,
+};

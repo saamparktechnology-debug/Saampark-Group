@@ -20,6 +20,8 @@ interface InvoiceModalProps {
   onClose: () => void
   onSendToClient?: (invoice: InvoiceItem) => void
   onEditInvoice?: (invoice: InvoiceItem) => void
+  /** When true, open the official invoice PDF print dialog shortly after mount */
+  autoPrint?: boolean
 }
 
 class InvoiceDocumentErrorBoundary extends React.Component<
@@ -76,6 +78,7 @@ export function InvoiceModal({
   onClose,
   onSendToClient,
   onEditInvoice,
+  autoPrint = false,
 }: InvoiceModalProps) {
   const [isSending, setIsSending] = React.useState(false)
   const [sentSuccess, setSentSuccess] = React.useState(false)
@@ -125,6 +128,17 @@ export function InvoiceModal({
       }).catch(() => {})
     }
   }, [isOpen, invoice])
+
+  React.useEffect(() => {
+    if (!isOpen || !invoice || !autoPrint) return
+    const timer = window.setTimeout(() => {
+      printDocument(
+        "printable-invoice",
+        `${((invoice as any)?.isNonGst || (invoice as any)?.taxType === "nongst" || String(invoice.id || "").toUpperCase().startsWith("NG")) ? "Normal_Invoice" : "Tax_Invoice"}_${invoice.id}`,
+      )
+    }, 450)
+    return () => window.clearTimeout(timer)
+  }, [isOpen, invoice?.id, autoPrint])
 
   React.useEffect(() => {
     if (resolvedCompany) {

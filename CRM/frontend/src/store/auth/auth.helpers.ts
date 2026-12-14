@@ -106,7 +106,7 @@ export function isMatchingCompany(
     return true
   }
 
-  // Known alias groups only (tech / consultancy) — do NOT treat raw "4" as equal to an unrelated slug
+  // Known alias groups (numeric ↔ slug), e.g. "4" ↔ "sourav-engineer-wala"
   const canonTarget = getCanonicalCompanyId(target)
   const canonComp = getCanonicalCompanyId(
     comp.slug || comp.id || (comp as any)?.numeric_id || comp.name || comp.division_name
@@ -115,7 +115,10 @@ export function isMatchingCompany(
     canonTarget &&
     canonComp &&
     canonTarget === canonComp &&
-    (canonTarget === 'tech' || canonTarget === 'consultancy')
+    (canonTarget === 'tech' ||
+      canonTarget === 'consultancy' ||
+      canonTarget === 'sourav-engineer-wala' ||
+      canonTarget === 'saampark-ai-solutions')
   ) {
     return true
   }

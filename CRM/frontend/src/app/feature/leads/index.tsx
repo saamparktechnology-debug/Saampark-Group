@@ -13,6 +13,7 @@ import { EditLeadModal } from "./components/EditLeadModal"
 import { ManageLabelsModal, LabelItem } from "./components/ManageLabelsModal"
 import { useAuthStore } from "@/store/useAuthStore"
 import { usePermissionStore } from "@/store/usePermissionStore"
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope"
 import { ThreeDotLoader } from "@/components/ui/ThreeDotLoader"
 import { confirmTwoStepDelete } from "@/lib/confirmDialog"
 
@@ -29,8 +30,11 @@ export const INITIAL_LABELS: LabelItem[] = [
 export default function LeadsMain() {
   const { user, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
   const queryClient = useQueryClient()
-  const targetComp = activeCompanyId || user?.companyId || "tech"
-  const { data: leads = [], isLoading } = useLeadsQuery(targetComp)
+  const { targetComp, companiesReady } = useCrmCompanyScope()
+  const { data: leads = [], isLoading } = useLeadsQuery(
+    targetComp,
+    companiesReady && Boolean(targetComp),
+  )
   const updateLeadMutation = useUpdateLeadMutation(targetComp)
   const deleteLeadMutation = useDeleteLeadMutation(targetComp)
   const [activeViewTab, setActiveViewTab] = React.useState<"list" | "kanban">("list")
@@ -344,7 +348,7 @@ export default function LeadsMain() {
     return sortDesc(res)
   }, [leads, user, isSuperAdmin, isAdmin, isClient, isTeam, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches])
 
-  if (isLoading) {
+  if (!companiesReady || isLoading) {
     return <ThreeDotLoader text="Loading leads & opportunities..." fullScreen={false} />
   }
 

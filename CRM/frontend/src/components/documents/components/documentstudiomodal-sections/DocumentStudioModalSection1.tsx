@@ -41,7 +41,6 @@ import {
   Award,
   Clock,
   CheckCircle2,
-  ListChecks,
 } from "lucide-react";
 import {
   useAuthStore,
@@ -85,6 +84,11 @@ import {
   DigitalMarketingPackage,
   createDefaultMarketingPackage,
 } from "@/types/digitalMarketing";
+import {
+  featuresToDeliverables,
+  packageToPricingItem,
+} from "@/lib/marketingPackageQuotation";
+import packagesData from "@/data/saamparkMarketingPackages.json";
 import {
   type DocumentStudioModalProps,
   SERVICE_PRESETS,
@@ -235,10 +239,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
     setSplitPayments,
     emiCustomSchedule,
     setEmiCustomSchedule,
-    handleAddDeliverable,
     deliverables,
-    handleRemoveDeliverable,
-    handleUpdateDeliverable,
     scopeInclusions,
     setScopeInclusions,
     scopeExclusions,
@@ -863,6 +864,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                 value={marketingPackage}
                 onChange={(pkg) => {
                   setMarketingPackage(pkg);
+                  setDeliverables(featuresToDeliverables(pkg));
                   if (pkg.packagePrice) {
                     handleUpdateItem(
                       items[0]?.id || "item_1",
@@ -1070,7 +1072,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                     </span>
                   </span>
 
-                  {/* 1. Full, 2. Part (EMI), 3. Advance, 4. Subscription */}
+                  {/* 1. Full, 2. Advance, 3. Full Due */}
                   <div className="flex items-center gap-1 bg-white dark:bg-zinc-900 p-1 rounded-xl border border-zinc-200 dark:border-zinc-700 flex-wrap">
                     <button
                       type="button"
@@ -1081,18 +1083,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                           : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
                       }`}
                     >
-                      1. 💳 Full
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPaymentPlan("part")}
-                      className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        paymentPlan === "part"
-                          ? "bg-purple-600 text-white shadow-xs"
-                          : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
-                      }`}
-                    >
-                      2. 🔄 Part (EMI)
+                      1. Full
                     </button>
                     <button
                       type="button"
@@ -1103,18 +1094,18 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                           : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
                       }`}
                     >
-                      3. 🪙 Advance
+                      2. Advance
                     </button>
                     <button
                       type="button"
-                      onClick={() => setPaymentPlan("subscription")}
+                      onClick={() => setPaymentPlan("full_due")}
                       className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                        paymentPlan === "subscription"
+                        paymentPlan === "full_due" || paymentPlan === "part"
                           ? "bg-purple-600 text-white shadow-xs"
                           : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
                       }`}
                     >
-                      4. 🗓️ Subscription
+                      3. Full Due
                     </button>
                   </div>
                 </div>
@@ -1131,161 +1122,17 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                   </div>
                 )}
 
-                {paymentPlan === "part" && (
-                  <div className="p-3.5 bg-purple-50/60 dark:bg-purple-950/30 rounded-xl border border-purple-200 dark:border-purple-800/80 space-y-3 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="font-bold text-purple-950 dark:text-purple-200 flex items-center gap-1.5 text-xs">
-                        <span>
-                          🔄 Part Payment / Monthly EMI Installment Structure
-                        </span>
-                      </span>
-                      <span className="text-[10.5px] text-purple-700 dark:text-purple-300 bg-purple-100/70 dark:bg-purple-900/50 px-2 py-0.5 rounded-full font-bold">
-                        Advance Minus Option
-                      </span>
-                    </div>
-
-                    {/* Advance Down Payment Input */}
-                    <div className="space-y-1.5 bg-white dark:bg-zinc-900 p-2.5 rounded-lg border border-purple-100 dark:border-purple-900/50">
-                      <div className="flex items-center justify-between">
-                        <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">
-                          Advance Kickoff Down Payment (Paid Upfront)
-                        </label>
-                        <div className="flex gap-1">
-                          {[0, 0.2, 0.3, 0.5].map((pct) => (
-                            <button
-                              key={pct}
-                              type="button"
-                              onClick={() =>
-                                setEmiAdvanceAmount(
-                                  pct === 0 ? 0 : Math.round(netPayable * pct),
-                                )
-                              }
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
-                                (pct === 0 &&
-                                  (emiAdvanceAmount === 0 ||
-                                    emiAdvanceAmount === "")) ||
-                                (pct > 0 &&
-                                  emiAdvanceAmount ===
-                                    Math.round(netPayable * pct))
-                                  ? "bg-purple-600 text-white"
-                                  : "bg-purple-50 dark:bg-purple-950 text-purple-700 dark:text-purple-300 hover:bg-purple-100"
-                              }`}
-                            >
-                              {pct === 0 ? "0% (No Adv)" : `${pct * 100}%`}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                      <div className="relative">
-                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 font-bold">
-                          ₹
-                        </span>
-                        <Input
-                          type="number"
-                          min="0"
-                          max={netPayable}
-                          value={emiAdvanceAmount === 0 ? "" : emiAdvanceAmount}
-                          onChange={(e) =>
-                            setEmiAdvanceAmount(
-                              e.target.value === ""
-                                ? ""
-                                : Math.max(0, Number(e.target.value)),
-                            )
-                          }
-                          placeholder="Enter upfront advance amount..."
-                          className="font-mono font-bold pl-7 h-8 text-xs"
-                        />
-                      </div>
-                    </div>
-
-                    {/* EMI Tenure Months */}
-                    <div className="space-y-1.5 bg-white dark:bg-zinc-900 p-2.5 rounded-lg border border-purple-100 dark:border-purple-900/50">
-                      <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 block">
-                        Retainer Tenure / Installments Count
-                      </label>
-                      <div className="flex gap-1.5 flex-wrap">
-                        {[2, 3, 4, 6, 9, 12].map((m) => (
-                          <button
-                            key={m}
-                            type="button"
-                            onClick={() => {
-                              setIsCustomEmi(false);
-                              setEmiTenureMonths(m);
-                            }}
-                            className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                              !isCustomEmi && emiTenureMonths === m
-                                ? "bg-purple-600 text-white shadow-2xs"
-                                : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200"
-                            }`}
-                          >
-                            {m} Months
-                          </button>
-                        ))}
-                        <button
-                          type="button"
-                          onClick={() => setIsCustomEmi(true)}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            isCustomEmi
-                              ? "bg-purple-600 text-white shadow-2xs"
-                              : "bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200"
-                          }`}
-                        >
-                          Custom
-                        </button>
-                      </div>
-                      {isCustomEmi && (
-                        <div className="pt-1.5 flex items-center gap-2">
-                          <span className="text-zinc-500 text-[11px]">
-                            Duration:
-                          </span>
-                          <input
-                            type="number"
-                            min="1"
-                            max="60"
-                            value={emiTenureMonths}
-                            onChange={(e) =>
-                              setEmiTenureMonths(
-                                Math.max(1, Number(e.target.value) || 1),
-                              )
-                            }
-                            className="w-20 px-2 py-1 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded text-xs font-bold font-mono"
-                          />
-                          <span className="text-zinc-500 text-[11px]">
-                            Months
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Calculated Breakdown Card */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 p-2.5 bg-purple-100/60 dark:bg-purple-900/40 rounded-lg text-[11px]">
-                      <div>
-                        <span className="text-purple-900 dark:text-purple-300 font-semibold block">
-                          Kickoff Advance:
-                        </span>
-                        <span className="font-mono font-bold text-purple-700 dark:text-purple-200 text-xs">
-                          ₹{effectiveEmiAdvance.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-purple-900 dark:text-purple-300 font-semibold block">
-                          Balance to Split:
-                        </span>
-                        <span className="font-mono font-bold text-purple-700 dark:text-purple-200 text-xs">
-                          ₹{emiRemainingBalance.toLocaleString("en-IN")}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-purple-900 dark:text-purple-300 font-semibold block">
-                          Monthly EMI:
-                        </span>
-                        <span className="font-mono font-black text-purple-700 dark:text-purple-200 text-xs">
-                          ₹{emiMonthlyAmount.toLocaleString("en-IN")} / mo
-                        </span>
-                      </div>
-                    </div>
+                {paymentPlan === "full_due" && (
+                  <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-rose-200 dark:border-rose-800 text-xs flex items-center justify-between">
+                    <span className="text-zinc-600 dark:text-zinc-400">
+                      Full Due Settlement. Entire invoice balance remains unpaid and due — no advance or installment collected at billing.
+                    </span>
+                    <span className="font-mono font-bold text-rose-600">
+                      Due: ₹{grandTotal.toLocaleString("en-IN")}
+                    </span>
                   </div>
                 )}
+
 
                 {paymentPlan === "advance" && (
                   <div className="p-3.5 bg-amber-50/60 dark:bg-amber-950/30 rounded-xl border border-amber-200 dark:border-amber-800/80 space-y-3 text-xs">
@@ -2036,11 +1883,39 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                             const cat = e.target.value;
                             setPrimaryCategory(cat);
                             if (cat === "Digital Marketing") {
-                              const defaultPkg =
-                                createDefaultMarketingPackage(
-                                  "Package 02 - Grow",
-                                );
+                              const grow =
+                                (packagesData as any)?.packages?.find(
+                                  (p: any) => p.name === "Grow",
+                                ) || (packagesData as any)?.packages?.[1];
+                              const defaultPkg: DigitalMarketingPackage = {
+                                ...createDefaultMarketingPackage(
+                                  grow?.name || "Grow",
+                                ),
+                                enabled: true,
+                                planName: grow?.name || "Grow",
+                                packageDuration: "1 month",
+                                durationMonths: 1,
+                                baseMonthlyPrice: Number(grow?.price) || 4999,
+                                packagePrice: Number(grow?.price) || 4999,
+                                features: Array.isArray(grow?.features)
+                                  ? [...grow.features]
+                                  : [],
+                                expectedViews:
+                                  grow?.estimated_views_per_month || "",
+                                expectedLeads:
+                                  grow?.expected_leads_per_month || "",
+                                bestFor: grow?.best_for || "",
+                                postersCount: 0,
+                                videosCount: 0,
+                                storyCount: 0,
+                              };
                               setMarketingPackage(defaultPkg);
+                              setDeliverables(
+                                featuresToDeliverables(defaultPkg),
+                              );
+                              setItems([
+                                packageToPricingItem(defaultPkg, docScheme),
+                              ]);
                               if (
                                 !projectTitle ||
                                 projectTitle ===
@@ -2061,58 +1936,6 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                                 "1 Month (Renewable Retainer)",
                               );
                               setTurnaroundTime("Ongoing Weekly Deliverables");
-                              setDeliverables([
-                                {
-                                  id: "del-1",
-                                  title: "Social Media Posts & Creatives",
-                                  description: `${defaultPkg.postersCount || 12} High-Impact Brand Creatives designed & scheduled across Meta & Google`,
-                                  duration: "1 Month",
-                                },
-                                {
-                                  id: "del-2",
-                                  title: "Video Reels & Motion Creatives",
-                                  description: `${defaultPkg.videosCount || 2} Dynamic AI / Motion Video Reels with trending audio & hooks`,
-                                  duration: "1 Month",
-                                },
-                                {
-                                  id: "del-3",
-                                  title: "Ad Campaign & Lead Generation Setup",
-                                  description:
-                                    "Meta Ads & Google Ads budget planning, target audience research, A/B testing & optimization",
-                                  duration: "Ongoing",
-                                },
-                                {
-                                  id: "del-4",
-                                  title: "Monthly Performance & ROI Reporting",
-                                  description:
-                                    "Monthly analytics report covering reach, impressions, leads, conversion metrics & next steps",
-                                  duration: "End of Month",
-                                },
-                              ]);
-                              setItems([
-                                {
-                                  id: "mktg-pkg-1",
-                                  serviceName: defaultPkg.planName,
-                                  sacCode: "998311",
-                                  qty: 1,
-                                  rate: defaultPkg.packagePrice,
-                                  unit: "Month",
-                                  gstRate: docScheme === "gst" ? 18 : 0,
-                                  gstAmount:
-                                    docScheme === "gst"
-                                      ? Math.round(
-                                          defaultPkg.packagePrice * 0.18,
-                                        )
-                                      : 0,
-                                  charges: [],
-                                  totalAmount:
-                                    docScheme === "gst"
-                                      ? Math.round(
-                                          defaultPkg.packagePrice * 1.18,
-                                        )
-                                      : defaultPkg.packagePrice,
-                                },
-                              ]);
                             } else if (
                               items.length === 1 &&
                               (items[0].id === "mktg-pkg-1" ||
@@ -2463,151 +2286,49 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                         clientAddress={clientAddress}
                         onChange={(newPkg) => {
                           setMarketingPackage(newPkg);
-                          setDeliverables([
-                            {
-                              id: "del-1",
-                              title: "Social Media Posts & Creatives",
-                              description: `${newPkg.postersCount || 12} High-Impact Brand Creatives designed & scheduled across Meta & Google`,
-                              duration: `${newPkg.packageDuration || "1 month"}`,
-                            },
-                            {
-                              id: "del-2",
-                              title: "Video Reels & Motion Creatives",
-                              description: `${newPkg.videosCount || 2} Dynamic AI / Motion Video Reels with trending audio & hooks`,
-                              duration: `${newPkg.packageDuration || "1 month"}`,
-                            },
-                            {
-                              id: "del-3",
-                              title: "Ad Campaign & Lead Generation Setup",
-                              description:
-                                "Meta Ads & Google Ads budget planning, target audience research, A/B testing & optimization",
-                              duration: "Ongoing",
-                            },
-                            {
-                              id: "del-4",
-                              title: "Monthly Performance & ROI Reporting",
-                              description:
-                                "Monthly analytics report covering reach, impressions, leads, conversion metrics & next steps",
-                              duration: "End of Month",
-                            },
-                          ]);
+                          setDeliverables(featuresToDeliverables(newPkg));
                           setItems([
-                            {
-                              id: "mktg-pkg-1",
-                              serviceName: newPkg.planName,
-                              sacCode: "998311",
-                              qty: 1,
-                              rate: newPkg.packagePrice,
-                              unit: "Month",
-                              gstRate: docScheme === "gst" ? 18 : 0,
-                              gstAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 0.18)
-                                  : 0,
-                              charges: [],
-                              totalAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 1.18)
-                                  : newPkg.packagePrice,
-                            },
+                            packageToPricingItem(newPkg, docScheme),
                           ]);
+                          if (
+                            !projectTitle ||
+                            String(projectTitle).includes("Digital Marketing") ||
+                            String(projectTitle).includes("Retainer")
+                          ) {
+                            setProjectTitle(
+                              `${newPkg.planName} - Digital Marketing Retainer`,
+                            );
+                          }
                         }}
                       />
                     </div>
                   )}
-                  {/* Modules / Deliverables */}
-                  <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
-                    <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-700/60 pb-2">
-                      <span className="font-extrabold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                        <ListChecks size={15} className="text-indigo-600" />
-                        <span>
-                          Deliverables &amp; Functional Scope Breakdown
+                  {/* Package feature lines (filled when a marketing package is selected) */}
+                  {primaryCategory === "Digital Marketing" &&
+                    Array.isArray(deliverables) &&
+                    deliverables.length > 0 && (
+                      <div className="p-4 rounded-2xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-2">
+                        <span className="font-extrabold text-indigo-950 dark:text-indigo-200 text-xs block">
+                          Package Features / Scope Lines
                         </span>
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleAddDeliverable}
-                        className="px-3 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs flex items-center gap-1 cursor-pointer"
-                      >
-                        <Plus size={13} /> + Add Deliverable
-                      </button>
-                    </div>
-
-                    <div className="space-y-3">
-                      {deliverables.map((del, idx) => (
-                        <div
-                          key={del.id}
-                          className="p-3.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-xl space-y-2"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-zinc-700 dark:text-zinc-300 text-xs">
-                              Module #{idx + 1}
-                            </span>
-                            {deliverables.length > 1 && (
-                              <button
-                                type="button"
-                                onClick={() => handleRemoveDeliverable(del.id)}
-                                className="text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 p-1 rounded cursor-pointer"
-                              >
-                                <Trash2 size={13} />
-                              </button>
-                            )}
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                            <div className="sm:col-span-2">
-                              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
-                                Module / Deliverable Title
-                              </label>
-                              <Input
-                                value={del.title}
-                                onChange={(e) =>
-                                  handleUpdateDeliverable(
-                                    del.id,
-                                    "title",
-                                    e.target.value,
-                                  )
-                                }
-                                placeholder="Module title..."
-                                className="font-bold"
+                        <ul className="space-y-1.5">
+                          {deliverables.map((del: any) => (
+                            <li
+                              key={del.id}
+                              className="flex items-start gap-2 text-xs text-zinc-800 dark:text-zinc-200 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg px-3 py-2"
+                            >
+                              <CheckCircle2
+                                size={14}
+                                className="text-indigo-600 shrink-0 mt-0.5"
                               />
-                            </div>
-                            <div>
-                              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
-                                Estimated Duration / Sprint
-                              </label>
-                              <Input
-                                value={del.duration}
-                                onChange={(e) =>
-                                  handleUpdateDeliverable(
-                                    del.id,
-                                    "duration",
-                                    e.target.value,
-                                  )
-                                }
-                                placeholder="e.g. 2 Weeks"
-                              />
-                            </div>
-                            <div className="sm:col-span-3">
-                              <label className="block text-[10px] font-bold text-zinc-500 mb-0.5">
-                                Scope Description &amp; Technical Criteria
-                              </label>
-                              <Input
-                                value={del.description}
-                                onChange={(e) =>
-                                  handleUpdateDeliverable(
-                                    del.id,
-                                    "description",
-                                    e.target.value,
-                                  )
-                                }
-                                placeholder="Key functionality, APIs, and deliverables included in this module..."
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                              <span className="font-medium">
+                                {del.title || del.description}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
                   {/* Inclusions & Exclusions */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -2711,30 +2432,36 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                           }
                           if (cat === "Digital Marketing") {
                             setSelectedTargetModule?.("digital_marketing");
-                            const defaultPkg =
-                              createDefaultMarketingPackage(
-                                "Package 02 - Grow",
-                              );
+                            const grow =
+                              (packagesData as any)?.packages?.find(
+                                (p: any) => p.name === "Grow",
+                              ) || (packagesData as any)?.packages?.[1];
+                            const defaultPkg: DigitalMarketingPackage = {
+                              ...createDefaultMarketingPackage(
+                                grow?.name || "Grow",
+                              ),
+                              enabled: true,
+                              planName: grow?.name || "Grow",
+                              packageDuration: "1 month",
+                              durationMonths: 1,
+                              baseMonthlyPrice: Number(grow?.price) || 4999,
+                              packagePrice: Number(grow?.price) || 4999,
+                              features: Array.isArray(grow?.features)
+                                ? [...grow.features]
+                                : [],
+                              expectedViews:
+                                grow?.estimated_views_per_month || "",
+                              expectedLeads:
+                                grow?.expected_leads_per_month || "",
+                              bestFor: grow?.best_for || "",
+                              postersCount: 0,
+                              videosCount: 0,
+                              storyCount: 0,
+                            };
                             setMarketingPackage(defaultPkg);
+                            setDeliverables(featuresToDeliverables(defaultPkg));
                             setItems([
-                              {
-                                id: "mktg-pkg-1",
-                                serviceName: `Digital Marketing Retainer - ${defaultPkg.planName}`,
-                                sacCode: "998311",
-                                qty: 1,
-                                rate: defaultPkg.packagePrice,
-                                unit: defaultPkg.packageDuration || "1 Month",
-                                gstRate: docScheme === "gst" ? 18 : 0,
-                                gstAmount:
-                                  docScheme === "gst"
-                                    ? Math.round(defaultPkg.packagePrice * 0.18)
-                                    : 0,
-                                charges: [],
-                                totalAmount:
-                                  docScheme === "gst"
-                                    ? Math.round(defaultPkg.packagePrice * 1.18)
-                                    : defaultPkg.packagePrice,
-                              },
+                              packageToPricingItem(defaultPkg, docScheme),
                             ]);
                             setProjectTitle(
                               `${defaultPkg.planName} - Digital Marketing Retainer`,
@@ -2742,34 +2469,6 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                             setProjectOverview(
                               "Comprehensive 360° Digital Marketing Retainer including Social Media Management, Creative Designing, Performance Ads Campaign Management, and Monthly Brand Growth.",
                             );
-                            setDeliverables([
-                              {
-                                id: "del-1",
-                                title: "Social Media Posts & Creatives",
-                                description: `${defaultPkg.postersCount || 12} High-Impact Brand Creatives designed & scheduled across Meta & Google`,
-                                duration: `${defaultPkg.packageDuration || "1 month"}`,
-                              },
-                              {
-                                id: "del-2",
-                                title: "Video Reels & Motion Creatives",
-                                description: `${defaultPkg.videosCount || 2} Dynamic AI / Motion Video Reels with trending audio & hooks`,
-                                duration: `${defaultPkg.packageDuration || "1 month"}`,
-                              },
-                              {
-                                id: "del-3",
-                                title: "Ad Campaign & Lead Generation Setup",
-                                description:
-                                  "Meta Ads & Google Ads budget planning, target audience research, A/B testing & optimization",
-                                duration: "Ongoing",
-                              },
-                              {
-                                id: "del-4",
-                                title: "Monthly Performance & ROI Reporting",
-                                description:
-                                  "Monthly analytics report covering reach, impressions, leads, conversion metrics & next steps",
-                                duration: "End of Month",
-                              },
-                            ]);
                           } else if (
                             items.length === 1 &&
                             (items[0].id === "mktg-pkg-1" ||
@@ -2816,53 +2515,9 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                         clientAddress={clientAddress}
                         onChange={(newPkg) => {
                           setMarketingPackage(newPkg);
+                          setDeliverables(featuresToDeliverables(newPkg));
                           setItems([
-                            {
-                              id: "mktg-pkg-1",
-                              serviceName: `Digital Marketing Retainer - ${newPkg.planName}`,
-                              sacCode: "998311",
-                              qty: 1,
-                              rate: newPkg.packagePrice,
-                              unit: newPkg.packageDuration || "1 Month",
-                              gstRate: docScheme === "gst" ? 18 : 0,
-                              gstAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 0.18)
-                                  : 0,
-                              charges: [],
-                              totalAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 1.18)
-                                  : newPkg.packagePrice,
-                            },
-                          ]);
-                          setDeliverables([
-                            {
-                              id: "del-1",
-                              title: "Social Media Posts & Creatives",
-                              description: `${newPkg.postersCount || 12} High-Impact Brand Creatives designed & scheduled across Meta & Google`,
-                              duration: `${newPkg.packageDuration || "1 month"}`,
-                            },
-                            {
-                              id: "del-2",
-                              title: "Video Reels & Motion Creatives",
-                              description: `${newPkg.videosCount || 2} Dynamic AI / Motion Video Reels with trending audio & hooks`,
-                              duration: `${newPkg.packageDuration || "1 month"}`,
-                            },
-                            {
-                              id: "del-3",
-                              title: "Ad Campaign & Lead Generation Setup",
-                              description:
-                                "Meta Ads & Google Ads budget planning, target audience research, A/B testing & optimization",
-                              duration: "Ongoing",
-                            },
-                            {
-                              id: "del-4",
-                              title: "Monthly Performance & ROI Reporting",
-                              description:
-                                "Monthly analytics report covering reach, impressions, leads, conversion metrics & next steps",
-                              duration: "End of Month",
-                            },
+                            packageToPricingItem(newPkg, docScheme),
                           ]);
                           if (
                             !projectTitle ||
@@ -3726,58 +3381,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                     )}
                   </div>
 
-                  {/* Referred By (Optional) */}
-                  <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
-                    <span className="font-extrabold text-zinc-800 dark:text-zinc-200 text-xs flex items-center gap-1.5 border-b border-zinc-200 dark:border-zinc-700/60 pb-2">
-                      <UserCheck size={15} className="text-teal-600" />
-                      <span>Referred By (Optional)</span>
-                    </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block text-[10px] font-bold text-zinc-600 dark:text-zinc-400 mb-0.5">
-                          Refer By Category
-                        </label>
-                        <select
-                          value={referByCategory || ""}
-                          onChange={(e) => setReferByCategory?.(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-xs"
-                        >
-                          <option value="">
-                            -- Select Refer By Category --
-                          </option>
-                          {(
-                            masterBundle?.options?.["refer_by_category"] || []
-                          ).map((opt: any) => (
-                            <option key={opt.id} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[10px] font-bold text-zinc-600 dark:text-zinc-400 mb-0.5">
-                          Referer / Referred By
-                        </label>
-                        <select
-                          value={referredByName || ""}
-                          onChange={(e) => setReferredByName?.(e.target.value)}
-                          className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-xl font-bold text-xs"
-                        >
-                          <option value="">-- Select Referer --</option>
-                          {(availableReferers && availableReferers.length > 0
-                            ? availableReferers
-                            : availableTeamMembers || []
-                          ).map((m: any) => (
-                            <option key={m.id} value={m.name}>
-                              {m.name} ({m.role || "User"})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
+                                    <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
                     <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-700/60 pb-2">
                       <span className="font-extrabold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                         <UserCheck size={15} className="text-teal-600" />
@@ -4342,25 +3946,9 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                         clientAddress={clientAddress}
                         onChange={(newPkg) => {
                           setMarketingPackage(newPkg);
+                          setDeliverables(featuresToDeliverables(newPkg));
                           setItems([
-                            {
-                              id: "mktg-pkg-1",
-                              serviceName: newPkg.planName,
-                              sacCode: "998311",
-                              qty: 1,
-                              rate: newPkg.packagePrice,
-                              unit: "Month",
-                              gstRate: docScheme === "gst" ? 18 : 0,
-                              gstAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 0.18)
-                                  : 0,
-                              charges: [],
-                              totalAmount:
-                                docScheme === "gst"
-                                  ? Math.round(newPkg.packagePrice * 1.18)
-                                  : newPkg.packagePrice,
-                            },
+                            packageToPricingItem(newPkg, docScheme),
                           ]);
                         }}
                       />
@@ -4854,7 +4442,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                     </div>
                   </div>
 
-                  {/* Payment Plan & Settlement Structure (Order: Full, Part (EMI), Advance, Subscription) */}
+                  {/* Payment Plan & Settlement Structure (Order: Full, Advance, Full Due) */}
                   <div className="p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-800/30 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-700/60 pb-2">
                       <span className="font-extrabold text-zinc-800 dark:text-zinc-200 text-xs flex items-center gap-1.5">
@@ -4862,7 +4450,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                         <span>Payment Plan &amp; Settlement Structure</span>
                       </span>
 
-                      {/* 1. Full, 2. Advance, 3. Part (EMI) */}
+                      {/* 1. Full, 2. Advance, 3. Full Due */}
                       <div className="flex items-center gap-1 bg-white dark:bg-zinc-900 p-1 rounded-xl border border-zinc-200 dark:border-zinc-700 flex-wrap">
                         <button
                           type="button"
@@ -4888,14 +4476,14 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setPaymentPlan("part")}
+                          onClick={() => setPaymentPlan("full_due")}
                           className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                            paymentPlan === "part"
+                            paymentPlan === "full_due" || paymentPlan === "part"
                               ? "bg-teal-600 text-white shadow-xs"
                               : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900"
                           }`}
                         >
-                          3. Part (EMI)
+                          3. Full Due
                         </button>
                       </div>
                     </div>
@@ -5057,308 +4645,17 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                       </div>
                     )}
 
-                    {paymentPlan === "part" && (
-                      <div className="p-3.5 bg-blue-50/60 dark:bg-blue-950/30 rounded-xl border border-blue-200 dark:border-blue-800/80 space-y-3 text-xs">
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-blue-950 dark:text-blue-200 flex items-center gap-1.5 text-xs">
-                            <span>
-                              🔄 Part Payment / EMI Milestone Structure
-                            </span>
-                          </span>
-                          <span className="text-[10.5px] text-blue-700 dark:text-blue-300 bg-blue-100/70 dark:bg-blue-900/50 px-2 py-0.5 rounded-full font-bold">
-                            Advance Minus Option
-                          </span>
-                        </div>
-
-                        {/* Advance Down Payment Input */}
-                        <div className="space-y-1.5 bg-white dark:bg-zinc-900 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/50">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">
-                              Advance Down Payment (Paid Upfront)
-                            </label>
-                            <div className="flex gap-1">
-                              {[0, 0.2, 0.3, 0.5].map((pct) => (
-                                <button
-                                  key={pct}
-                                  type="button"
-                                  onClick={() =>
-                                    setEmiAdvanceAmount(
-                                      pct === 0
-                                        ? 0
-                                        : Math.round(netPayable * pct),
-                                    )
-                                  }
-                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold cursor-pointer transition-colors ${
-                                    (pct === 0 &&
-                                      (emiAdvanceAmount === 0 ||
-                                        emiAdvanceAmount === "")) ||
-                                    (pct > 0 &&
-                                      emiAdvanceAmount ===
-                                        Math.round(netPayable * pct))
-                                      ? "bg-blue-600 text-white"
-                                      : "bg-blue-50 dark:bg-blue-950 text-blue-700 dark:text-blue-300 hover:bg-blue-100"
-                                  }`}
-                                >
-                                  {pct === 0 ? "0% (No Adv)" : `${pct * 100}%`}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="relative">
-                            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 font-bold">
-                              ₹
-                            </span>
-                            <Input
-                              type="number"
-                              min="0"
-                              max={netPayable}
-                              value={
-                                emiAdvanceAmount === 0 ? "" : emiAdvanceAmount
-                              }
-                              onChange={(e) =>
-                                setEmiAdvanceAmount(
-                                  e.target.value === ""
-                                    ? ""
-                                    : Math.max(0, Number(e.target.value)),
-                                )
-                              }
-                              placeholder="Enter upfront advance amount..."
-                              className="font-mono font-bold pl-7 h-8 text-xs"
-                            />
-                          </div>
-                        </div>
-
-                        {/* Custom EMI Dates & Payment Amounts */}
-                        <div className="space-y-2 bg-white dark:bg-zinc-900 p-2.5 rounded-lg border border-blue-100 dark:border-blue-900/50">
-                          <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-bold text-blue-900 dark:text-blue-200">
-                              Custom EMI Dates &amp; Installment Amounts
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                const nextIdx =
-                                  (emiCustomSchedule?.length || 0) + 1;
-                                const d = new Date();
-                                d.setMonth(d.getMonth() + nextIdx);
-                                setEmiCustomSchedule?.([
-                                  ...(emiCustomSchedule || []),
-                                  {
-                                    id: `emi-${Date.now()}`,
-                                    dueDate: d.toISOString().split("T")[0],
-                                    amount: emiMonthlyAmount || 0,
-                                  },
-                                ]);
-                              }}
-                              className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-bold hover:bg-blue-700 cursor-pointer"
-                            >
-                              + Add EMI Date
-                            </button>
-                          </div>
-                          {(emiCustomSchedule || []).length === 0 ? (
-                            <p className="text-[10.5px] text-zinc-500">
-                              Click &quot;+ Add EMI Date&quot; to choose exact
-                              installment dates and custom amounts (Total
-                              remaining: ₹
-                              {emiRemainingBalance.toLocaleString("en-IN")}).
-                            </p>
-                          ) : (
-                            <div className="space-y-1.5">
-                              {emiCustomSchedule.map(
-                                (row: any, eIdx: number) => (
-                                  <div
-                                    key={row.id}
-                                    className="grid grid-cols-12 gap-2 items-center"
-                                  >
-                                    <span className="col-span-2 text-[10.5px] font-bold text-zinc-500">
-                                      EMI #{eIdx + 1}
-                                    </span>
-                                    <div className="col-span-5">
-                                      <Input
-                                        type="date"
-                                        value={row.dueDate}
-                                        onChange={(e) => {
-                                          const next = [...emiCustomSchedule];
-                                          next[eIdx] = {
-                                            ...row,
-                                            dueDate: e.target.value,
-                                          };
-                                          setEmiCustomSchedule?.(next);
-                                        }}
-                                        className="h-7 text-xs font-mono"
-                                      />
-                                    </div>
-                                    <div className="col-span-4">
-                                      <Input
-                                        type="number"
-                                        min="0"
-                                        value={row.amount}
-                                        onChange={(e) => {
-                                          const next = [...emiCustomSchedule];
-                                          next[eIdx] = {
-                                            ...row,
-                                            amount:
-                                              e.target.value === ""
-                                                ? ""
-                                                : Math.max(
-                                                    0,
-                                                    Number(e.target.value),
-                                                  ),
-                                          };
-                                          setEmiCustomSchedule?.(next);
-                                        }}
-                                        placeholder="Amount (₹)"
-                                        className="h-7 text-xs font-mono font-bold"
-                                      />
-                                    </div>
-                                    <div className="col-span-1 text-right">
-                                      <button
-                                        type="button"
-                                        onClick={() =>
-                                          setEmiCustomSchedule?.(
-                                            emiCustomSchedule.filter(
-                                              (_: any, i: number) => i !== eIdx,
-                                            ),
-                                          )
-                                        }
-                                        className="p-1 text-rose-500 hover:bg-rose-50 rounded"
-                                      >
-                                        <Trash2 size={12} />
-                                      </button>
-                                    </div>
-                                  </div>
-                                ),
-                              )}
-                              <div className="flex justify-between text-[10.5px] font-mono pt-1 border-t border-zinc-100 dark:border-zinc-800">
-                                <span>Scheduled EMI Total:</span>
-                                <span className="font-bold text-blue-600">
-                                  ₹
-                                  {emiCustomSchedule
-                                    .reduce(
-                                      (s: number, r: any) =>
-                                        s + (Number(r.amount) || 0),
-                                      0,
-                                    )
-                                    .toLocaleString("en-IN")}{" "}
-                                  / ₹
-                                  {emiRemainingBalance.toLocaleString("en-IN")}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Tenure Selection with Dropdown: 2 Mo, 3 Mo, 4 Mo, 6 Mo, 12 M and custom */}
-                        <div className="space-y-2">
-                          <div className="flex items-center justify-between">
-                            <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300">
-                              Installment Period (Tenure):
-                            </label>
-                            <select
-                              value={
-                                isCustomEmi ? "custom" : String(emiTenureMonths)
-                              }
-                              onChange={(e) => {
-                                const val = e.target.value;
-                                if (val === "custom") {
-                                  setIsCustomEmi(true);
-                                } else {
-                                  setIsCustomEmi(false);
-                                  setEmiTenureMonths(Number(val));
-                                }
-                              }}
-                              className="px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-zinc-700 font-bold text-xs shadow-xs focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                            >
-                              {(
-                                masterBundle?.options?.["duration_offer"] || []
-                              ).map((opt: any) => (
-                                <option key={opt.id} value={opt.value}>
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-
-                          {isCustomEmi && (
-                            <div className="p-2.5 bg-blue-50/70 dark:bg-blue-950/40 rounded-xl border border-blue-200 dark:border-blue-900 flex items-center justify-between gap-3">
-                              <label className="text-[10.5px] font-bold text-blue-950 dark:text-blue-300 shrink-0">
-                                Enter Custom Months (Tenure):
-                              </label>
-                              <Input
-                                type="number"
-                                min="1"
-                                max="60"
-                                value={
-                                  emiTenureMonths === 0
-                                    ? ""
-                                    : emiTenureMonths || ""
-                                }
-                                onChange={(e) =>
-                                  setEmiTenureMonths(
-                                    e.target.value === ""
-                                      ? ("" as any)
-                                      : Math.max(1, Number(e.target.value)),
-                                  )
-                                }
-                                placeholder="e.g. 5, 8, 9, 18, 24"
-                                className="font-mono font-bold text-xs h-8 text-right bg-white dark:bg-zinc-900 max-w-[120px]"
-                              />
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Visual Equation Matrix */}
-                        <div className="p-2.5 bg-blue-100/50 dark:bg-blue-950/60 rounded-lg border border-blue-200 dark:border-blue-800 text-[11px] space-y-1.5 font-mono">
-                          <div className="flex justify-between text-zinc-700 dark:text-zinc-300 font-sans">
-                            <span>Total Contract Amount:</span>
-                            <strong className="font-mono">
-                              ₹{netPayable.toLocaleString("en-IN")}
-                            </strong>
-                          </div>
-                          <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-sans">
-                            <span>Less: Advance Down Payment:</span>
-                            <strong className="font-mono">
-                              (-) ₹{effectiveEmiAdvance.toLocaleString("en-IN")}
-                            </strong>
-                          </div>
-                          <div className="flex justify-between text-blue-900 dark:text-blue-200 font-bold border-t border-blue-200 dark:border-blue-800 pt-1 font-sans">
-                            <span>Remaining Balance for EMI:</span>
-                            <strong className="font-mono text-blue-700 dark:text-blue-300">
-                              ₹{emiRemainingBalance.toLocaleString("en-IN")}
-                            </strong>
-                          </div>
-                          <div className="flex justify-between text-indigo-700 dark:text-indigo-300 font-extrabold bg-white dark:bg-zinc-900 p-1.5 rounded border border-blue-200 dark:border-blue-800 font-sans">
-                            <span>
-                              Monthly EMI ({emiTenureMonths} Installments):
-                            </span>
-                            <strong className="font-mono text-sm text-indigo-600 dark:text-indigo-400">
-                              ₹{emiMonthlyAmount.toLocaleString("en-IN")}
-                              <span className="text-[10px] font-normal text-zinc-500">
-                                /mo
-                              </span>
-                            </strong>
-                          </div>
-                        </div>
-
-                        {/* Quick schedule breakdown hint */}
-                        <div className="flex items-center justify-between text-[10.5px] text-zinc-500 pt-0.5">
-                          <span>
-                            🛡️ Auto-syncs to{" "}
-                            <strong>EMI Milestone Plans (/feature/emi)</strong>
-                          </span>
-                          <span>
-                            1st EMI Due:{" "}
-                            <strong>
-                              {calculateCycleFutureDate(
-                                issueDate,
-                                "Monthly",
-                                1,
-                              )}
-                            </strong>
-                          </span>
-                        </div>
+                    {paymentPlan === "full_due" && (
+                      <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-rose-200 dark:border-rose-800 text-xs flex items-center justify-between">
+                        <span className="text-zinc-600 dark:text-zinc-400">
+                          Full Due Settlement. Entire invoice balance remains unpaid and due — no advance or installment collected at billing.
+                        </span>
+                        <span className="font-mono font-bold text-rose-600">
+                          Due: ₹{grandTotal.toLocaleString("en-IN")}
+                        </span>
                       </div>
                     )}
+
 
                     {paymentPlan === "advance" && (
                       <div className="p-3 bg-white dark:bg-zinc-900 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-2 text-xs">
@@ -5675,7 +4972,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                     </div>
                   )}
 
-                  {/* Post-Billing Destination Module Selector (Project / Subscription / Digital Marketing) */}
+                  {/* Post-Billing Destination Module Selector (Project / Digital Marketing / Subscription) */}
                   <div className="p-4 rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-indigo-50/40 dark:bg-indigo-950/20 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                       <span className="font-extrabold text-zinc-800 dark:text-zinc-100 text-xs flex items-center gap-1.5">
@@ -5687,7 +4984,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <button
                         type="button"
                         onClick={() => setSelectedTargetModule?.("project")}
@@ -5708,32 +5005,7 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                             )}
                           </div>
                           <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">
-                            Opens at Unassigned in Project module
-                          </p>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTargetModule?.("subscription")}
-                        className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${
-                          selectedTargetModule === "subscription"
-                            ? "border-purple-600 bg-purple-50/90 dark:bg-purple-950/50 text-purple-900 dark:text-purple-100 shadow-sm ring-1 ring-purple-500/30"
-                            : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-purple-300 dark:hover:border-purple-700"
-                        }`}
-                      >
-                        <div className={`p-2 rounded-lg shrink-0 ${selectedTargetModule === "subscription" ? "bg-purple-600 text-white" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"}`}>
-                          <RefreshCw size={15} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span className="font-bold text-xs">Subscription</span>
-                            {selectedTargetModule === "subscription" && (
-                              <CheckCircle2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />
-                            )}
-                          </div>
-                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">
-                            Opens in Subscription module
+                            Opens the Project page
                           </p>
                         </div>
                       </button>
@@ -5758,11 +5030,37 @@ export function DocumentStudioModalSection1({ ctrl }: { ctrl: any }) {
                             )}
                           </div>
                           <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">
-                            Opens in Digital Marketing module
+                            Opens Social Digital Marketing
+                          </p>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTargetModule?.("subscription")}
+                        className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer flex items-start gap-2.5 ${
+                          selectedTargetModule === "subscription"
+                            ? "border-purple-600 bg-purple-50/90 dark:bg-purple-950/50 text-purple-900 dark:text-purple-100 shadow-sm ring-1 ring-purple-500/30"
+                            : "border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:border-purple-300 dark:hover:border-purple-700"
+                        }`}
+                      >
+                        <div className={`p-2 rounded-lg shrink-0 ${selectedTargetModule === "subscription" ? "bg-purple-600 text-white" : "bg-zinc-100 dark:bg-zinc-800 text-zinc-500"}`}>
+                          <RefreshCw size={15} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="font-bold text-xs">Subscription</span>
+                            {selectedTargetModule === "subscription" && (
+                              <CheckCircle2 size={14} className="text-purple-600 dark:text-purple-400 shrink-0" />
+                            )}
+                          </div>
+                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5 leading-snug">
+                            Opens the Subscription page
                           </p>
                         </div>
                       </button>
                     </div>
+
                   </div>
                 </div>
               )}

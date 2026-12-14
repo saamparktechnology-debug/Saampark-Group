@@ -232,7 +232,9 @@ export function createDocumentStudioModalAction20(getCtrl: () => any) {
                     ? effectiveEmiAdvance
                     : paymentPlan === "subscription"
                       ? Math.min(combinedDocTotal, effectiveSubAdvance)
-                      : 0;
+                      : paymentPlan === "full_due"
+                        ? 0
+                        : 0;
 
             const effectiveDue = Math.max(0, combinedDocTotal - advancePaidNum);
             const effectiveDocTotal = combinedDocTotal;
@@ -360,11 +362,13 @@ export function createDocumentStudioModalAction20(getCtrl: () => any) {
               paymentStructure:
                 paymentPlan === "full"
                   ? "Full Payment"
-                  : paymentPlan === "part"
-                    ? `Part (EMI) - ${emiTenureMonths} Mo (${effectiveEmiAdvance > 0 ? `₹${effectiveEmiAdvance.toLocaleString("en-IN")} Adv Paid, ` : ""}₹${emiMonthlyAmount.toLocaleString("en-IN")}/mo)`
-                    : paymentPlan === "advance"
-                      ? "Advance Payment"
-                      : `Subscription - ${subscriptionDurationMonths} Mo @ ₹${activeSubRate}/${subscriptionCycle} (${effectiveSubAdvance > 0 ? `₹${effectiveSubAdvance.toLocaleString("en-IN")} Adv Paid, ` : ""}Next: ${subNextBillingDate})`,
+                  : paymentPlan === "full_due"
+                    ? "Full Due"
+                    : paymentPlan === "part"
+                      ? `Part (EMI) - ${emiTenureMonths} Mo (${effectiveEmiAdvance > 0 ? `₹${effectiveEmiAdvance.toLocaleString("en-IN")} Adv Paid, ` : ""}₹${emiMonthlyAmount.toLocaleString("en-IN")}/mo)`
+                      : paymentPlan === "advance"
+                        ? "Advance Payment"
+                        : `Subscription - ${subscriptionDurationMonths} Mo @ ₹${activeSubRate}/${subscriptionCycle} (${effectiveSubAdvance > 0 ? `₹${effectiveSubAdvance.toLocaleString("en-IN")} Adv Paid, ` : ""}Next: ${subNextBillingDate})`,
               overview: projectOverview,
               timeline: projectTimeline,
               turnaroundTime: turnaroundTime,
@@ -1030,7 +1034,7 @@ export function createDocumentStudioModalAction20(getCtrl: () => any) {
                 resolvedTargetModule === "subscription"
                   ? `${routePrefix}/subscriptions`
                   : resolvedTargetModule === "digital_marketing"
-                    ? `${routePrefix}/marketing`
+                    ? `${routePrefix}/digital-marketing`
                     : `${routePrefix}/projects?filter=Unassigned`;
               setTimeout(() => {
                 onClose?.();
@@ -1041,8 +1045,14 @@ export function createDocumentStudioModalAction20(getCtrl: () => any) {
                 }
               }, 300);
             } else if (mode === "quotation") {
+              // Digital Marketing: keep commercial pricing on items[]; features live in deliverables (data_json)
+              const isDmRetainer =
+                effectiveCategory === "Digital Marketing" ||
+                items.some((it: any) => String(it.id || "").startsWith("mktg-pkg"));
               const effectiveQuotationItems =
-                deliverables.length > 0 && items.length <= 1
+                !isDmRetainer &&
+                deliverables.length > 0 &&
+                items.length <= 1
                   ? deliverables.map((del, dIdx) => {
                       const baseShare =
                         deliverables.length > 0

@@ -6,6 +6,19 @@ import * as React from "react"
 import { useRouter, usePathname } from "next/navigation"
 import { useAuthStore } from "@/store/useAuthStore"
 
+function isPublicAuthPath(pathname: string | null | undefined): boolean {
+  if (!pathname) return false
+  const p = pathname.toLowerCase()
+  return (
+    p === "/login" ||
+    p.startsWith("/login") ||
+    p.startsWith("/public") ||
+    p.startsWith("/verify-invoice") ||
+    p.startsWith("/verify-member") ||
+    p.startsWith("/verify")
+  )
+}
+
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter()
   const pathname = usePathname()
@@ -31,13 +44,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     }
 
     const isAuth = Boolean(state.isAuthenticated && state.user && state.user.email && isSessionActive)
-    const isPublicPage = 
-      pathname === "/login" || 
-      pathname?.startsWith("/login") ||
-      pathname?.startsWith("/public") || 
-      pathname?.startsWith("/verify-invoice") || 
-      pathname?.startsWith("/verify-member") ||
-      pathname?.startsWith("/verify")
+    const isPublicPage = isPublicAuthPath(pathname)
 
     // If on a public verification page or login page:
     if (isPublicPage) {
@@ -257,26 +264,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     usePermissionStore.getState().fetchRolePermissions?.()
   }, [isMounted, user?.id, user?.email, user?.role])
 
-  // Prevent rendering protected content before hydration completes
+  // Same markup on server and first client paint (no window/sessionStorage in render).
   if (!isMounted) {
-    if (typeof window !== "undefined") {
-      const p = window.location.pathname.toLowerCase()
-      if (p === "/login" || p.startsWith("/login") || p.startsWith("/public") || p.startsWith("/verify-invoice") || p.startsWith("/verify-member") || p.startsWith("/verify")) {
-        return <>{children}</>
-      }
+    if (isPublicAuthPath(pathname)) {
+      return <>{children}</>
     }
     return null
   }
 
-  // If on login or public unauthenticated verification page, render directly
-  const isPublicPage = 
-    pathname === "/login" || 
-    pathname?.startsWith("/login") || 
-    pathname?.startsWith("/public") || 
-    pathname?.startsWith("/verify-invoice") || 
-    pathname?.startsWith("/verify-member") ||
-    pathname?.startsWith("/verify")
-  if (isPublicPage) return <>{children}</>
+  if (isPublicAuthPath(pathname)) return <>{children}</>
 
   // If not authenticated or session not active, and not on public page, render nothing while redirecting
   const isSessionActiveNow = typeof window !== "undefined" && sessionStorage.getItem("saampark_session_active") === "true"
@@ -301,6 +297,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       "/feature/clients": "Clients",
       "/feature/projects": "Projects",
       "/feature/tasks": "Tasks",
+      "/feature/digital-marketing": "Digital Marketing",
       "/feature/marketing": "Digital Marketing",
       "/feature/marketing/campaigns": "Digital Marketing",
       "/feature/marketing/posts": "Digital Marketing",

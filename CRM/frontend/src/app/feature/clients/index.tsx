@@ -7,7 +7,6 @@ import { Tag, Upload, Plus, FolderPlus, Receipt } from "lucide-react"
 import { ClientTabMode, ClientItem, ContactItem, ClientLabelItem } from "./types"
 import { OverviewView } from "./components/OverviewView"
 import { ClientsTableView } from "./components/ClientsTableView" // Updated without ID column
-import { ContactsTableView } from "./components/ContactsTableView"
 import { AddClientModal } from "./components/AddClientModal"
 import { ManageClientLabelsModal } from "./components/ManageClientLabelsModal"
 import { AddClientProjectModal } from "./components/AddClientProjectModal"
@@ -19,7 +18,6 @@ import {
   saveStoredClient,
   deleteStoredClient,
   getStoredContacts,
-  saveStoredContact,
   deleteStoredContact,
   getStoredClientLabels,
   saveStoredClientLabel,
@@ -36,11 +34,13 @@ import { normalizeCompanyId } from "../leads/service/leadService"
 
 import { useAuthStore } from "@/store/useAuthStore"
 import { usePermissionStore } from "@/store/usePermissionStore"
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope"
 import { ThreeDotLoader } from "@/components/ui/ThreeDotLoader"
 import { isRecordAssignedToClient, isRecordAssignedToTeamMember } from "@/lib/clientScopeUtils"
 
 export default function ClientsMain() {
   const { user, activeCompanyId, activeBranchId, branches } = useAuthStore()
+  const { targetComp: resolvedCompany, companiesReady } = useCrmCompanyScope()
   const { canPerformAction } = usePermissionStore()
 
   const isClientRole = user?.role === "Clients" || user?.role?.toLowerCase().includes("client")
@@ -78,7 +78,12 @@ export default function ClientsMain() {
     try {
       // Always read fresh from store — avoids stale closure after company/branch switch
       const { activeCompanyId: freshCompanyId, activeBranchId: freshBranchId, activeSubBranchId: freshSubBranchId, branches: freshBranches, subBranches: freshSubBranches, user: freshUser } = useAuthStore.getState()
-      const targetComp = (freshCompanyId || freshUser?.companyId || "").toLowerCase().trim()
+      // Prefer resolved navbar company (numeric id / slug); never invent "tech" while scope is unresolved
+      const targetComp = String(
+        resolvedCompany || freshCompanyId || "",
+      )
+        .toLowerCase()
+        .trim()
       const targetBranch = freshBranchId || (freshUser?.role !== "Super Admin" && freshUser?.role !== "Admin" ? freshUser?.branchId : null)
       const targetSubBranch = freshSubBranchId || (freshUser?.role !== "Super Admin" && freshUser?.role !== "Admin" ? freshUser?.subBranchId : null)
 
@@ -378,9 +383,10 @@ export default function ClientsMain() {
     } finally {
       setIsLoading(false)
     }
-  }, [])
+  }, [resolvedCompany])
 
   React.useEffect(() => {
+    if (!companiesReady) return
     loadClientData(true)
     const handleStorage = () => loadClientData(false)
     window.addEventListener("storage", handleStorage)
@@ -400,7 +406,7 @@ export default function ClientsMain() {
       window.removeEventListener("saampark_sub_branch_switched", handleStorage)
       window.removeEventListener("saampark_subbranch_switched", handleStorage)
     }
-  }, [loadClientData])
+  }, [loadClientData, companiesReady])
 
   const handleSaveClient = async (newClient: ClientItem) => {
     const isEdit = clients.some((c) => c.id === newClient.id)
@@ -444,21 +450,6 @@ export default function ClientsMain() {
       loadingMsg: `Removing ${clientName} and associated records...`,
       successTitle: "Client Deleted",
       successMsg: `${clientName} was successfully deleted from records.`,
-      errorTitle: "Delete Failed",
-    })
-  }
-
-  const handleDeleteContact = async (id: string) => {
-    await executeWithFeedback(async () => {
-      const updated = await deleteStoredContact(id)
-      setContacts(updated)
-      loadClientData()
-    }, {
-      actionType: "delete",
-      loadingTitle: "Deleting Contact...",
-      loadingMsg: "Removing contact from client directory...",
-      successTitle: "Contact Removed",
-      successMsg: "Contact was successfully removed.",
       errorTitle: "Delete Failed",
     })
   }
@@ -514,7 +505,7 @@ export default function ClientsMain() {
 
       {/* Header & Tabs Navigation Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-2">
-        {/* Top View Tabs: Overview, Clients, Contacts */}
+        {/* Top View Tabs: Overview, Clients */}
         <div className="flex items-center gap-6">
           <button
             type="button"
@@ -551,24 +542,6 @@ export default function ClientsMain() {
               />
             )}
           </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveTab("contacts")}
-            className={`text-sm font-semibold pb-2 relative transition-colors ${
-              activeTab === "contacts"
-                ? "text-slate-800 dark:text-slate-100"
-                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
-            }`}
-          >
-            Contacts
-            {activeTab === "contacts" && (
-              <motion.div
-                layoutId="activeTabUnderline"
-                className="absolute bottom-0 left-0 right-0 h-0.5 bg-blue-600 rounded-full"
-              />
-            )}
-          </button>
         </div>
 
         {/* Top Right Action Controls */}
@@ -587,7 +560,7 @@ export default function ClientsMain() {
             className="px-3.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 flex items-center gap-1.5 shadow-2xs transition-colors"
           >
             <Upload size={14} className="text-slate-500" />
-            <span>{activeTab === "contacts" ? "Import contacts" : "Import clients"}</span>
+            <span>Import clients</span>
           </button>
 
           <button
@@ -633,7 +606,7 @@ export default function ClientsMain() {
       </div>
 
       {/* Tab Views Content */}
-      {isLoading ? (
+      {!companiesReady || isLoading ? (
         <ThreeDotLoader text="Loading client accounts & contacts..." fullScreen={false} />
       ) : (
         <>
@@ -662,12 +635,6 @@ export default function ClientsMain() {
                 setSelectedClientForHistory(client)
                 setIsHistoryModalOpen(true)
               }}
-            />
-          )}
-          {activeTab === "contacts" && (
-            <ContactsTableView
-              contacts={contacts}
-              onDeleteContact={handleDeleteContact}
             />
           )}
         </>

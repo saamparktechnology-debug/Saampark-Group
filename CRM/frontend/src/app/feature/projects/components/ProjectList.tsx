@@ -17,6 +17,8 @@ import {
   Receipt,
   Megaphone,
   Clock,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react"
 import { Project } from "../types"
 import { ProjectFiltersDropdown } from "./ProjectFiltersDropdown"
@@ -47,6 +49,33 @@ export function ProjectList({
 }: ProjectListProps) {
   const { user } = useAuthStore()
   const { canPerformAction, canAccessModule, isModuleAllowed } = usePermissionStore()
+  const [progressById, setProgressById] = React.useState<Record<string, number>>({})
+  const [savingProgressId, setSavingProgressId] = React.useState<string | null>(null)
+
+  const getProgress = (p: Project) =>
+    progressById[p.id] !== undefined ? progressById[p.id] : (p.progress || 0)
+
+  const saveProgress = async (p: Project, next: number) => {
+    const val = Math.min(100, Math.max(0, Math.round(next)))
+    if (val === getProgress(p)) return
+    setProgressById((prev) => ({ ...prev, [p.id]: val }))
+    setSavingProgressId(p.id)
+    try {
+      const { updateProject } = await import("../service/projectService")
+      await updateProject(p.id, { progress: val })
+      p.progress = val
+    } catch (err) {
+      // revert optimistic UI on failure
+      setProgressById((prev) => {
+        const copy = { ...prev }
+        delete copy[p.id]
+        return copy
+      })
+      console.error("Failed to update project progress:", err)
+    } finally {
+      setSavingProgressId(null)
+    }
+  }
 
   const isSuperAdmin = (user?.role || "").toLowerCase().includes("super")
   const isMarketingAllowed = isSuperAdmin || (hasMarketingAccess !== undefined ? hasMarketingAccess : (typeof canAccessModule === 'function' ? canAccessModule(user, "Digital Marketing") : (typeof isModuleAllowed === 'function' ? isModuleAllowed(user, "Digital Marketing") : true)))
@@ -594,40 +623,72 @@ export function ProjectList({
                       </span>
                     </td>
 
-                    {/* Progress Bar & Interactive Team Completion Slider */}
-                    <td className="py-3.5 px-4 min-w-[130px]">
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
-                          <span>{p.progress}%</span>
-                          {p.status === "In Progress" && (
-                            <span className="text-[10px] text-blue-600 font-normal">Team Slider</span>
-                          )}
-                        </div>
-                        <div className="w-28 bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden relative">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              p.status === "Completed" || p.status === "Finished" ? "bg-emerald-500" : "bg-blue-600"
-                            }`}
-                            style={{ width: `${p.progress}%` }}
-                          />
-                        </div>
-                        {p.status === "In Progress" && (
-                          <input
-                            type="range"
-                            min="1"
-                            max="100"
-                            value={p.progress || 1}
-                            onChange={async (e) => {
-                              const val = Number(e.target.value)
-                              const { updateProject } = await import("../service/projectService")
-                              await updateProject(p.id, { progress: val })
-                              p.progress = val
-                            }}
-                            className="w-28 h-1 accent-blue-600 cursor-pointer block"
-                            title="Adjust completion percentage (1% - 100%)"
-                          />
-                        )}
-                      </div>
+                    {/* Progress — always interactive (up/down + slider), same pattern as Digital Marketing list */}
+                    <td className="py-3.5 px-4 min-w-[140px]">
+                      {(() => {
+                        const progress = getProgress(p)
+                        const busy = savingProgressId === p.id
+                        return (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400 font-mono">
+                                {progress}%
+                              </span>
+                              <div className="flex flex-col border border-zinc-200 dark:border-zinc-700 rounded overflow-hidden bg-zinc-50 dark:bg-zinc-900">
+                                <button
+                                  type="button"
+                                  disabled={busy || progress >= 100}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    void saveProgress(p, progress + 1)
+                                  }}
+                                  className="px-1 py-0.5 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-40 cursor-pointer"
+                                  title="Increase progress 1%"
+                                  aria-label="Increase progress"
+                                >
+                                  <ChevronUp size={11} strokeWidth={2.5} />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={busy || progress <= 0}
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    void saveProgress(p, progress - 1)
+                                  }}
+                                  className="px-1 py-0.5 text-zinc-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 border-t border-zinc-200 dark:border-zinc-700 disabled:opacity-40 cursor-pointer"
+                                  title="Decrease progress 1%"
+                                  aria-label="Decrease progress"
+                                >
+                                  <ChevronDown size={11} strokeWidth={2.5} />
+                                </button>
+                              </div>
+                            </div>
+                            <div className="w-28 bg-zinc-100 dark:bg-zinc-800 h-2 rounded-full overflow-hidden relative">
+                              <div
+                                className={`h-full rounded-full transition-all duration-300 ${
+                                  p.status === "Completed" || p.status === "Finished"
+                                    ? "bg-emerald-500"
+                                    : "bg-blue-600"
+                                }`}
+                                style={{ width: `${progress}%` }}
+                              />
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={100}
+                              value={progress}
+                              disabled={busy}
+                              onChange={(e) => {
+                                void saveProgress(p, Number(e.target.value))
+                              }}
+                              onClick={(e) => e.stopPropagation()}
+                              className="w-28 h-1 accent-blue-600 cursor-pointer block"
+                              title="Adjust completion percentage (0% - 100%)"
+                            />
+                          </div>
+                        )
+                      })()}
                     </td>
 
                     {/* Status & Payment Approval Controls */}

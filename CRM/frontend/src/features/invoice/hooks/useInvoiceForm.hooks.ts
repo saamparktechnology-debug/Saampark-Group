@@ -20,6 +20,7 @@ export function useInvoiceForm(params: {
   const [searchQuery, setSearchQuery] = React.useState("")
   const [selectedInvoice, setSelectedInvoice] = React.useState<InvoiceItem | null>(null)
   const [isInvoiceModalOpen, setIsInvoiceModalOpen] = React.useState(false)
+  const [invoiceModalAutoPrint, setInvoiceModalAutoPrint] = React.useState(false)
   const [isAddModalOpen, setIsAddModalOpen] = React.useState(false)
   const [addModalInitialData, setAddModalInitialData] = React.useState<any>(null)
   const [isMarketingInvoiceMode, setIsMarketingInvoiceMode] = React.useState(false)
@@ -164,6 +165,8 @@ export function useInvoiceForm(params: {
     setSelectedInvoice,
     isInvoiceModalOpen,
     setIsInvoiceModalOpen,
+    invoiceModalAutoPrint,
+    setInvoiceModalAutoPrint,
     isAddModalOpen,
     setIsAddModalOpen,
     addModalInitialData,

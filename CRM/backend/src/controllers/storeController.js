@@ -190,12 +190,103 @@ function isUsersStoreKey(key) {
   return key === "users" || (typeof key === "string" && key.startsWith("users_"));
 }
 
+function isInvoicesStoreKey(key) {
+  return (
+    key === "invoices" ||
+    (typeof key === "string" && key.startsWith("invoices_"))
+  );
+}
+
+async function getStoreInvoicesFromSql(req, res, next) {
+  try {
+    const invoiceModel = require("../models/invoiceModel");
+    await invoiceModel.ensureInvoicesTables();
+    const companyId = req.query.company_id || req.query.companyId;
+    const branchId = req.query.branch_id || req.query.branchId;
+    const { key } = req.params;
+
+    // Derive company from scoped key when present (invoices_tech, invoices_4, …)
+    let scopedCompany = companyId;
+    if ((!scopedCompany || scopedCompany === "all") && key && key.startsWith("invoices_")) {
+      scopedCompany = key.slice("invoices_".length);
+    }
+
+    const list = await invoiceModel.listHydrated({
+      companyId:
+        !scopedCompany || scopedCompany === "all" ? undefined : scopedCompany,
+      branchId,
+    });
+
+    const deletedSet = await getDeletedItemIds(pool, "invoices");
+    const filtered = (list || []).filter((inv) => {
+      const idStr = String(inv.id || "").toLowerCase().trim();
+      const numStr = String(inv.invoiceNumber || inv.invoice_number || "")
+        .toLowerCase()
+        .trim();
+      if (idStr && deletedSet.has(idStr)) return false;
+      if (numStr && deletedSet.has(numStr)) return false;
+      return true;
+    });
+
+    return successResponse(res, 200, "Invoices fetched from SQL", filtered);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function saveStoreInvoicesToSql(req, res, next) {
+  try {
+    const invoiceModel = require("../models/invoiceModel");
+    await invoiceModel.ensureInvoicesTables();
+    const { data, item, mode } = req.body;
+    const payload = item !== undefined ? [item] : data;
+    if (payload === undefined) {
+      return errorResponse(res, 400, "Data object is required.");
+    }
+
+    if (Array.isArray(payload)) {
+      if (mode === "replace") {
+        // Upsert all provided invoices (do not wipe unrelated companies)
+        await invoiceModel.replaceAllFromList(payload);
+      } else {
+        for (const doc of payload) {
+          if (doc) await invoiceModel.upsertDocument(doc);
+        }
+      }
+    } else if (payload && typeof payload === "object") {
+      await invoiceModel.upsertDocument(payload);
+    }
+
+    // Keep a mirror in app_data for backward compatibility / backups
+    try {
+      const all = await invoiceModel.listHydrated({});
+      await pool.execute(
+        `INSERT INTO app_data (module_key, data_json) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE data_json = VALUES(data_json), updated_at = NOW()`,
+        ["invoices", JSON.stringify(all)],
+      );
+    } catch (mirrorErr) {
+      console.warn("[invoices] app_data mirror:", mirrorErr.message);
+    }
+
+    return successResponse(res, 200, "Invoices saved to SQL", {
+      ok: true,
+      count: Array.isArray(payload) ? payload.length : 1,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 // Get module data stored in MySQL database with multi-database routing
 const getStoreData = async (req, res, next) => {
   try {
     const { key } = req.params;
     if (isUsersStoreKey(key)) {
       return getStoreUsersFromSql(req, res, next);
+    }
+    if (isInvoicesStoreKey(key)) {
+      return getStoreInvoicesFromSql(req, res, next);
     }
     const companyId = req.query.company_id || req.query.companyId;
     let activePool = pool;
@@ -421,6 +512,9 @@ const saveStoreData = async (req, res, next) => {
         403,
         "Users are stored in the SQL users table. Use POST/PUT/DELETE /api/v1/users instead of /store/users.",
       );
+    }
+    if (isInvoicesStoreKey(key)) {
+      return saveStoreInvoicesToSql(req, res, next);
     }
     const { data, item, mode, company_id, companyId } = req.body;
     const targetCompanyId =

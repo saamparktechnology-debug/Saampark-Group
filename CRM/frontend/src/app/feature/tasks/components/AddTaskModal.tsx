@@ -8,7 +8,8 @@ import { taskService } from "../service/taskService"
 import { getUsers, getUserAvatar } from "@/app/feature/users/service/userService"
 import { UserItem } from "@/app/feature/users/types"
 
-import { useAuthStore, isMatchingCompany, getSelectableCompanies } from "@/store/useAuthStore"
+import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope"
 import { executeWithFeedback } from "@/store/useActionFeedbackStore"
 
 interface AddTaskModalProps {
@@ -19,63 +20,111 @@ interface AddTaskModalProps {
 }
 
 export function AddTaskModal({ isOpen, onClose, onTaskAdded, onSelectTask }: AddTaskModalProps) {
-  const { user, companies, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
-  const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
+  const {
+    user,
+    companies,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
+    branches,
+    subBranches,
+    fetchCompanies,
+    fetchBranches,
+    fetchSubBranches,
+  } = useAuthStore()
+  const {
+    targetComp,
+    companyName: scopedCompanyName,
+    resolvedCompany,
+    companiesReady,
+    companies: scopedCompanies,
+  } = useCrmCompanyScope()
+  const companyCatalog = (companies?.length ? companies : scopedCompanies) || []
 
-  const selectableCompanies = React.useMemo(() => {
-    return getSelectableCompanies(companies, activeCompanyId, user, branches, subBranches)
-  }, [companies, activeCompanyId, user, branches, subBranches])
+  /** Navbar scope — same resolved company the CRM list pages use (no modal picker). */
+  const navbarCompanyId = React.useMemo(() => {
+    if (targetComp && targetComp !== "all") return String(targetComp)
+    if (activeCompanyId && activeCompanyId !== "all") return String(activeCompanyId)
+    return String(user?.companyId || companyCatalog?.[0]?.id || "tech")
+  }, [targetComp, activeCompanyId, user?.companyId, companyCatalog])
 
-  const isBranchLocked = Boolean(user?.branchId && user?.role !== "Super Admin")
+  const navbarBranchId = React.useMemo(() => {
+    const raw = activeBranchId && activeBranchId !== "all" ? activeBranchId : user?.branchId || ""
+    return raw && raw !== "all" ? String(raw) : ""
+  }, [activeBranchId, user?.branchId])
 
-  const [selectedCompanyId, setSelectedCompanyId] = React.useState<string>(() => {
-    if (activeCompanyId && activeCompanyId !== "all") return activeCompanyId
-    return user?.companyId || "tech"
-  })
-  const [selectedBranchId, setSelectedBranchId] = React.useState<string>(
-    user?.branchId || activeBranchId || ""
-  )
-  const [selectedSubBranchId, setSelectedSubBranchId] = React.useState<string>(
-    user?.subBranchId || activeSubBranchId || ""
-  )
+  const navbarSubBranchId = React.useMemo(() => {
+    const raw =
+      activeSubBranchId && activeSubBranchId !== "all"
+        ? activeSubBranchId
+        : user?.subBranchId || ""
+    return raw && raw !== "all" ? String(raw) : ""
+  }, [activeSubBranchId, user?.subBranchId])
 
-  const availableBranches = React.useMemo(() => {
-    if (!branches || !Array.isArray(branches)) return []
-    const targetComp = selectedCompanyId || activeCompanyId || user?.companyId || "tech"
-    if (targetComp && targetComp !== "all") {
-      return branches.filter((b) =>
-        isMatchingCompany({ id: b.companyId || (b as any).company_id, slug: b.companyId } as any, targetComp)
-      )
+  const navbarCompanyName = React.useMemo(() => {
+    if (!companiesReady) return "Loading company…"
+    if (scopedCompanyName && String(scopedCompanyName).trim()) {
+      return String(scopedCompanyName).trim()
     }
-    return branches
-  }, [branches, selectedCompanyId, activeCompanyId, user?.companyId])
-
-  const availableSubBranchesForBranch = React.useMemo(() => {
-    if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
-    const normB = String(selectedBranchId).toLowerCase().trim()
-    const targetB = availableBranches.find(b => String(b.id).toLowerCase().trim() === normB || String(b.name).toLowerCase().trim() === normB)
-    const bId = targetB ? String(targetB.id).toLowerCase().trim() : normB
-    const bName = targetB ? String(targetB.name).toLowerCase().trim() : ""
-
-    return subBranches.filter(sb => {
-      const pId = String(sb.parentBranchId || (sb as any).branch_id || (sb as any).branchId || "").toLowerCase().trim()
-      const pName = String((sb as any).branchName || (sb as any).branch_name || "").toLowerCase().trim()
-      return pId === bId || (bName && (pId === bName || pName === bName)) || pName === bId
-    })
-  }, [selectedBranchId, subBranches, availableBranches])
-
-  const handleCompanyChange = (cId: string) => {
-    setSelectedCompanyId(cId)
-    if (!isBranchLocked) {
-      setSelectedBranchId("")
-      setSelectedSubBranchId("")
+    if (resolvedCompany) {
+      const n =
+        resolvedCompany.name ||
+        (resolvedCompany as any).brand_name ||
+        (resolvedCompany as any).division_name
+      if (n && String(n).trim()) return String(n).trim()
     }
-  }
+    const key = String(activeCompanyId || navbarCompanyId || "").trim()
+    const matched = companyCatalog.find(
+      (c) =>
+        isMatchingCompany(c, key) ||
+        String((c as any).numeric_id ?? "") === key ||
+        String(c.id) === key ||
+        String(c.slug || "") === key,
+    )
+    const fallback =
+      matched?.name ||
+      (matched as any)?.brand_name ||
+      (matched as any)?.division_name ||
+      ""
+    if (fallback && String(fallback).trim()) return String(fallback).trim()
+    if (targetComp === "all" || key === "all" || !key) return "All Companies"
+    return key || "—"
+  }, [
+    companiesReady,
+    scopedCompanyName,
+    resolvedCompany,
+    activeCompanyId,
+    navbarCompanyId,
+    companyCatalog,
+    targetComp,
+  ])
 
-  const handleBranchChange = (bId: string) => {
-    setSelectedBranchId(bId)
-    setSelectedSubBranchId("")
-  }
+  const navbarBranchName = React.useMemo(() => {
+    if (!navbarBranchId) return "Company HQ (All Branches)"
+    const matched = (branches || []).find(
+      (b) =>
+        String(b.id).toLowerCase().trim() === navbarBranchId.toLowerCase().trim() ||
+        String(b.name || "").toLowerCase().trim() === navbarBranchId.toLowerCase().trim(),
+    )
+    return matched?.name || (matched as any)?.branch_name || user?.branchName || navbarBranchId
+  }, [navbarBranchId, branches, user?.branchName])
+
+  const navbarSubBranchName = React.useMemo(() => {
+    if (!navbarSubBranchId) return ""
+    const matched = (subBranches || []).find(
+      (sb) =>
+        String(sb.id).toLowerCase().trim() === navbarSubBranchId.toLowerCase().trim() ||
+        String(sb.name || "").toLowerCase().trim() === navbarSubBranchId.toLowerCase().trim(),
+    )
+    return matched?.name || (matched as any)?.sub_branch_name || navbarSubBranchId
+  }, [navbarSubBranchId, subBranches])
+
+  React.useEffect(() => {
+    if (!isOpen) return
+    fetchCompanies(true).catch(() => {})
+    fetchBranches().catch(() => {})
+    fetchSubBranches().catch(() => {})
+  }, [isOpen, fetchCompanies, fetchBranches, fetchSubBranches])
 
   const [teamMembers, setTeamMembers] = React.useState<{ id: string; name: string; role?: string }[]>([])
   const [allUsers, setAllUsers] = React.useState<UserItem[]>([])
@@ -201,13 +250,14 @@ export function AddTaskModal({ isOpen, onClose, onTaskAdded, onSelectTask }: Add
       else if (priority === "Urgent") priorityIcon = "exclamation"
       else if (priority === "Low") priorityIcon = "down"
 
-      const targetBranchObj = availableBranches.find(b => String(b.id).toLowerCase().trim() === String(selectedBranchId).toLowerCase().trim() || String(b.name).toLowerCase().trim() === String(selectedBranchId).toLowerCase().trim())
-      const finalBranchId = targetBranchObj ? String(targetBranchObj.id) : (selectedBranchId || undefined)
-      const finalBranchName = targetBranchObj?.name || (finalBranchId ? user?.branchName : undefined)
+      const finalCompanyId = navbarCompanyId
+      const finalBranchId = navbarBranchId || undefined
+      const finalSubBranchId = navbarSubBranchId || undefined
+      const finalBranchName = navbarBranchId
+        ? navbarBranchName
+        : undefined
+      const finalSubBranchName = navbarSubBranchId ? navbarSubBranchName || undefined : undefined
       const finalRelatedTo = selectedRelatedTo.length > 0 ? selectedRelatedTo.join(", ") : undefined
-
-      const targetSubBranchObj = selectedSubBranchId ? (subBranches || []).find(sb => String(sb.id).toLowerCase().trim() === String(selectedSubBranchId).toLowerCase().trim()) : undefined
-      const finalSubBranchName = targetSubBranchObj?.name || undefined
 
       const created = await taskService.addTask({
         title,
@@ -230,7 +280,7 @@ export function AddTaskModal({ isOpen, onClose, onTaskAdded, onSelectTask }: Add
         branchName: finalBranchName,
         subBranchId: finalSubBranchId,
         subBranchName: finalSubBranchName,
-        companyId: selectedCompanyId || activeCompanyId || user?.companyId || "tech",
+        companyId: finalCompanyId,
       })
 
       // Dispatch in-app notification to assigned user
@@ -282,80 +332,53 @@ export function AddTaskModal({ isOpen, onClose, onTaskAdded, onSelectTask }: Add
 
         {/* Form Body (Screenshot 3 Match) */}
         <div className="p-6 overflow-y-auto space-y-4 text-xs flex-1">
-          {/* Company, Branch & Sub-Branch Selector Card */}
-          {isSuperOrAdmin && (
-            <div className={`p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/80 grid grid-cols-1 ${availableSubBranchesForBranch.length > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 mb-2`}>
-              <div>
-                <label className="block text-[10.5px] font-bold text-zinc-600 dark:text-zinc-400 mb-1 flex items-center justify-between">
-                  <span>Company Entity</span>
-                  {selectableCompanies.length <= 1 && (
-                    <span className="text-[9px] text-blue-600 font-bold bg-blue-50 dark:bg-blue-950/40 px-1 py-0.2 rounded border border-blue-200 dark:border-blue-800">
-                      🔒 Active Scope
-                    </span>
-                  )}
-                </label>
-                <select
-                  value={selectedCompanyId}
-                  onChange={(e) => handleCompanyChange(e.target.value)}
-                  disabled={selectableCompanies.length <= 1}
-                  className="w-full px-2.5 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-800 dark:text-zinc-200 font-bold focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-85 text-xs"
-                >
-                  {selectableCompanies.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+          {/* Navbar scope — read-only company / branch / sub-branch */}
+          <div
+            className={`grid grid-cols-1 ${navbarSubBranchName ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 p-3 bg-zinc-50 dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700/80 mb-2`}
+          >
+            <div className="space-y-1">
+              <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                <Building size={13} className="text-blue-500" />
+                <span>Company Entity</span>
+              </label>
+              <div
+                role="text"
+                aria-label="Company Entity"
+                className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-blue-200 dark:border-blue-900 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+              >
+                {navbarCompanyName}
               </div>
-
-              <div>
-                <label className="block text-[10.5px] font-bold text-zinc-600 dark:text-zinc-400 mb-1">
-                  Branch Location
-                </label>
-                {isBranchLocked ? (
-                  <div className="w-full px-2.5 py-1.5 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800 rounded-lg text-zinc-800 dark:text-zinc-200 text-xs font-bold flex items-center justify-between">
-                    <span className="truncate">📍 {branches.find(b => b.id === user?.branchId)?.name || user?.branchId || "Assigned Branch"}</span>
-                    <span className="text-[9px] text-amber-600 font-bold">🔒 Locked</span>
-                  </div>
-                ) : (
-                  <select
-                    value={selectedBranchId}
-                    onChange={(e) => handleBranchChange(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-800 dark:text-zinc-200 font-bold focus:outline-none focus:ring-1 focus:ring-blue-500 text-xs"
-                  >
-                    <option value="">🏢 Company HQ (All Branches)</option>
-                    {availableBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        📍 {b.name || (b as any).branch_name || b.code || "Branch"}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {/* Dynamic Sub-Branch Selector */}
-              {availableSubBranchesForBranch.length > 0 && (
-                <div>
-                  <label className="block text-[10.5px] font-bold text-zinc-600 dark:text-zinc-400 mb-1">
-                    Sub-Branch Partner
-                  </label>
-                  <select
-                    value={selectedSubBranchId}
-                    onChange={(e) => setSelectedSubBranchId(e.target.value)}
-                    className="w-full px-2.5 py-1.5 bg-white dark:bg-zinc-900 border border-purple-200 dark:border-purple-800 rounded-lg text-zinc-800 dark:text-zinc-200 font-bold focus:outline-none focus:ring-1 focus:ring-purple-500 text-xs"
-                  >
-                    <option value="">-- Direct Branch Task --</option>
-                    {availableSubBranchesForBranch.map((sb) => (
-                      <option key={sb.id} value={sb.id}>
-                        🤝 {sb.name || (sb as any).sub_branch_name || sb.code}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
-          )}
-          
+            <div className="space-y-1">
+              <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                <MapPin size={13} className="text-amber-500" />
+                <span>Branch Location</span>
+              </label>
+              <div
+                role="text"
+                aria-label="Branch Location"
+                className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+              >
+                {navbarBranchName}
+              </div>
+            </div>
+            {navbarSubBranchName ? (
+              <div className="space-y-1">
+                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <span className="text-purple-500">🤝</span>
+                  <span>Sub-Branch (Partner)</span>
+                </label>
+                <div
+                  role="text"
+                  aria-label="Sub-Branch"
+                  className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-purple-200 dark:border-purple-900 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+                >
+                  {navbarSubBranchName}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
           {/* Title */}
           <div className="grid grid-cols-4 items-center gap-4">
             <label className="text-zinc-500 font-medium">Title</label>

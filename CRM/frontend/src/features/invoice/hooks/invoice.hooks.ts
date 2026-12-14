@@ -107,8 +107,8 @@ export function useFilteredInvoices(params: {
         .toLowerCase()
         .trim();
 
-      // Strict branch isolation: unassigned invoices do NOT leak into a specific branch
-      if (!iBranch && !iBranchName && !iBranchCode) return false;
+      // Company-level invoices (no branch) stay visible — same pattern as estimates
+      if (!iBranch && !iBranchName && !iBranchCode) return true;
 
       return Boolean(
         (iBranch &&

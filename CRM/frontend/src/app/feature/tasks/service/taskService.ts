@@ -2,6 +2,7 @@ import { Task } from "../types"
 import { filterGlobalDeletedItems, markGlobalItemDeleted } from "@/lib/storageSync"
 import { recordActivityLog } from "@/services/activityLogService"
 import { fetchTasksSql, upsertTaskSql, deleteTaskSql } from "@/lib/crmSqlApi"
+import { normalizeCompanyId } from "../../leads/service/leadService"
 
 export const initialTasks: Task[] = []
 
@@ -72,8 +73,10 @@ export const taskService = {
     const filtered = (Array.isArray(list) ? list : []).filter((t) => {
       if (!t || !t.id) return false
       if (!targetComp || targetComp === "all") return true
-      const tComp = String(t.companyId || targetComp).toLowerCase().trim()
-      return tComp === String(targetComp).toLowerCase().trim()
+      const rawComp = t.companyId || (t as any).company_id
+      if (!rawComp) return false
+      // Canonicalize so numeric id "4" matches slug "sourav-engineer-wala"
+      return normalizeCompanyId(String(rawComp)) === normalizeCompanyId(String(targetComp))
     })
 
     return filterGlobalDeletedItems(filtered as Task[])

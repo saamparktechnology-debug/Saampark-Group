@@ -61,6 +61,7 @@ import { OfficialQuotationDocument } from "@/app/feature/quotations/components/O
 import { OfficialEstimateDocument } from "@/app/feature/estimates/components/OfficialEstimateDocument"
 import { ProjectCompletionModal } from "./ProjectCompletionModal"
 import { DigitalMarketingPackage, createDefaultMarketingPackage } from "@/types/digitalMarketing"
+import { EntityRelatedTabPanels } from "@/components/crm/EntityRelatedTabPanels"
 
 interface ProjectDetailViewProps {
   projects: Project[]
@@ -253,7 +254,6 @@ export function ProjectDetailView({
         "Milestones",
         "Tasks List",
         "Invoices",
-        "Files",
         "Comments",
       ]
     }
@@ -266,7 +266,6 @@ export function ProjectDetailView({
       "Milestones",
       "Gantt",
       "Notes",
-      "Files",
       "Comments",
     ]
     if (isAdmin) {
@@ -2496,18 +2495,18 @@ export function ProjectDetailView({
             </div>
           ) : (activeTab === "Digital Marketing Retainer" || activeTab === "Digital Marketing (Form 9)") ? (
             renderDigitalMarketingView()
-          ) : activeTab === "Milestones" ? (
-            renderMilestonesView()
           ) : activeTab === "Invoices" ? (
             renderInvoicesView()
-          ) : activeTab === "Tasks List" || activeTab === "Tasks Kanban" ? (
-            renderTasksListView()
-          ) : activeTab === "Expenses" ? (
-            renderExpensesView()
           ) : (
-            <div className="p-12 text-center text-zinc-400 text-sm bg-zinc-50 dark:bg-zinc-800/30 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800">
-              Content for <strong className="text-zinc-700 dark:text-zinc-200">{activeTab}</strong> view will render here.
-            </div>
+            <EntityRelatedTabPanels
+              tab={activeTab}
+              entityType="project"
+              entityId={String(selectedProject.id)}
+              entityTitle={String(selectedProject.title || "")}
+              companyId={selectedProject.companyId || "tech"}
+              branchId={selectedProject.branchId}
+              subBranchId={selectedProject.subBranchId}
+            />
           )}
         </div>
 

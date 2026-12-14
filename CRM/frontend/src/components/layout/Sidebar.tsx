@@ -812,9 +812,7 @@ export function Sidebar() {
   });
 
   React.useEffect(() => {
-    if (pathname.startsWith("/feature/marketing")) {
-      setOpenSubmenus((prev) => ({ ...prev, "Digital Marketing": true }));
-    }
+    // Digital Marketing is a flat nav item (no submenu) at /feature/digital-marketing
     if (
       pathname.startsWith("/feature/settings") ||
       pathname.startsWith("/feature/companies") ||

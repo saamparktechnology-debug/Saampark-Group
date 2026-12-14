@@ -1627,8 +1627,7 @@ export function DocumentStudioModal({
     if (initialData?.taxType === "gst") return "gst";
     return "gst";
   });
-  // Marketing is selected via Category in the Items Settlement step
-  const isMarketing = false;
+  // isMarketing derived after primaryCategory state (see below)
 
   const selectableCompanies = React.useMemo(() => {
     return getSelectableCompanies(
@@ -2007,10 +2006,22 @@ export function DocumentStudioModal({
   const [customPrimaryCategory, setCustomPrimaryCategory] =
     React.useState<string>("");
 
-  // Payment Plan & Settlement Structure (Order: Full, Part (EMI), Advance, Subscription)
+  // Marketing mode: prop flag, retainer seed, or Digital Marketing category
+  const isMarketing = Boolean(
+    isMarketingMode ||
+      primaryCategory === "Digital Marketing" ||
+      initialData?.isMarketingRetainer ||
+      initialData?.primaryCategory === "Digital Marketing" ||
+      initialData?.category === "Digital Marketing",
+  );
+
+  // Payment Plan & Settlement Structure (Order: Full, Advance, Full Due)
   const [paymentPlan, setPaymentPlan] = React.useState<
-    "full" | "part" | "advance" | "subscription"
-  >(initialData?.paymentPlan || "full");
+    "full" | "part" | "advance" | "subscription" | "full_due"
+  >(() => {
+    const raw = initialData?.paymentPlan || "full";
+    return raw === "part" ? "full_due" : raw;
+  });
   const [advanceAmount, setAdvanceAmount] = React.useState<number | "">(
     initialData?.advanceAmount !== undefined ? initialData.advanceAmount : "",
   );
@@ -2306,9 +2317,14 @@ export function DocumentStudioModal({
         const gst = isGstActive
           ? typeof updated.gstRate === "number"
             ? updated.gstRate
-            : 18
+            : Number(updated.gstRate) || 18
           : 0;
-        updated.totalAmount = base + Math.round(base * (gst / 100));
+        const gstAmount = isGstActive ? Math.round(base * (gst / 100)) : 0;
+        updated.rate = rate;
+        updated.qty = qty;
+        updated.gstRate = gst;
+        updated.gstAmount = gstAmount;
+        updated.totalAmount = base + gstAmount;
         return updated;
       }),
     );
@@ -2338,9 +2354,13 @@ export function DocumentStudioModal({
     setDeliverables((prev) => prev.filter((d) => d.id !== id));
   };
 
-  // Financial Calculations
+  // Financial Calculations — sum of selected line items (rate × qty)
   const calculatedSubtotal = React.useMemo(() => {
-    return items.reduce((sum, it) => sum + (it.rate || 0) * (it.qty || 1), 0);
+    return items.reduce((sum, it) => {
+      const rate = Number(it.rate) || 0;
+      const qty = Number(it.qty) > 0 ? Number(it.qty) : 1;
+      return sum + rate * qty;
+    }, 0);
   }, [items]);
 
   const handleDiscountTypeChange = (newType: "percentage" | "fixed") => {

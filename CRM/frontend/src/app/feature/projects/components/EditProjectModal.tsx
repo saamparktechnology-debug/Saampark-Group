@@ -13,12 +13,8 @@ import { getInvoices, updateInvoice } from "@/app/feature/sales/invoices/service
 import { getUsers } from "@/app/feature/users/service/userService"
 import { UserService } from "@/services/apiServices"
 import { ProjectCompletionModal } from "./ProjectCompletionModal"
-import {
-  useAuthStore,
-  isMatchingCompany,
-  getSelectableCompanies,
-  getCanonicalCompanyId,
-} from "@/store/useAuthStore"
+import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore"
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope"
 
 interface EditProjectModalProps {
   isOpen: boolean
@@ -50,116 +46,105 @@ export function EditProjectModal({
   onClose,
   onProjectUpdated,
 }: EditProjectModalProps) {
-  const { user, companies, activeCompanyId, activeBranchId, branches, subBranches } = useAuthStore()
-  const isSuperOrAdmin = user?.role === "Super Admin" || user?.role === "Admin"
-  const isBranchLocked = Boolean(user?.branchId && user?.role !== "Super Admin" && user?.role !== "Admin")
-
-  const selectableCompanies = React.useMemo(() => {
-    const isSuper = user?.role === "Super Admin" || !!(user as any)?.isMaster
-    const list = isSuper
-      ? (companies || [])
-      : getSelectableCompanies(companies, "all", user, branches, subBranches)
-    if (project?.companyId && !list.some((c) => isMatchingCompany(c, project.companyId))) {
-      const projectComp = companies?.find((c) => isMatchingCompany(c, project.companyId))
-      if (projectComp) return [projectComp, ...list]
-    }
-    return list
-  }, [companies, user, branches, subBranches, project?.companyId])
-
-  const [selectedCompanyId, setSelectedCompanyId] = React.useState<string>(
-    project?.companyId || activeCompanyId || user?.companyId || "tech"
-  )
-  const [selectedBranchId, setSelectedBranchId] = React.useState<string>(
-    (project as any)?.branchId || activeBranchId || user?.branchId || ""
-  )
-  const [selectedSubBranchId, setSelectedSubBranchId] = React.useState<string>(
-    (project as any)?.subBranchId || ""
-  )
-
-  const branchBelongsToCompany = React.useCallback(
-    (rawCompanyKey: any, compTarget: string) => {
-      if (!compTarget || compTarget === "all") return true
-      const raw = rawCompanyKey == null ? "" : String(rawCompanyKey)
-      const target = String(compTarget)
-      if (!raw) return false
-      const findComp = (key: string) =>
-        (companies || []).find(
-          (c) =>
-            isMatchingCompany(c, key) ||
-            String(c.id) === key ||
-            String((c as any).slug || "") === key ||
-            String((c as any).numeric_id || "") === key
-        )
-      const matchedRaw = findComp(raw)
-      const matchedTarget = findComp(target)
-      if (matchedRaw) return isMatchingCompany(matchedRaw, target)
-      if (matchedTarget) return isMatchingCompany(matchedTarget, raw)
-      return (
-        isMatchingCompany({ id: raw, slug: raw, numeric_id: raw } as any, target) ||
-        getCanonicalCompanyId(raw) === getCanonicalCompanyId(target)
-      )
-    },
-    [companies]
-  )
-
-  const availableBranches = React.useMemo(() => {
-    if (!branches || !Array.isArray(branches)) return []
-    let targetComp = selectedCompanyId || project?.companyId || activeCompanyId || user?.companyId || "tech"
-    if (!targetComp || targetComp === "all") {
-      targetComp = selectableCompanies[0]?.id || user?.companyId || "tech"
-    }
-    return branches.filter((b) => {
-      const raw = b.companyId || (b as any).company_id
-      if (branchBelongsToCompany(raw, targetComp)) return true
-      const matched = (companies || []).find(
-        (c) =>
-          isMatchingCompany(c, raw) ||
-          String(c.id) === String(raw) ||
-          String((c as any).slug || "") === String(raw)
-      )
-      const branchCanon = getCanonicalCompanyId(
-        matched ? String(matched.id || (matched as any).slug || raw) : String(raw || "")
-      )
-      const targetCanon = getCanonicalCompanyId(targetComp)
-      return !!(branchCanon && targetCanon && branchCanon === targetCanon)
-    })
-  }, [
-    branches,
-    selectedCompanyId,
-    project?.companyId,
-    activeCompanyId,
-    user?.companyId,
-    branchBelongsToCompany,
+  const {
+    user,
     companies,
-    selectableCompanies,
+    activeCompanyId,
+    activeBranchId,
+    activeSubBranchId,
+    branches,
+    subBranches,
+    fetchCompanies,
+    fetchBranches,
+    fetchSubBranches,
+  } = useAuthStore()
+  const {
+    targetComp,
+    companyName: scopedCompanyName,
+    resolvedCompany,
+    companiesReady,
+    companies: scopedCompanies,
+  } = useCrmCompanyScope()
+  const companyCatalog = (companies?.length ? companies : scopedCompanies) || []
+
+  const navbarCompanyId = React.useMemo(() => {
+    if (targetComp && targetComp !== "all") return String(targetComp)
+    if (activeCompanyId && activeCompanyId !== "all") return String(activeCompanyId)
+    return String(user?.companyId || companyCatalog?.[0]?.id || "tech")
+  }, [targetComp, activeCompanyId, user?.companyId, companyCatalog])
+
+  const navbarBranchId = React.useMemo(() => {
+    const raw = activeBranchId && activeBranchId !== "all" ? activeBranchId : user?.branchId || ""
+    return raw && raw !== "all" ? String(raw) : ""
+  }, [activeBranchId, user?.branchId])
+
+  const navbarSubBranchId = React.useMemo(() => {
+    const raw =
+      activeSubBranchId && activeSubBranchId !== "all"
+        ? activeSubBranchId
+        : (user as any)?.subBranchId || ""
+    return raw && raw !== "all" ? String(raw) : ""
+  }, [activeSubBranchId, user])
+
+  const navbarCompanyName = React.useMemo(() => {
+    if (!companiesReady) return "Loading company…"
+    if (scopedCompanyName && String(scopedCompanyName).trim()) return String(scopedCompanyName).trim()
+    if (resolvedCompany) {
+      const n =
+        resolvedCompany.name ||
+        (resolvedCompany as any).brand_name ||
+        (resolvedCompany as any).division_name
+      if (n && String(n).trim()) return String(n).trim()
+    }
+    const key = String(activeCompanyId || navbarCompanyId || "").trim()
+    const matched = companyCatalog.find(
+      (c) =>
+        isMatchingCompany(c, key) ||
+        String((c as any).numeric_id ?? "") === key ||
+        String(c.id) === key ||
+        String(c.slug || "") === key,
+    )
+    const fallback =
+      matched?.name || (matched as any)?.brand_name || (matched as any)?.division_name || ""
+    if (fallback && String(fallback).trim()) return String(fallback).trim()
+    if (targetComp === "all" || key === "all" || !key) return "All Companies"
+    return key || "—"
+  }, [
+    companiesReady,
+    scopedCompanyName,
+    resolvedCompany,
+    activeCompanyId,
+    navbarCompanyId,
+    companyCatalog,
+    targetComp,
   ])
 
-  const availableSubBranchesForBranch = React.useMemo(() => {
-    if (!selectedBranchId || !subBranches || !Array.isArray(subBranches)) return []
-    const bId = String(selectedBranchId).toLowerCase().trim()
-    const targetBranch = branches.find((b) => String(b.id).toLowerCase().trim() === bId)
-    const bCode = targetBranch?.code ? String(targetBranch.code).toLowerCase().trim() : ""
-    const bName = targetBranch?.name ? String(targetBranch.name).toLowerCase().trim() : ""
+  const navbarBranchName = React.useMemo(() => {
+    if (!navbarBranchId) return "Company HQ (All Branches)"
+    const matched = (branches || []).find(
+      (b) =>
+        String(b.id).toLowerCase().trim() === navbarBranchId.toLowerCase().trim() ||
+        String(b.name || "").toLowerCase().trim() === navbarBranchId.toLowerCase().trim(),
+    )
+    return matched?.name || (matched as any)?.branch_name || user?.branchName || navbarBranchId
+  }, [navbarBranchId, branches, user?.branchName])
 
-    return subBranches.filter((sb) => {
-      const pId = String(sb.parentBranchId || (sb as any).branch_id || (sb as any).branchId || "").toLowerCase().trim()
-      const pName = String((sb as any).branchName || (sb as any).branch_name || "").toLowerCase().trim()
-      return pId === bId || (bCode && pId === bCode) || (bName && pName === bName)
-    })
-  }, [subBranches, selectedBranchId, branches])
+  const navbarSubBranchName = React.useMemo(() => {
+    if (!navbarSubBranchId) return ""
+    const matched = (subBranches || []).find(
+      (sb) =>
+        String(sb.id).toLowerCase().trim() === navbarSubBranchId.toLowerCase().trim() ||
+        String(sb.name || "").toLowerCase().trim() === navbarSubBranchId.toLowerCase().trim(),
+    )
+    return matched?.name || (matched as any)?.sub_branch_name || navbarSubBranchId
+  }, [navbarSubBranchId, subBranches])
 
-  const handleCompanyChange = (newCompId: string) => {
-    setSelectedCompanyId(newCompId)
-    if (!isBranchLocked) {
-      setSelectedBranchId("")
-      setSelectedSubBranchId("")
-    }
-  }
-
-  const handleBranchChange = (newBranchId: string) => {
-    setSelectedBranchId(newBranchId)
-    setSelectedSubBranchId("")
-  }
+  React.useEffect(() => {
+    if (!isOpen) return
+    fetchCompanies(true).catch(() => {})
+    fetchBranches().catch(() => {})
+    fetchSubBranches().catch(() => {})
+  }, [isOpen, fetchCompanies, fetchBranches, fetchSubBranches])
 
   const [title, setTitle] = React.useState("")
   const [projectType, setProjectType] = React.useState<ProjectType>("Client Project")
@@ -245,12 +230,6 @@ export function EditProjectModal({
     if (project) {
       const isMkt = isMarketingProject(project)
       setProjectCategory(isMkt ? "Digital Marketing Retainer" : "Technical Project")
-
-      const rawComp = project.companyId || activeCompanyId || user?.companyId || "tech"
-      const matchedComp = (companies || []).find((c) => isMatchingCompany(c, rawComp))
-      setSelectedCompanyId(matchedComp?.id || rawComp)
-      setSelectedBranchId((project as any).branchId || activeBranchId || user?.branchId || "")
-      setSelectedSubBranchId((project as any).subBranchId || "")
 
       setTitle(project.title || "")
       setProjectType(project.projectType || "Client Project")
@@ -492,20 +471,16 @@ export function EditProjectModal({
         finalLabels = finalLabels.filter((l) => l.toLowerCase() !== "digital marketing")
       }
 
-      const matchedBranch = (branches || []).find((b: any) => {
-        const bid = String(b.id || "").toLowerCase().trim()
-        const target = String(selectedBranchId || "").toLowerCase().trim()
-        return bid === target || String(b.name || "").toLowerCase().trim() === target
-      })
-      const targetSubBranch = selectedSubBranchId
-        ? (subBranches || []).find((sb) => sb.id === selectedSubBranchId)
+      const finalCompanyId = navbarCompanyId
+      const finalBranchId = navbarBranchId || ""
+      const finalSubBranchId = navbarSubBranchId || ""
+      const matchedBranch = finalBranchId
+        ? (branches || []).find((b: any) => {
+            const bid = String(b.id || "").toLowerCase().trim()
+            const target = String(finalBranchId).toLowerCase().trim()
+            return bid === target || String(b.name || "").toLowerCase().trim() === target
+          })
         : null
-      const finalCompanyId =
-        selectedCompanyId ||
-        project.companyId ||
-        (activeCompanyId && activeCompanyId !== "all" ? activeCompanyId : undefined) ||
-        user?.companyId ||
-        "tech"
 
       const updated = await updateProject(project.id, {
         title,
@@ -521,12 +496,12 @@ export function EditProjectModal({
         progress: (status === "Completed" || status === "Finished") ? 100 : (status === "Open" ? 0 : (project.progress === 100 ? 50 : project.progress)),
         category: projectCategory === "Digital Marketing Retainer" ? "Digital Marketing" : (project.category || "Website"),
         companyId: finalCompanyId,
-        // Explicit empty clears old branch when company is shifted
-        branchId: (selectedBranchId || "") as any,
-        branchName: (matchedBranch?.name || "") as any,
+        // Navbar scope on save (empty clears old branch when HQ / all-branches)
+        branchId: finalBranchId as any,
+        branchName: (finalBranchId ? navbarBranchName : "") as any,
         branchCode: (matchedBranch?.code ? String(matchedBranch.code).toUpperCase() : "") as any,
-        subBranchId: (selectedSubBranchId || "") as any,
-        subBranchName: (targetSubBranch?.name || "") as any,
+        subBranchId: finalSubBranchId as any,
+        subBranchName: (finalSubBranchId ? navbarSubBranchName || "" : "") as any,
         techStack: projectCategory === "Technical Project" ? techStack : undefined,
         gitUrl: projectCategory === "Technical Project" ? gitUrl : undefined,
         liveUrl: projectCategory === "Technical Project" ? liveUrl : undefined,
@@ -660,77 +635,52 @@ export function EditProjectModal({
             </div>
           </div>
 
-          {/* Company, Branch & Sub-Branch — keep filled so project can be shifted across companies */}
-          {(isSuperOrAdmin || !isBranchLocked) && (
-            <div className={`p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-zinc-200 dark:border-zinc-700/80 grid grid-cols-1 ${availableSubBranchesForBranch.length > 0 ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3`}>
-              <div className="space-y-1">
-                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
-                  <Building size={13} className="text-blue-500" />
-                  <span>Company *</span>
-                </label>
-                <select
-                  value={selectedCompanyId}
-                  onChange={(e) => handleCompanyChange(e.target.value)}
-                  disabled={!isSuperOrAdmin}
-                  className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-blue-200 dark:border-blue-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer disabled:opacity-70 disabled:cursor-not-allowed"
-                >
-                  {selectableCompanies.map((c) => (
-                    <option key={c.id || (c as any).slug} value={c.id || (c as any).slug}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+          {/* Navbar scope — read-only company / branch / sub-branch */}
+          <div
+            className={`grid grid-cols-1 ${navbarSubBranchName ? "sm:grid-cols-3" : "sm:grid-cols-2"} gap-3 p-3 bg-zinc-50 dark:bg-zinc-800/60 rounded-xl border border-zinc-200 dark:border-zinc-700/80 mb-2`}
+          >
+            <div className="space-y-1">
+              <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                <Building size={13} className="text-blue-500" />
+                <span>Company Entity</span>
+              </label>
+              <div
+                role="text"
+                aria-label="Company Entity"
+                className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-blue-200 dark:border-blue-900 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+              >
+                {navbarCompanyName}
               </div>
-
-              <div className="space-y-1">
-                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
-                  <MapPin size={13} className="text-amber-500" />
-                  <span>Branch (Optional)</span>
-                </label>
-                {isBranchLocked ? (
-                  <div className="w-full px-3 py-2 bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-700 dark:text-zinc-300 font-semibold flex items-center gap-2">
-                    <span className="truncate">
-                      📍 {branches.find((b) => b.id === user?.branchId)?.name || user?.branchId || "Assigned Branch"}
-                    </span>
-                  </div>
-                ) : (
-                  <select
-                    value={selectedBranchId}
-                    onChange={(e) => handleBranchChange(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-blue-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer"
-                  >
-                    <option value="">-- No Branch (Company Wide) --</option>
-                    {availableBranches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name || (b as any).branch_name || b.code || "Branch"}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
-
-              {availableSubBranchesForBranch.length > 0 && (
-                <div className="space-y-1">
-                  <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
-                    <span className="text-purple-500">🤝</span>
-                    <span>Sub-Branch (Partner)</span>
-                  </label>
-                  <select
-                    value={selectedSubBranchId}
-                    onChange={(e) => setSelectedSubBranchId(e.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-zinc-800 border border-purple-200 dark:border-purple-800 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 text-zinc-800 dark:text-zinc-200 font-semibold cursor-pointer"
-                  >
-                    <option value="">-- No Sub-Branch (Branch HQ) --</option>
-                    {availableSubBranchesForBranch.map((sb) => (
-                      <option key={sb.id} value={sb.id}>
-                        {sb.name} {sb.partnerType ? `(${sb.partnerType})` : ""}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
-          )}
+            <div className="space-y-1">
+              <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                <MapPin size={13} className="text-amber-500" />
+                <span>Branch Location</span>
+              </label>
+              <div
+                role="text"
+                aria-label="Branch Location"
+                className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+              >
+                {navbarBranchName}
+              </div>
+            </div>
+            {navbarSubBranchName ? (
+              <div className="space-y-1">
+                <label className="text-zinc-600 dark:text-zinc-300 font-semibold flex items-center gap-1.5 text-[11px]">
+                  <span className="text-purple-500">🤝</span>
+                  <span>Sub-Branch (Partner)</span>
+                </label>
+                <div
+                  role="text"
+                  aria-label="Sub-Branch"
+                  className="w-full px-2.5 py-1.5 bg-zinc-100 dark:bg-zinc-950/60 border border-purple-200 dark:border-purple-900 rounded-lg text-zinc-800 dark:text-zinc-100 font-bold text-xs min-h-[2rem] flex items-center"
+                >
+                  {navbarSubBranchName}
+                </div>
+              </div>
+            ) : null}
+          </div>
 
           {/* Title */}
           <div className="grid grid-cols-4 items-center gap-4">

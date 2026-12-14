@@ -5,6 +5,8 @@ const { enquiryController, followUpController, callController, meetingController
 const crmLeadClient = require('../controllers/crmLeadClientController');
 const crmTask = require('../controllers/crmTaskController');
 const crmProject = require('../controllers/crmProjectController');
+const crmDigitalMarketing = require('../controllers/crmDigitalMarketingController');
+const crmEntityTab = require('../controllers/crmEntityTabController');
 
 router.use(authenticate);
 
@@ -35,6 +37,31 @@ router.post('/projects', crmProject.upsertProject);
 router.put('/projects/:id', crmProject.upsertProject);
 router.delete('/projects/:id', crmProject.deleteProject);
 
+// Digital Marketing (SQL source of truth — mirrors projects)
+router.get('/digital-marketing', crmDigitalMarketing.listCampaigns);
+router.get('/digital-marketing/:id', crmDigitalMarketing.getCampaign);
+router.post('/digital-marketing', crmDigitalMarketing.upsertCampaign);
+router.put('/digital-marketing/:id', crmDigitalMarketing.upsertCampaign);
+router.delete('/digital-marketing/:id', crmDigitalMarketing.deleteCampaign);
+
+// Entity detail tabs (notes / comments / timesheets / expenses / milestones / tasks-by-entity)
+function mountEntityCrud(path, handlers) {
+  router.get(`/${path}`, handlers.list);
+  router.get(`/${path}/:id`, handlers.get);
+  router.post(`/${path}`, handlers.create);
+  router.put(`/${path}/:id`, handlers.update);
+  router.delete(`/${path}/:id`, handlers.remove);
+}
+mountEntityCrud('entity-notes', crmEntityTab.notes);
+mountEntityCrud('entity-comments', crmEntityTab.comments);
+mountEntityCrud('entity-timesheets', crmEntityTab.timesheets);
+mountEntityCrud('entity-expenses', crmEntityTab.expenses);
+mountEntityCrud('entity-milestones', crmEntityTab.milestones);
+
+router.get('/entity-tasks', crmEntityTab.listTasks);
+router.post('/entity-tasks', crmEntityTab.createTask);
+router.put('/entity-tasks/:id', crmEntityTab.updateTask);
+router.delete('/entity-tasks/:id', crmEntityTab.deleteTask);
 
 // Enquiries
 router.get('/enquiries', enquiryController.getAll);

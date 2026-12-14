@@ -3,6 +3,7 @@ import { markGlobalItemDeleted, filterGlobalDeletedItems, fetchModuleDataFromDB,
 import { sendProjectCompletionEmailNotification } from "@/services/emailNotificationService"
 import { recordActivityLog } from "@/services/activityLogService"
 import { fetchProjectsSql, upsertProjectSql, deleteProjectSql } from "@/lib/crmSqlApi"
+import { normalizeCompanyId } from "@/app/feature/leads/service/leadService"
 
 export const initialProjects: Project[] = []
 
@@ -54,17 +55,18 @@ export const getProjects = async (companyId?: string): Promise<Project[]> => {
     } catch {}
   }
 
-  const { isMatchingCompany } = await import("@/store/useAuthStore")
-
   const scope = !targetComp || targetComp === "all" ? {} : { companyId: targetComp }
   const list = await fetchProjectsSql(scope).catch(() => [])
   const map = new Map<string, Project>()
+  const canonicalTarget =
+    targetComp && targetComp !== "all" ? normalizeCompanyId(String(targetComp)) : null
 
   for (const p of Array.isArray(list) ? list : []) {
     if (!p || !p.id) continue
-    if (targetComp && targetComp !== "all") {
+    if (canonicalTarget) {
       const pComp = p.companyId || (p as any).company || targetComp
-      if (!isMatchingCompany({ id: pComp, slug: pComp } as any, targetComp)) continue
+      // Canonicalize so numeric id "4" matches slug "sourav-engineer-wala"
+      if (normalizeCompanyId(String(pComp)) !== canonicalTarget) continue
     }
     map.set(String(p.id).toLowerCase().trim(), normalizeProject({ ...p, companyId: p.companyId || targetComp }))
   }

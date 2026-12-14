@@ -97,11 +97,15 @@ async function resolveCompanySlug(raw) {
   if (raw == null || raw === "" || raw === "all") return null;
   const s = String(raw).toLowerCase().trim();
   const map = await loadCompanySlugMap();
+  // Prefer exact slug, then numeric/string company id (e.g. "4" → sourav-engineer-wala)
   if (map.bySlug[s]) return map.bySlug[s];
   if (map.byId[s]) return map.byId[s];
-  if (s.includes("consult") || s === "2") return map.bySlug.consultancy || "consultancy";
-  if (s.includes("tech") || s.includes("research") || s === "1") return map.bySlug.tech || "tech";
-  if (s.includes("sourav") || s === "4") return map.bySlug["sourav-engineer-wala"] || s;
+  if (/^\d+$/.test(s) && map.byId[s]) return map.byId[s];
+  if (s.includes("consult") || s === "2") return map.bySlug.consultancy || map.byId["2"] || "consultancy";
+  if (s.includes("tech") || s.includes("research") || s === "1") return map.bySlug.tech || map.byId["1"] || "tech";
+  if (s.includes("sourav") || s === "4") {
+    return map.bySlug["sourav-engineer-wala"] || map.byId["4"] || s;
+  }
   return s;
 }
 

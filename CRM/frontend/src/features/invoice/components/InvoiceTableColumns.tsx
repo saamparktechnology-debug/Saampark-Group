@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   BellRing,
   Check,
-  Eye,
+  Download,
   Pencil,
   Trash2,
   User,
@@ -34,6 +34,7 @@ interface InvoiceColumnsParams {
   canDeleteInvoice: boolean
   setSelectedInvoice: (inv: InvoiceItem) => void
   setIsInvoiceModalOpen: (v: boolean) => void
+  setInvoiceModalAutoPrint?: (v: boolean) => void
   setClientPayNowInvoice: (inv: InvoiceItem | null) => void
   setClientUtr: (v: string) => void
   setClientPayNotes: (v: string) => void
@@ -55,6 +56,7 @@ export function getInvoiceColumns(params: InvoiceColumnsParams): ColumnDef<Invoi
     canDeleteInvoice,
     setSelectedInvoice,
     setIsInvoiceModalOpen,
+    setInvoiceModalAutoPrint,
     setClientPayNowInvoice,
     setClientUtr,
     setClientPayNotes,
@@ -77,6 +79,7 @@ export function getInvoiceColumns(params: InvoiceColumnsParams): ColumnDef<Invoi
           type="button"
           onClick={() => {
             setSelectedInvoice(row.original);
+            setInvoiceModalAutoPrint?.(false);
             setIsInvoiceModalOpen(true);
           }}
           className="font-bold text-blue-600 dark:text-blue-400 hover:underline cursor-pointer text-left"
@@ -282,110 +285,26 @@ export function getInvoiceColumns(params: InvoiceColumnsParams): ColumnDef<Invoi
         const isPendingVerification = inv.status === "Pending Verification";
 
         return (
-          <div className="flex items-center gap-1.5">
-            {/* Client View: "Pay Now" Button (UPI QR + Mandatory UTR) */}
-            {isClientRole && isUnpaid && !isPendingVerification && (
-              <button
-                type="button"
-                onClick={() => {
-                  setClientPayNowInvoice(inv);
-                  setClientUtr("");
-                  setClientPayNotes("");
-                  setClientPayError(null);
-                }}
-                className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1 shadow-xs transition-colors cursor-pointer"
-                title="Pay Invoice Online via UPI QR"
-              >
-                <DollarSign size={13} />
-                <span>Pay Now</span>
-              </button>
-            )}
-
-            {/* Client View: UTR Submitted Status Badge */}
-            {isClientRole && isPendingVerification && (
-              <span className="px-2 py-1 rounded-lg bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 text-[11px] font-bold flex items-center gap-1 border border-purple-300 dark:border-purple-800">
-                <Clock size={11} className="animate-spin" />
-                <span>Verification Pending</span>
-              </span>
-            )}
-
-            {/* Admin View: Verify UTR Button (when client submitted proof) */}
-            {!isClientRole && isPendingVerification && (
-              <button
-                type="button"
-                onClick={() => {
-                  setVerifyingInvoice(inv);
-                  setAdminVerifyNotes("");
-                }}
-                className="px-2.5 py-1 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold flex items-center gap-1 shadow-xs transition-colors cursor-pointer animate-pulse"
-                title="Verify Client's Submitted UTR and Confirm Payment"
-              >
-                <ShieldCheck size={13} />
-                <span>Verify UTR</span>
-              </button>
-            )}
-
-            {/* Admin View: Payment Reminder */}
-            {!isClientRole && isUnpaid && !isPendingVerification && (
-              <button
-                type="button"
-                onClick={() => handleSendReminder(inv)}
-                className="px-2 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 hover:bg-amber-100 text-[11px] font-semibold flex items-center gap-1 border border-amber-200/80 dark:border-amber-800 cursor-pointer"
-                title={
-                  inv.lastReminderSent
-                    ? `Last sent: ${inv.lastReminderSent}`
-                    : "Send Payment Reminder to client"
-                }
-              >
-                <BellRing size={12} className="text-amber-600" />
-                <span>Send Reminder</span>
-              </button>
-            )}
-
-            {/* Admin View: Digital Marketing Retainer Expiry Alert */}
-            {!isClientRole &&
-              (inv.category === "Digital Marketing" ||
-                (inv as any).isDigitalMarketing ||
-                (inv as any).isMarketingRetainer ||
-                String(inv.project || "")
-                  .toLowerCase()
-                  .includes("marketing")) && (
-                <button
-                  type="button"
-                  onClick={() => handleSendRetainerExpiry(inv)}
-                  className="px-2 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-700 dark:text-purple-300 hover:bg-purple-100 text-[11px] font-semibold flex items-center gap-1 border border-purple-200/80 dark:border-purple-800 cursor-pointer"
-                  title={
-                    (inv as any).lastRetainerExpiryReminderSent
-                      ? `Last expiry alert: ${(inv as any).lastRetainerExpiryReminderSent}`
-                      : "Send Retainer Expiry & Campaign Renewal alert to client"
-                  }
-                >
-                  <Clock size={12} className="text-purple-600" />
-                  <span>Retainer Expiry Alert</span>
-                </button>
-              )}
-
-            {/* Admin View: Mark Payment Completed */}
-            {!isClientRole && isUnpaid && !isPendingVerification && (
-              <button
-                type="button"
-                onClick={() => setPaymentModalInvoice(inv)}
-                className="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 text-[11px] font-semibold flex items-center gap-1 border border-emerald-200/80 dark:border-emerald-800 cursor-pointer"
-                title="Mark Payment Completed & sync to Payments"
-              >
-                <CheckCircle2 size={12} className="text-emerald-600" />
-                <span>Mark Paid</span>
-              </button>
-            )}
-
+          <div className="flex items-center justify-center gap-1.5">
             {canEditInvoice && (
               <button
                 type="button"
                 onClick={() => handleOpenEditInvoice(inv)}
-                className="p-1 text-zinc-500 hover:text-amber-600 transition-colors cursor-pointer"
-                title="Edit Invoice (Services, Rates, Client)"
+                className="p-1.5 rounded-lg text-zinc-500 hover:text-amber-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                title="Edit Invoice"
               >
                 <Pencil size={14} />
+              </button>
+            )}
+
+            {canDeleteInvoice && (
+              <button
+                type="button"
+                onClick={() => handleDeleteInvoice(inv.id)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+                title="Delete Invoice"
+              >
+                <Trash2 size={14} />
               </button>
             )}
 
@@ -393,24 +312,14 @@ export function getInvoiceColumns(params: InvoiceColumnsParams): ColumnDef<Invoi
               type="button"
               onClick={() => {
                 setSelectedInvoice(inv);
+                setInvoiceModalAutoPrint?.(true);
                 setIsInvoiceModalOpen(true);
               }}
-              className="p-1 text-zinc-500 hover:text-blue-600 transition-colors cursor-pointer"
-              title="View Invoice"
+              className="p-1.5 rounded-lg text-zinc-500 hover:text-emerald-600 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+              title="Download Invoice PDF"
             >
-              <Eye size={14} />
+              <Download size={14} />
             </button>
-
-            {canDeleteInvoice && (
-              <button
-                type="button"
-                onClick={() => handleDeleteInvoice(inv.id)}
-                className="p-1 text-zinc-400 hover:text-rose-600 transition-colors cursor-pointer"
-                title="Delete Invoice"
-              >
-                <Trash2 size={14} />
-              </button>
-            )}
           </div>
         );
       },

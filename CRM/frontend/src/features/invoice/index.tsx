@@ -97,6 +97,7 @@ function InvoicesContent() {
         canDeleteInvoice,
         setSelectedInvoice: form.setSelectedInvoice,
         setIsInvoiceModalOpen: form.setIsInvoiceModalOpen,
+        setInvoiceModalAutoPrint: form.setInvoiceModalAutoPrint,
         setClientPayNowInvoice: form.setClientPayNowInvoice,
         setClientUtr: form.setClientUtr,
         setClientPayNotes: form.setClientPayNotes,
@@ -174,9 +175,11 @@ function InvoicesContent() {
         invoice={form.selectedInvoice}
         onClose={() => {
           form.setIsInvoiceModalOpen(false)
+          form.setInvoiceModalAutoPrint(false)
           loadInvoices()
         }}
-        onEdit={canEditInvoice ? form.handleOpenEditInvoice : undefined}
+        onEditInvoice={canEditInvoice ? form.handleOpenEditInvoice : undefined}
+        autoPrint={form.invoiceModalAutoPrint}
       />
 
       <RecordPaymentModal
@@ -211,12 +214,12 @@ function InvoicesContent() {
         isOpen={form.isAddModalOpen}
         mode="invoice"
         initialData={form.addModalInitialData}
-        isMarketingDefault={form.isMarketingInvoiceMode}
+        isMarketingMode={form.isMarketingInvoiceMode}
         onClose={() => {
           form.setIsAddModalOpen(false)
           form.setAddModalInitialData(null)
         }}
-        onSuccess={async (createdDoc) => {
+        onSaveSuccess={async (createdDoc) => {
           form.setIsAddModalOpen(false)
           form.setAddModalInitialData(null)
           await loadInvoices()
@@ -236,7 +239,7 @@ function InvoicesContent() {
           form.setIsEditModalOpen(false)
           form.setEditingInvoice(null)
         }}
-        onSuccess={async (updatedDoc) => {
+        onSaveSuccess={async (updatedDoc) => {
           form.setIsEditModalOpen(false)
           form.setEditingInvoice(null)
           await loadInvoices()

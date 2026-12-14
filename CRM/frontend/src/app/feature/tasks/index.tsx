@@ -12,6 +12,8 @@ import { EditTaskModal } from "./components/EditTaskModal"
 import { ManageTaskLabelsModal } from "./components/ManageTaskLabelsModal"
 import { useAuthStore } from "@/store/useAuthStore"
 import { usePermissionStore } from "@/store/usePermissionStore"
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope"
+import { normalizeCompanyId } from "../leads/service/leadService"
 import { executeWithFeedback, useActionFeedbackStore } from "@/store/useActionFeedbackStore"
 import { ThreeDotLoader } from "@/components/ui/ThreeDotLoader"
 import { confirmTwoStepDelete } from "@/lib/confirmDialog"
@@ -19,8 +21,11 @@ import { confirmTwoStepDelete } from "@/lib/confirmDialog"
 export default function TasksMain() {
   const queryClient = useQueryClient()
   const { user, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches } = useAuthStore()
-  const targetComp = activeCompanyId || user?.companyId || "tech"
-  const { data: tasks = [], isLoading, refetch } = useTasksQuery(targetComp)
+  const { targetComp, companiesReady } = useCrmCompanyScope()
+  const { data: tasks = [], isLoading, refetch } = useTasksQuery(
+    targetComp,
+    companiesReady && Boolean(targetComp),
+  )
   const updateTaskMutation = useUpdateTaskMutation(targetComp)
   const deleteTaskMutation = useDeleteTaskMutation(targetComp)
   const [activeViewTab, setActiveViewTab] = React.useState<"list" | "kanban" | "gantt">("list")
@@ -148,9 +153,10 @@ export default function TasksMain() {
 
     const checkCompany = (t: any) => {
       if (!userComp || userComp === "all") return true
-      const tComp = (t.companyId || t.company_id || (t as any).company || "").toLowerCase().trim()
+      const tComp = t.companyId || t.company_id || (t as any).company || ""
       if (!tComp) return false // strict: no companyId means not visible under a specific company
-      return tComp === userComp
+      // Match numeric id (e.g. 4) to slug (sourav-engineer-wala) and vice versa
+      return normalizeCompanyId(String(tComp)) === normalizeCompanyId(userComp)
     }
 
     const checkBranch = (t: any) => {
@@ -225,7 +231,7 @@ export default function TasksMain() {
     })
   }, [tasks, user, isSuperAdmin, isAdmin, isClient, activeCompanyId, activeBranchId, activeSubBranchId, branches, subBranches])
 
-  if (isLoading) {
+  if (!companiesReady || isLoading) {
     return <ThreeDotLoader text="Loading task board & assignees..." fullScreen={false} />
   }
 

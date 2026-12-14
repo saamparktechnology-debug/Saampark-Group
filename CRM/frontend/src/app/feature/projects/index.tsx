@@ -2,7 +2,6 @@
 
 import * as React from "react";
 import { motion } from "framer-motion";
-import { KanbanSquare, BarChart3 } from "lucide-react";
 import { Project } from "./types";
 import {
   useDeleteProjectMutation,
@@ -15,13 +14,15 @@ import { AddProjectModal } from "./components/AddProjectModal";
 import { EditProjectModal } from "./components/EditProjectModal";
 import { ProjectDetailView } from "./components/ProjectDetailView";
 import ClientMarketingReport from "../marketing/components/ClientMarketingReport";
-import { useAuthStore, isMatchingCompany } from "@/store/useAuthStore";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useCrmCompanyScope } from "@/hooks/useCrmCompanyScope";
 import { usePathname } from "next/navigation";
 import { ThreeDotLoader } from "@/components/ui/ThreeDotLoader";
 import { executeWithFeedback } from "@/store/useActionFeedbackStore";
 import { isRecordAssignedToClient } from "@/lib/clientScopeUtils";
 import { usePermissionStore } from "@/store/usePermissionStore";
 import { getProjects } from "./service/projectService";
+import { normalizeCompanyId } from "../leads/service/leadService";
 
 export default function ProjectsMain() {
   const {
@@ -57,13 +58,17 @@ export default function ProjectsMain() {
   const isTeam = !isSuperAdmin && !isAdmin && !isClient;
 
   const queryClient = useQueryClient();
+  const { targetComp: resolvedCompany, companiesReady } = useCrmCompanyScope();
   const targetComp =
     isClient || isTeam
       ? "all"
       : !isSuperAdmin && isAdmin
-        ? user?.companyId || activeCompanyId || "tech"
-        : activeCompanyId || user?.companyId || "tech";
-  const { data: projects = [], isLoading } = useProjectsQuery(targetComp);
+        ? user?.companyId || resolvedCompany || activeCompanyId || "tech"
+        : resolvedCompany || "all";
+  const { data: projects = [], isLoading } = useProjectsQuery(
+    targetComp,
+    companiesReady && Boolean(targetComp),
+  );
 
   const deleteProjectMutation = useDeleteProjectMutation(targetComp);
   const [projectSuite, setProjectSuite] = React.useState<
@@ -304,15 +309,17 @@ export default function ProjectsMain() {
     if (isSuperAdmin || isAdmin) {
       let filtered = Array.isArray(projects) ? projects : [];
       if (userComp && userComp !== "all") {
+        const canonUser = normalizeCompanyId(userComp);
         filtered = filtered.filter((p) => {
           if (!p) return false;
           const pComp = String(p.companyId || (p as any).company || "")
             .toLowerCase()
             .trim();
+          if (!pComp) return userComp === "tech";
+          // Match numeric id (e.g. 4) to slug (sourav-engineer-wala) and vice versa
           return (
-            isMatchingCompany({ id: pComp, slug: pComp } as any, userComp) ||
-            pComp === "all" ||
-            (userComp === "tech" && !p.companyId)
+            normalizeCompanyId(pComp) === canonUser ||
+            pComp === "all"
           );
         });
       }
@@ -474,7 +481,7 @@ export default function ProjectsMain() {
     setViewMode("detail");
   };
 
-  if (isLoading) {
+  if (!companiesReady || isLoading) {
     return (
       <ThreeDotLoader
         text="Loading projects & workflows..."
@@ -490,37 +497,6 @@ export default function ProjectsMain() {
       transition={{ duration: 0.2 }}
       className="space-y-6"
     >
-      {/* ── DEDICATED SEPARATION NOTICE ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-blue-50/50 dark:bg-blue-950/20 border border-blue-200/60 dark:border-blue-900/40 rounded-2xl p-3 px-4 shadow-2xs">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 rounded-xl bg-blue-600 text-white shadow-2xs">
-            <KanbanSquare className="w-4 h-4" />
-          </div>
-          <div>
-            <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <span>IT & Software Projects Workspace</span>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300">
-                Software Development & Sprints
-              </span>
-            </h4>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Manage custom web apps, mobile applications, milestones, and
-              development tasks.
-            </p>
-          </div>
-        </div>
-
-        {hasMarketingAccess && (
-          <a
-            href="/feature/marketing"
-            className="flex items-center gap-2 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-white dark:bg-zinc-800 border border-indigo-200 dark:border-indigo-800 rounded-xl hover:bg-indigo-50 dark:hover:bg-zinc-700 transition-colors shadow-2xs shrink-0"
-          >
-            <BarChart3 className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Go to Digital Marketing Hub →</span>
-          </a>
-        )}
-      </div>
-
       {viewMode === "table" ? (
         <ProjectList
           projects={visibleProjects}
