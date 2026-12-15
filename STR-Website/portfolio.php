@@ -1966,9 +1966,10 @@
       },
       {
         id: 6, _type: 'project',
-        title: 'Campus360 EdTech & School ERP Suite',
+        title: 'Saampark Smart School ERP & Campus Suite',
         category: 'EdTech',
-        image_url: './imageLogo/sector_web_ecosystem.png',
+        demo_url: 'https://demo.saamparktechnology.com/school',
+        image_url: './imageLogo/cover_school.jpg',
         description: 'Unified school & coaching ERP with online fee payment, biometric attendance, LMS, and parent mobile portal.',
         detailed_explanation: 'Connects principals, teachers, parents, and bus transport coordinators. Automates fee reminders, exam report cards, live online classes, and GPS school bus tracking.',
         modules_count: 13,
@@ -1999,6 +2000,34 @@
         login_panels_count: 3,
         modules_list: ['WebGL 3D Scene Viewer', 'Material & Lighting Swapper', 'AI Sales Concierge', 'Unit Availability Matrix', 'Virtual Walkthrough Links', 'Booking & Token Payment'],
         tech_stack: 'Three.js, WebGL, React 19, Python AI'
+      },
+      {
+        id: 9, _type: 'demo',
+        title: 'Enterprise E-Rickshaw, Battery & Multi-Branch ERP',
+        category: 'ERP',
+        demo_url: 'https://demo.saamparktechnology.com/erp1',
+        image_url: './imageLogo/cover_erp1.jpg',
+        images: ["./imageLogo/cover_erp1.jpg", "./imageLogo/demo_erp1_dashboard.png", "./imageLogo/demo_erp1_inventory.png", "./imageLogo/demo_erp1_sales.png", "./imageLogo/demo_erp1_reports.png"],
+        description: 'Multi-branch ERP for E-Rickshaw assembly, battery serial tracking, GST invoicing, broker commissions & 17 Excel/PDF reports.',
+        detailed_explanation: "Multi-branch Enterprise ERP engineered for E-Rickshaw assembly, battery inventory, and spare parts distribution (HQ & Bhubaneswar Showroom branches). Includes 3 one-click demo roles (Super Admin, Admin, Staff), serial-level stock & 30-day battery expiry alerts, assembly BOM workflows, broker commissions, and 17 downloadable Excel/PDF reports.",
+        modules_count: 20,
+        login_panels_count: 3,
+        modules_list: ["Multi-Branch Dashboard", "Items & Categories", "Inventory & Serials", "Purchasing & Transfers", "Product Assembly", "Battery Expiry Tracker", "Leads & Quotations", "Brokers & Commissions", "GST & Non-GST Sales", "Exchanges & Trade-Ins", "Payments & Customers", "17+ Excel/PDF Reports", "Branches, Users & RBAC", "HR & Settings"],
+        tech_stack: 'React, TypeScript, Node.js, Charts'
+      },
+      {
+        id: 10, _type: 'demo',
+        title: 'Saampark College ERP (NEP 2020 & NAAC Ready)',
+        category: 'EdTech',
+        demo_url: 'https://demo.saamparktechnology.com/college',
+        image_url: './imageLogo/cover_college.jpg',
+        images: ["./imageLogo/cover_college.jpg", "./imageLogo/demo_college_dashboard.png", "./imageLogo/demo_college_students.png", "./imageLogo/demo_college_academics.png", "./imageLogo/demo_college_naac.png"],
+        description: '27-module College & University ERP with NEP 2020 CBCS, SIS, NAAC/NIRF research, payroll, LMS, and 6 role portals.',
+        detailed_explanation: "Full-scale 27-module College & University Management ERP (NEP 2020 & NAAC Ready) with 6 one-click role portals (Super Admin, Faculty, Student, Parent, Accountant, Librarian). Covers online admissions, CBCS curriculum, CGPA exams, payroll (PF/ESI/TDS), LMS assignments, placement drives, and NAAC/NIRF accreditation & research patent tracking.",
+        modules_count: 27,
+        login_panels_count: 6,
+        modules_list: ["Dashboard & Analytics", "Online Admissions & Enquiry CRM", "Student Info (SIS) & ID Cards", "Courses & NEP 2020 CBCS", "Class & Timetable", "Attendance & Exams CGPA", "Library & Student Fees", "Finance, HR & Payroll (PF/ESI)", "Procurement & Stock", "Hostel, Mess & Transport GPS", "Student, Faculty & Parent Portals", "LMS & E-Learning", "Placement & Career", "Scholarships & QR Certificates", "NAAC/NIRF & Research", "System & RBAC"],
+        tech_stack: 'PHP, Tailwind CSS, Chart.js, MySQL'
       }
     ];
 
